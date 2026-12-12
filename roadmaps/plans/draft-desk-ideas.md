@@ -38,7 +38,7 @@ Status: idea (raised by Mark, 12 December 2026).
 
 - **Code-signing the installers.** Status: idea. Today Windows shows SmartScreen and macOS Gatekeeper warns on first open. Signing needs an Apple Developer account (US $99 a year, or the local equivalent) for notarisation and a Windows code-signing certificate, stored as repository secrets. Details are in `project-docs/draft-desk.md` (Desktop app, "Not signed").
 - **First real-machine test.** Status: agreed next step. The Windows and Mac installers are built in CI but have not been opened on a real Windows PC or Mac. Check install, first open, saving, copy and paste, the spelling menu and uninstall.
-- **First public release.** Status: waiting on Mark. Push a `desktop-v0.1.0` tag from `main` so the site's download button has something to find.
+- **First public release.** Status: in progress. Release `v0.1.0` exists on GitHub; once the release workflow change is merged, run Build Draft Desk desktop app by hand with `release_tag` = `v0.1.0` to attach the installers (see `project-docs/draft-desk.md`).
 - **Automatic updates.** Status: idea. electron-builder can update from GitHub Releases, but it works best with signed builds. Until then, students download new versions by hand.
 - **Save pieces as files in a folder.** Status: idea. The desktop app could keep each piece as Markdown files in a folder the student chooses, instead of the app's internal storage, so work can be backed up with the student's normal files.
 

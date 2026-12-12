@@ -40,7 +40,7 @@ desktop/preload.js                                Sets window.draftDeskDesktop (
 desktop/scripts/copy-web.mjs                      Copies the web files from docs/ into desktop/web/ (ignored by git)
 desktop/scripts/check-web.mjs                     Checks every script/stylesheet app.html needs is in desktop/web/
 desktop/scripts/make-icon.py                      Redraws desktop/build/icon.png (stdlib only)
-.github/workflows/build-desktop.yml               Builds the installers; publishes a GitHub Release on a desktop-v* tag
+.github/workflows/build-desktop.yml               Builds the installers; attaches them to published GitHub Releases
 ```
 
 ## How an app prompt is built
@@ -140,11 +140,13 @@ npm start               # copies web files and opens the app
 npm run dist:linux      # or dist:win / dist:mac (each on its own OS); output in desktop/dist/
 ```
 
-**Installers in CI.** `build-desktop.yml` builds Windows (NSIS `.exe`, x64), Mac (`.dmg`, arm64 and x64) and Linux (`.AppImage`) on pull requests that touch Draft Desk or `desktop/`, and on manual runs, and keeps them as workflow artifacts for 14 days. To publish a release that the site's download button finds:
+**Installers and releases.** `build-desktop.yml` builds Windows (NSIS `.exe`, x64), Mac (`.dmg`, arm64 and x64) and Linux (`.AppImage`). On pull requests that touch Draft Desk or `desktop/` it only builds, and keeps the files as workflow artifacts for 14 days. To put installers on a GitHub Release (which the site's download button, `releases/latest`, finds), use any one of these:
 
-1. Set the new version in `desktop/package.json` (for example `0.1.1`) and merge.
-2. Push a matching tag from `main`: `git tag desktop-v0.1.1 && git push origin desktop-v0.1.1`.
-3. The workflow checks the tag matches the version, builds all three, and creates the GitHub Release "Draft Desk desktop desktop-v0.1.1" with the installers. The intro page links to `releases/latest`.
+1. **Publish a release on GitHub** (Releases, Draft a new release, choose a tag such as `v0.1.1`, Publish). The workflow starts by itself, builds from that tag and attaches the three installers to the release, usually within 10 to 15 minutes. It also adds a "Which file do I need?" note to the release text.
+2. **Run it by hand for an existing release**: Actions, Build Draft Desk desktop app, Run workflow, and type the release's tag (for example `v0.1.0`) in `release_tag`. Use this for a release published before the workflow could attach files, or to rebuild a release's installers.
+3. **Push a tag** `desktop-v0.1.1` from the command line: the workflow builds and creates the release itself.
+
+The installers take their version from the tag (`v0.1.1` or `desktop-v0.1.1` gives 0.1.1), so tags must look like a version. Every published release in this repository gets installers, so use tags that make sense for the desktop app. Remember to raise the version in `desktop/package.json` from time to time so local builds match.
 
 The desktop version is separate from the toolkit `release_version`: the app carries whatever prompts were in `docs/` when it was built, and shows that prompt version in the app.
 

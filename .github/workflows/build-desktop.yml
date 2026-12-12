@@ -1,16 +1,33 @@
 name: Build Draft Desk desktop app
 
 # Builds the Draft Desk desktop installers (Windows .exe, macOS .dmg, Linux .AppImage)
-# with Electron + electron-builder. Installers are unsigned (see project-docs/draft-desk.md).
+# with Electron + electron-builder, and attaches them to a GitHub Release.
+# Installers are unsigned (see project-docs/draft-desk.md).
 #
-# - Pull requests that touch the desktop app or Draft Desk: build all three and keep them
-#   as workflow artifacts for 14 days, so a change can be tried before merging.
-# - Manual run (Actions > Build Draft Desk desktop app > Run workflow): same.
-# - Pushing a tag such as desktop-v0.1.0: also publishes a GitHub Release with the
-#   installers attached. The site's download section links to the latest release.
+# Three ways to get a release with installers (all end with the files under "Assets"):
+#
+# 1. Publish a release on GitHub (Releases > Draft a new release, tag such as v0.1.1 or
+#    desktop-v0.1.1, Publish). This workflow starts by itself, builds the three installers
+#    from the release's tag and attaches them to that release about 10 minutes later.
+# 2. Actions > Build Draft Desk desktop app > Run workflow, with "release_tag" set to an
+#    existing release's tag (for example v0.1.0): builds and attaches to that release.
+#    Use this for a release that was published before this workflow could attach files.
+# 3. Push a tag desktop-v<version>: builds and creates the release itself.
+#
+# The installers take their version number from the tag (v0.1.1 -> 0.1.1), so the file
+# names match the release. Without a tag (pull requests, a Run workflow with no
+# release_tag) the version in desktop/package.json is used and the installers are only
+# kept as workflow artifacts for 14 days.
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Attach the installers to this existing release (its tag, e.g. v0.1.0). Leave empty to build only.'
+        required: false
+        default: ''
   pull_request:
     paths:
       - 'desktop/**'
@@ -23,6 +40,14 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: build-desktop-${{ github.event.release.tag_name || inputs.release_tag || github.ref }}
+  cancel-in-progress: false
+
+env:
+  # The tag the installers belong to, if any (release event, manual input or pushed tag).
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag || (startsWith(github.ref, 'refs/tags/desktop-v') && github.ref_name) || '' }}
 
 jobs:
   build:
@@ -46,6 +71,9 @@ jobs:
         working-directory: desktop
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Build the code the release points at.
+          ref: ${{ env.RELEASE_TAG || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -56,15 +84,18 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Check the tag matches the app version
-        if: startsWith(github.ref, 'refs/tags/desktop-v')
+      - name: Set the app version from the release tag
+        if: env.RELEASE_TAG != ''
         shell: bash
         run: |
-          want="desktop-v$(node -p "require('./package.json').version")"
-          if [ "$want" != "${GITHUB_REF_NAME}" ]; then
-            echo "Tag ${GITHUB_REF_NAME} does not match desktop/package.json version (expected $want)."
+          version="${RELEASE_TAG#desktop-}"
+          version="${version#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$RELEASE_TAG' is not a version such as v0.1.1 or desktop-v0.1.1."
             exit 1
           fi
+          npm version "$version" --no-git-tag-version --allow-same-version
+          echo "Building Draft Desk $version for release $RELEASE_TAG"
 
       - name: Build installer
         run: npm run ${{ matrix.script }}
@@ -84,28 +115,53 @@ jobs:
           retention-days: 14
 
   release:
-    name: Publish GitHub Release
+    name: Attach installers to the release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    if: github.event_name != 'pull_request' && (github.event.release.tag_name || inputs.release_tag || startsWith(github.ref, 'refs/tags/desktop-v'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: installers
           merge-multiple: true
 
-      - name: Create release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: Draft Desk desktop ${{ github.ref_name }}
-          files: installers/*
-          body: |
-            Draft Desk desktop app (pilot). Download the file for your computer:
+      - name: Create the release if it does not exist yet
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG exists: attaching installers to it."
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --title "Draft Desk desktop $RELEASE_TAG" --notes "$(cat <<'NOTES'
+          Draft Desk desktop app (pilot). Download the file for your computer under Assets.
+          Instructions: https://markbeachill.github.io/tutorprompts/draft-desk/#desktop
+          NOTES
+          )"
+          fi
 
-            - Windows: the `.exe` file. Windows may show "Windows protected your PC": choose More info, then Run anyway.
-            - Mac with Apple silicon (M1 or later): the `arm64.dmg` file. Mac with Intel: the `x64.dmg` file. The app is not signed by Apple: after dragging it to Applications, right-click it and choose Open, or allow it in System Settings > Privacy & Security.
-            - Linux: the `.AppImage` file. Make it executable, then run it.
+      - name: Attach installers
+        run: |
+          ls -l installers
+          gh release upload "$RELEASE_TAG" installers/* --clobber
 
-            Instructions: https://markbeachill.github.io/tutorprompts/draft-desk/#desktop
+      - name: Add download notes to the release
+        run: |
+          if gh release view "$RELEASE_TAG" --json body --jq .body | grep -q "Which file do I need"; then
+            exit 0
+          fi
+          current="$(gh release view "$RELEASE_TAG" --json body --jq .body)"
+          cat > notes.md <<'NOTES'
+
+          ### Which file do I need?
+
+          - **Windows**: the `.exe` file. Windows may show "Windows protected your PC": choose More info, then Run anyway.
+          - **Mac with Apple silicon (M1 or later)**: the `arm64.dmg` file. **Mac with Intel**: the `x64.dmg` file. The app is not signed by Apple: after dragging it to Applications, right-click it and choose Open, or allow it in System Settings > Privacy & Security.
+          - **Linux**: the `.AppImage` file. Make it executable, then run it.
+
+          Full instructions: https://markbeachill.github.io/tutorprompts/draft-desk/#desktop
+          NOTES
+          printf '%s\n%s\n' "$current" "$(cat notes.md)" > body.md
+          gh release edit "$RELEASE_TAG" --notes-file body.md
