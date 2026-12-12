@@ -58,6 +58,7 @@ NAV = (
     '<li><a href="../try-it/">Try It</a></li>'
     '<li><a href="../tools/">Tools</a></li>'
     '<li><a href="../examples/">Examples</a></li>'
+    '<li><a href="../draft-desk/">Draft Desk</a></li>'
     '<li><a href="../student-help/">Student Help</a></li>'
     '<li><a href="../guides/">Guides</a></li>'
     '<li><a href="../download/">Download</a></li>'

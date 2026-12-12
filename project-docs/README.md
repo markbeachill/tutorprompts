@@ -14,6 +14,7 @@ Use this folder when you need to understand how the repository works **now**. Hi
 - `audit-testing.md` — how the testing/audit pack is built.
 - `source-material.md` — how the source-material library is edited and generated.
 - `tool-index.md` — where the current tool list and tool metadata live.
+- `draft-desk.md` — the Draft Desk pilot app, its app prompts and the fill-in contract.
 - `tooling/scripts.md` — script-by-script maintainer notes.
 - `tooling/github-actions.md` — GitHub Actions and deploy-time build notes.
 

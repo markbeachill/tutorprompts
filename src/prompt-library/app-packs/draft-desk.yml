@@ -1,0 +1,14 @@
+# Draft Desk app prompts.
+# kind: app builds one fill-in template per tool for the Draft Desk web app
+# (docs/draft-desk/). The templates reuse the same global rules, help system and
+# tool blocks as every other pack, with the menu, launcher and router replaced by
+# the app header, paste-back rules and app-session block in pack-sections/app/.
+# See project-docs/draft-desk.md for the fill-in line contract.
+id: draft-desk
+title: Draft Desk app prompts
+kind: app
+output_dir: docs/prompt-libraries/app
+include_tools:
+  - WT3
+  - WT2
+  - ST2

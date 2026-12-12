@@ -1,0 +1,377 @@
+/* Draft Desk core logic: no DOM, so it can be tested with Node
+   (node src/draft-desk/test-core.mjs). Loaded in the browser as window.DraftDeskCore. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.DraftDeskCore = api;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const FILL_IN_RE = /\[\[([A-Z_]+)\]\]/g;
+  const LONG_SELECTION_WORDS = 800;
+
+  function countWords(text) {
+    const m = String(text || "").trim().match(/[^\s]+/g);
+    return m ? m.length : 0;
+  }
+
+  function formatNumber(n) {
+    return Number(n).toLocaleString("en-GB");
+  }
+
+  /* Check that a template carries every fill-in line the manifest lists, exactly once,
+     and no unknown ones. Returns a list of problems (empty when the template is usable). */
+  function checkTemplate(template, fillIns) {
+    const problems = [];
+    const found = [];
+    String(template).replace(FILL_IN_RE, (_m, name) => {
+      found.push(name);
+      return _m;
+    });
+    const names = fillIns.map((f) => f.name);
+    for (const name of names) {
+      const n = found.filter((x) => x === name).length;
+      if (n !== 1) problems.push(`[[${name}]] appears ${n} times`);
+    }
+    for (const name of new Set(found)) {
+      if (!names.includes(name)) problems.push(`unknown fill-in [[${name}]]`);
+    }
+    return problems;
+  }
+
+  /* Fill every [[NAME]] in one pass, so text the student wrote is never itself
+     treated as a fill-in line, even if it happens to contain [[SOMETHING]]. */
+  function fillTemplate(template, values, fillIns) {
+    const problems = checkTemplate(template, fillIns);
+    if (problems.length) throw new Error("This prompt template does not match Draft Desk: " + problems.join("; "));
+    for (const f of fillIns) {
+      if (!(f.name in values)) throw new Error(`Draft Desk has no value for [[${f.name}]]`);
+    }
+    return String(template).replace(FILL_IN_RE, (_m, name) => {
+      const v = String(values[name]);
+      return v.replace(/\r\n?/g, "\n");
+    });
+  }
+
+  const NOT_GIVEN = "not given";
+
+  /* Turn the student's settings and chosen writing into fill-in values. */
+  function buildFillValues(input) {
+    const s = input.settings || {};
+    const words = countWords(input.text);
+    const scope =
+      input.scope === "whole"
+        ? `The whole piece (${formatNumber(words)} words)`
+        : `A selected passage (${formatNumber(words)} words) from a longer piece`;
+    const ret =
+      s.returnMode === "summary"
+        ? "A summary of the whole conversation (the student will type summary at the end)"
+        : "Feedback (the student will copy your feedback reply)";
+    const line = (v) => {
+      const t = String(v || "").replace(/\s+/g, " ").trim();
+      return t || NOT_GIVEN;
+    };
+    const block = (v, none) => {
+      const t = String(v || "").trim();
+      return t || none;
+    };
+    return {
+      ENGLISH_VARIETY: line(s.englishVariety || "UK English"),
+      LEVEL: line(s.level),
+      SUBJECT: line(s.subject),
+      TASK_TYPE: line(s.taskType),
+      EAL_MODE: s.eal ? "on" : "off",
+      FOCUS: line(s.focus),
+      SCOPE: scope,
+      RETURN_MODE: ret,
+      BRIEF: block(s.brief, "None given."),
+      PREVIOUS_TEXT: block(input.previousText, "None. This is the first version sent with this tool."),
+      STUDENT_TEXT: block(input.text, ""),
+    };
+  }
+
+  /* Gentle length guidance. Returns an array of {level, text}. */
+  function sendWarnings({ tool, scope, words }) {
+    const out = [];
+    if (!words) {
+      out.push({
+        level: "stop",
+        text: scope === "selection" ? "Select some of your writing first, or choose Whole piece." : "Your draft is empty.",
+      });
+      return out;
+    }
+    if (tool && tool.recommended_scope === "selection" && scope === "whole") {
+      out.push({
+        level: "warn",
+        text: `${tool.code} works best on a short passage. For the whole piece, ST2 Whole-Work Structure Review is designed for it.`,
+      });
+    }
+    if (tool && tool.recommended_scope === "selection" && words > LONG_SELECTION_WORDS) {
+      out.push({
+        level: "warn",
+        text: `This is ${formatNumber(words)} words. The tutor reviews long inputs only in part; around 300 to 800 words works best, and free AI plans may struggle.`,
+      });
+    }
+    if (tool && tool.recommended_scope === "whole" && words < 150) {
+      out.push({ level: "info", text: `${tool.code} looks at the structure of a whole piece. It has little to work with in a short passage.` });
+    }
+    return out;
+  }
+
+  /* Recognise the Draft Desk summary shape; anything else is plain feedback. */
+  function parseReply(text, markers) {
+    const raw = String(text || "").replace(/\r\n?/g, "\n").trim();
+    const start = markers && markers.summary_start;
+    const end = markers && markers.summary_end;
+    if (start && raw.includes(start)) {
+      const from = raw.indexOf(start) + start.length;
+      const to = end && raw.indexOf(end, from) !== -1 ? raw.indexOf(end, from) : raw.length;
+      const body = raw.slice(from, to).trim();
+      const tool = /^Tool:\s*(.+)$/m.exec(body);
+      return { kind: "summary", body, toolLine: tool ? tool[1].trim() : "" };
+    }
+    return { kind: "feedback", body: raw, toolLine: "" };
+  }
+
+  function normaliseWords(s) {
+    return String(s)
+      .toLowerCase()
+      .replace(/[‘’]/g, "'")
+      .replace(/[^a-z0-9'\s]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  function splitSentences(text) {
+    return String(text || "")
+      .replace(/\r\n?/g, "\n")
+      .split(/\n+/)
+      .map((line) => line.replace(/^\s*(>+|[-*+]|\d+[.)])\s*/, "").replace(/\*\*|__/g, ""))
+      .join("\n")
+      .split(/(?<=[.!?])\s+|\n+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  function bagOverlap(a, b) {
+    const counts = new Map();
+    for (const w of a) counts.set(w, (counts.get(w) || 0) + 1);
+    let common = 0;
+    for (const w of b) {
+      const c = counts.get(w) || 0;
+      if (c > 0) {
+        common++;
+        counts.set(w, c - 1);
+      }
+    }
+    return common / Math.max(a.length, b.length);
+  }
+
+  /* Flag reply sentences that look like reworded versions of the student's own sentences.
+     Exact quotes are fine (tutors quote the text they discuss); near-copies with changes
+     suggest the AI rewrote the student's work. This is a heuristic, shown as a gentle note. */
+  function rewriteCheck(studentText, replyText, options = {}) {
+    const minWords = options.minWords || 7;
+    const threshold = options.threshold || 0.6;
+    const studentNorm = " " + normaliseWords(studentText).join(" ") + " ";
+    const studentSentences = splitSentences(studentText)
+      .map((s) => ({ s, w: normaliseWords(s) }))
+      .filter((x) => x.w.length >= minWords);
+    const matches = [];
+    for (const r of splitSentences(replyText)) {
+      const rw = normaliseWords(r);
+      if (rw.length < minWords) continue;
+      if (studentNorm.includes(" " + rw.join(" ") + " ")) continue; // an exact quote
+      let best = null;
+      for (const st of studentSentences) {
+        const score = bagOverlap(st.w, rw);
+        if (score >= threshold && (!best || score > best.score)) best = { student: st.s, reply: r, score };
+      }
+      if (best && best.student.trim() !== r.trim()) matches.push(best);
+    }
+    return { flagged: matches.length > 0, matches };
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  /* A very small, safe Markdown renderer for pasted feedback: escape first, then format. */
+  function renderFeedbackHtml(text) {
+    const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+    const out = [];
+    let list = null;
+    let para = [];
+    const inline = (s) =>
+      escapeHtml(s)
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?!\w)/g, "$1<em>$2</em>");
+    const flushPara = () => {
+      if (para.length) out.push("<p>" + para.map(inline).join("<br>") + "</p>");
+      para = [];
+    };
+    const flushList = () => {
+      if (list) out.push(`<${list.tag}>` + list.items.map((i) => `<li>${inline(i)}</li>`).join("") + `</${list.tag}>`);
+      list = null;
+    };
+    for (const line of lines) {
+      const t = line.trim();
+      if (!t || /^```/.test(t)) {
+        flushPara();
+        flushList();
+        continue;
+      }
+      let m;
+      if ((m = /^(#{1,6})\s+(.*)$/.exec(t))) {
+        flushPara();
+        flushList();
+        const lvl = Math.min(6, m[1].length + 2);
+        out.push(`<h${lvl}>${inline(m[2])}</h${lvl}>`);
+      } else if ((m = /^>\s?(.*)$/.exec(t))) {
+        flushPara();
+        flushList();
+        out.push(`<blockquote>${inline(m[1])}</blockquote>`);
+      } else if ((m = /^([-*+]|\d+[.)])\s+(.*)$/.exec(t))) {
+        flushPara();
+        const tag = /\d/.test(m[1]) ? "ol" : "ul";
+        if (!list || list.tag !== tag) {
+          flushList();
+          list = { tag, items: [] };
+        }
+        list.items.push(m[2]);
+      } else if (/^(-{3,}|\*{3,}|={3,}.*={3,})$/.test(t)) {
+        flushPara();
+        flushList();
+        if (/^(-{3,}|\*{3,})$/.test(t)) out.push("<hr>");
+      } else {
+        flushList();
+        para.push(t);
+      }
+    }
+    flushPara();
+    flushList();
+    return out.join("\n");
+  }
+
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return String(iso);
+    return d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function quoteBlock(text) {
+    const t = String(text || "").trim();
+    if (!t) return "> (empty)";
+    return t
+      .split("\n")
+      .map((l) => (l.trim() ? "> " + l : ">"))
+      .join("\n");
+  }
+
+  function settingsLine(s) {
+    s = s || {};
+    const parts = [
+      `English: ${s.englishVariety || "UK English"}`,
+      s.level ? `level: ${s.level}` : "",
+      s.subject ? `subject: ${s.subject}` : "",
+      s.taskType ? `task: ${s.taskType}` : "",
+      `EAL mode: ${s.eal ? "on" : "off"}`,
+      s.focus ? `worried about: ${s.focus}` : "",
+      `bring back: ${s.returnMode === "summary" ? "conversation summary" : "feedback"}`,
+    ].filter(Boolean);
+    return parts.join("; ");
+  }
+
+  /* The AI-use record a student can keep or show a teacher. */
+  function buildRecordMarkdown(piece, info = {}) {
+    const steps = piece.steps || [];
+    const sent = steps.filter((s) => s.type === "sent");
+    const fb = steps.filter((s) => s.type === "feedback");
+    const L = [];
+    L.push(`# AI-use record: ${piece.title || "Untitled piece"}`);
+    L.push("");
+    L.push(
+      `Made with Draft Desk from the AI Personal Tutor Toolkit${info.promptVersion ? ` (app prompts v${info.promptVersion})` : ""}. Exported ${fmtDate(info.now || new Date().toISOString())}.`
+    );
+    L.push("");
+    L.push(
+      "Draft Desk builds a tutor prompt from the student's chosen tool, settings and writing. The student pasted it into their own AI chat and pasted the AI's reply into a separate feedback panel. Draft Desk never writes AI text into the draft: every change to the draft was typed by the student."
+    );
+    L.push("");
+    L.push("## Overview");
+    L.push("");
+    L.push(`- Piece started: ${fmtDate(piece.created)}`);
+    L.push(`- Prompts sent to an AI: ${sent.length}`);
+    L.push(`- Feedback or summaries pasted back: ${fb.length}`);
+    L.push(`- Tools used: ${[...new Set(sent.map((s) => `${s.toolCode} ${s.toolTitle}`))].join(", ") || "none"}`);
+    L.push(`- Current draft: ${formatNumber(countWords(piece.text))} words`);
+    L.push("");
+    L.push("## Steps");
+    for (const step of steps) {
+      L.push("");
+      if (step.type === "sent") {
+        L.push(`### ${fmtDate(step.time)}: sent to the AI with ${step.toolCode} ${step.toolTitle}`);
+        L.push("");
+        L.push(`- What was sent: ${step.scope === "whole" ? "the whole piece" : "a selected passage"} (${formatNumber(step.words)} words)`);
+        if (step.previousText) L.push("- Included the previous version, as a revision for the tutor to review");
+        L.push(`- Settings: ${settingsLine(step.settings)}`);
+        L.push(`- Prompt version: v${step.promptVersion || "?"}`);
+        L.push("");
+        L.push("Text sent:");
+        L.push("");
+        L.push(quoteBlock(step.text));
+      } else if (step.type === "feedback") {
+        const label = step.kind === "summary" ? "AI summary of the conversation (the AI's own account)" : "AI tutor feedback";
+        L.push(`### ${fmtDate(step.time)}: ${label}${step.toolCode ? ` from ${step.toolCode}` : ""}`);
+        L.push("");
+        if (step.rewriteFlag) {
+          L.push(
+            `Draft Desk noted that this reply seemed to contain reworded versions of ${step.rewriteFlag} of the student's sentences.`
+          );
+          L.push("");
+        }
+        L.push(quoteBlock(step.text));
+      } else if (step.type === "snapshot") {
+        L.push(`### ${fmtDate(step.time)}: draft saved (${formatNumber(countWords(step.text))} words)${step.note ? `, ${step.note}` : ""}`);
+        L.push("");
+        L.push(quoteBlock(step.text));
+      }
+    }
+    L.push("");
+    L.push("## Current draft");
+    L.push("");
+    L.push(quoteBlock(piece.text));
+    L.push("");
+    return L.join("\n");
+  }
+
+  function slug(s) {
+    return (
+      String(s || "piece")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 50) || "piece"
+    );
+  }
+
+  return {
+    countWords,
+    formatNumber,
+    checkTemplate,
+    fillTemplate,
+    buildFillValues,
+    sendWarnings,
+    parseReply,
+    rewriteCheck,
+    splitSentences,
+    renderFeedbackHtml,
+    escapeHtml,
+    buildRecordMarkdown,
+    settingsLine,
+    fmtDate,
+    slug,
+    NOT_GIVEN,
+  };
+});

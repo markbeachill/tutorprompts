@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Draft Desk (pilot) | AI Personal Tutor Toolkit</title>
+<meta content="Draft Desk: write in your own editor, send a tutor tool with your writing to your own AI chat, and keep the feedback beside your draft while you revise." name="description"/>
+<link href="css/draft-desk.css" rel="stylesheet"/>
+</head>
+<body class="dd-body">
+<a class="dd-skip" href="#dd-editor">Skip to your draft</a>
+<header class="dd-top">
+  <div class="dd-brand"><a href="./" title="About Draft Desk">Draft Desk</a> <span class="dd-pilot">pilot</span></div>
+  <div class="dd-piece">
+    <label class="dd-sr" for="dd-piece-select">Piece of work</label>
+    <select id="dd-piece-select"></select>
+    <label class="dd-sr" for="dd-piece-title">Title of this piece</label>
+    <input id="dd-piece-title" type="text" maxlength="120" placeholder="Title of this piece"/>
+    <button class="dd-btn dd-btn-quiet" id="dd-new-piece" type="button">New piece</button>
+  </div>
+  <div class="dd-view" role="group" aria-label="Layout">
+    <button class="dd-btn dd-btn-quiet" data-view="both" type="button" aria-pressed="true">Draft and feedback</button>
+    <button class="dd-btn dd-btn-quiet" data-view="feedback" type="button" aria-pressed="false">Feedback only</button>
+    <button class="dd-btn dd-btn-quiet" data-view="draft" type="button" aria-pressed="false">Draft only</button>
+  </div>
+  <div class="dd-top-actions">
+    <span class="dd-saved" id="dd-saved" aria-live="polite"></span>
+    <details class="dd-menu">
+      <summary class="dd-btn dd-btn-quiet">Record and backup</summary>
+      <div class="dd-menu-body">
+        <button class="dd-btn" id="dd-export-record" type="button">Download AI-use record (.md)</button>
+        <button class="dd-btn dd-btn-quiet" id="dd-export-draft" type="button">Download this draft (.md)</button>
+        <button class="dd-btn dd-btn-quiet" id="dd-backup" type="button">Back up everything (.json)</button>
+        <label class="dd-btn dd-btn-quiet dd-file">Restore a backup<input id="dd-restore" type="file" accept=".json,application/json"/></label>
+        <button class="dd-btn dd-btn-danger" id="dd-delete-piece" type="button">Delete this piece</button>
+        <p class="dd-small">Everything is saved in this browser on this computer only. Back up regularly: clearing browser data deletes it.</p>
+      </div>
+    </details>
+  </div>
+</header>
+
+<div class="dd-narrow-note" role="note">Draft Desk is designed for a laptop or desktop screen. On a small screen the draft and feedback are shown one above the other.</div>
+
+<main class="dd-main" id="dd-main" data-view="both">
+  <section class="dd-pane dd-draft" aria-labelledby="dd-draft-heading">
+    <div class="dd-pane-head">
+      <h1 class="dd-pane-title" id="dd-draft-heading">Your draft</h1>
+      <span class="dd-count" id="dd-count" aria-live="polite"></span>
+      <button class="dd-btn dd-btn-quiet" id="dd-snapshot" type="button" title="Keep a copy of the draft as it is now in the history">Save a version</button>
+    </div>
+    <div class="dd-editor" id="dd-editor"></div>
+    <p class="dd-editor-note" id="dd-editor-note">Only you write here. Feedback from the AI stays in the panel on the right.</p>
+  </section>
+
+  <section class="dd-pane dd-side" aria-label="Tutor">
+    <div class="dd-tabs" role="tablist" aria-label="Tutor steps">
+      <button class="dd-tab" role="tab" id="dd-tab-ask" aria-controls="dd-panel-ask" aria-selected="true" type="button"><span class="dd-step">1</span> Ask the tutor</button>
+      <button class="dd-tab" role="tab" id="dd-tab-feedback" aria-controls="dd-panel-feedback" aria-selected="false" type="button" tabindex="-1"><span class="dd-step">2</span> Feedback <span class="dd-badge" id="dd-feedback-count"></span></button>
+      <button class="dd-tab" role="tab" id="dd-tab-history" aria-controls="dd-panel-history" aria-selected="false" type="button" tabindex="-1"><span class="dd-step">3</span> History</button>
+    </div>
+
+    <div class="dd-panel" role="tabpanel" id="dd-panel-ask" aria-labelledby="dd-tab-ask">
+      <fieldset class="dd-group">
+        <legend>Choose a tool</legend>
+        <div class="dd-tools" id="dd-tools"></div>
+      </fieldset>
+
+      <fieldset class="dd-group">
+        <legend>What to send</legend>
+        <div class="dd-radio-row">
+          <label><input type="radio" name="dd-scope" value="selection" checked/> The passage I have selected</label>
+          <label><input type="radio" name="dd-scope" value="whole"/> The whole piece</label>
+        </div>
+        <p class="dd-scope-status" id="dd-scope-status" aria-live="polite"></p>
+        <label class="dd-check" id="dd-revision-wrap" hidden><input type="checkbox" id="dd-revision"/> This is a revision: include the version I sent last time with this tool, so the tutor can review my attempt</label>
+        <ul class="dd-warnings" id="dd-warnings" aria-live="polite"></ul>
+      </fieldset>
+
+      <details class="dd-group dd-settings" id="dd-settings" open>
+        <summary>Your settings <span class="dd-small" id="dd-settings-summary"></span></summary>
+        <div class="dd-grid">
+          <label>English
+            <select id="dd-english">
+              <option>UK English</option>
+              <option>US English</option>
+              <option>Canadian English</option>
+              <option>Australian English</option>
+            </select>
+          </label>
+          <label>Level
+            <select id="dd-level">
+              <option value="">Not given</option>
+              <option>GCSE</option>
+              <option>A level</option>
+              <option>First-year undergraduate</option>
+              <option>Later undergraduate</option>
+              <option>Master's</option>
+              <option>Workplace</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label>Subject
+            <input id="dd-subject" type="text" maxlength="80" placeholder="For example, nursing or history"/>
+          </label>
+          <label>Task type
+            <select id="dd-task">
+              <option value="">Not given</option>
+              <option>Essay</option>
+              <option>Report</option>
+              <option>Reflection</option>
+              <option>Dissertation chapter</option>
+              <option>Proposal</option>
+              <option>Other</option>
+            </select>
+          </label>
+        </div>
+        <label class="dd-check"><input type="checkbox" id="dd-eal"/> English is an additional language for me (EAL mode: clearer explanations, same academic level)</label>
+        <label class="dd-block">What are you worried about? <span class="dd-small">(optional)</span>
+          <input id="dd-focus" type="text" maxlength="200" placeholder="For example, I'm not sure my argument is clear"/>
+        </label>
+        <details class="dd-brief">
+          <summary>Add the assignment brief <span class="dd-small">(optional)</span></summary>
+          <textarea id="dd-brief" rows="4" placeholder="Paste the question or brief. The tutor uses it as context and does not review it."></textarea>
+        </details>
+        <fieldset class="dd-sub">
+          <legend>What will you bring back?</legend>
+          <label><input type="radio" name="dd-return" value="feedback" checked/> The tutor's feedback</label>
+          <label><input type="radio" name="dd-return" value="summary"/> A summary of the whole conversation</label>
+        </fieldset>
+      </details>
+
+      <div class="dd-send">
+        <button class="dd-btn dd-btn-primary" id="dd-copy" type="button">Copy prompt</button>
+        <button class="dd-btn" id="dd-download-prompt" type="button">Save prompt as a file</button>
+      </div>
+      <p class="dd-status" id="dd-send-status" role="status" aria-live="polite"></p>
+      <ol class="dd-how dd-small">
+        <li>Paste the prompt into your own AI chat (or attach the file if the chat says the message is too long).</li>
+        <li>Work with the tutor. When you are done, copy its feedback, or type <code>summary</code> and copy the summary.</li>
+        <li>Come back and paste it under <strong>2 Feedback</strong>.</li>
+      </ol>
+      <p class="dd-small dd-privacy">Follow your course rules on AI use. Do not include names or private information in what you send.</p>
+      <p class="dd-small dd-version" id="dd-version"></p>
+    </div>
+
+    <div class="dd-panel" role="tabpanel" id="dd-panel-feedback" aria-labelledby="dd-tab-feedback" hidden>
+      <div class="dd-paste">
+        <label for="dd-paste-text"><strong>Paste the AI's reply or summary</strong></label>
+        <textarea id="dd-paste-text" rows="6" placeholder="Paste the tutor's feedback, or the Draft Desk summary, here."></textarea>
+        <div class="dd-paste-row">
+          <label for="dd-paste-for" class="dd-small">This is the reply to</label>
+          <select id="dd-paste-for"></select>
+          <button class="dd-btn dd-btn-primary" id="dd-paste-save" type="button">Save feedback</button>
+        </div>
+        <p class="dd-status" id="dd-paste-status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="dd-feedback-list" id="dd-feedback-list"></div>
+    </div>
+
+    <div class="dd-panel" role="tabpanel" id="dd-panel-history" aria-labelledby="dd-tab-history" hidden>
+      <p class="dd-small">Every step is kept here: each version you sent, the tool and settings, the feedback, and the versions of your draft. Download it as an AI-use record from <strong>Record and backup</strong>.</p>
+      <ol class="dd-history" id="dd-history"></ol>
+    </div>
+  </section>
+</main>
+
+<noscript><p class="dd-noscript">Draft Desk needs JavaScript. You can still <a href="../download/">download the prompt libraries</a> and use them in any AI chat.</p></noscript>
+
+<script src="../prompt-libraries/app/app_prompts.js"></script>
+<script src="js/core.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

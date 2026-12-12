@@ -119,6 +119,17 @@ EXPECTED_LATEST_FILES = [
     "docs/prompt-libraries/latest/ai_personal_tutor_mini_libraries.zip",
 ]
 
+EXPECTED_APP_FILES = [
+    "src/prompt-library/app-packs/draft-desk.yml",
+    "src/prompt-library/pack-sections/app/header.md",
+    "src/prompt-library/pack-sections/app/02-paste-back-rules.md",
+    "src/prompt-library/pack-sections/app/03-app-session.md",
+    "docs/prompt-libraries/app/app_manifest.json",
+    "docs/prompt-libraries/app/app_prompts.js",
+    "docs/draft-desk/index.html",
+    "docs/draft-desk/app.html",
+]
+
 EXPECTED_MINI_ZIP_MEMBERS = [
     "01_writing_tutor_library.md",
     "02_structure_tutor_library.md",
@@ -396,6 +407,7 @@ def build_report() -> HealthReport:
     checks.append(metadata_check)
     checks.append(check_expected_paths(EXPECTED_LATEST_FILES, "current generated prompt-library outputs"))
     checks.append(check_prompt_generated_versions(release))
+    checks.append(check_expected_paths(EXPECTED_APP_FILES, "Draft Desk app prompts and pages"))
     checks.append(check_expected_paths(EXPECTED_AUDIT_FILES, "current generated audit/testing outputs"))
     checks.append(check_expected_paths(EXPECTED_SITE_DATA_FILES, "generated site integration data"))
     checks.append(check_mini_zip())
