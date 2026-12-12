@@ -18,7 +18,7 @@ import {
   drawSelection,
   highlightSpecialChars,
 } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo, selectAll } from "@codemirror/commands";
 
 const heading = (level) => Decoration.line({ class: `cm-md-h cm-md-h${level}` });
 const markDim = Decoration.mark({ class: "cm-md-mark" });
@@ -86,7 +86,9 @@ const markdownLook = ViewPlugin.fromClass(
 );
 
 export function createCodeMirrorEditor(parent, options = {}) {
-  const { doc = "", onChange = () => {}, onSelectionChange = () => {}, placeholder = "", label = "Your draft" } = options;
+  const { doc = "", onChange = () => {}, onSelectionChange = () => {}, onCommand = () => false, placeholder = "", label = "Your draft" } = options;
+  // Formatting shortcuts are handled by the app (docs/draft-desk/js/format.js), so they work the same in the textarea fallback.
+  const shortcut = (name) => () => onCommand(name) !== false;
   const view = new EditorView({
     parent,
     state: EditorState.create({
@@ -98,7 +100,19 @@ export function createCodeMirrorEditor(parent, options = {}) {
         EditorView.lineWrapping,
         markdownLook,
         placeholderExt(placeholder),
-        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        keymap.of([
+          { key: "Mod-b", run: shortcut("bold") },
+          { key: "Mod-i", run: shortcut("italic") },
+          { key: "Mod-Alt-1", run: shortcut("h1") },
+          { key: "Mod-Alt-2", run: shortcut("h2") },
+          { key: "Mod-Alt-3", run: shortcut("h3") },
+          { key: "Mod-Shift-8", run: shortcut("bullet") },
+          { key: "Mod-Shift-7", run: shortcut("number") },
+          { key: "Mod-s", run: shortcut("snapshot") },
+          ...defaultKeymap,
+          ...historyKeymap,
+          indentWithTab,
+        ]),
         EditorView.contentAttributes.of({ "aria-label": label, spellcheck: "true", autocorrect: "on", autocapitalize: "sentences" }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChange(update.state.doc.toString());
@@ -117,6 +131,19 @@ export function createCodeMirrorEditor(parent, options = {}) {
       const { from, to } = view.state.selection.main;
       return { from, to, text: view.state.sliceDoc(from, to) };
     },
+    applyChange: (c) => {
+      view.dispatch({ changes: { from: c.from, to: c.to, insert: c.insert }, selection: { anchor: c.selFrom, head: c.selTo }, scrollIntoView: true, userEvent: "input.format" });
+      view.focus();
+    },
+    insertText: (text) => {
+      view.dispatch(view.state.replaceSelection(text), { scrollIntoView: true, userEvent: "input.paste" });
+      view.focus();
+    },
+    undo: () => { undo(view); view.focus(); },
+    redo: () => { redo(view); view.focus(); },
+    selectAll: () => { selectAll(view); view.focus(); },
+    hasFocus: () => view.hasFocus,
+    contentDOM: view.contentDOM,
     focus: () => view.focus(),
     destroy: () => view.destroy(),
   };

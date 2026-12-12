@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 
 const require = createRequire(import.meta.url);
 const C = require("../../docs/draft-desk/js/core.js");
+const F = require("../../docs/draft-desk/js/format.js");
 const sandbox = { window: {} };
 vm.runInNewContext(readFileSync(new URL("../../docs/prompt-libraries/app/app_prompts.js", import.meta.url), "utf8"), sandbox);
 const P = JSON.parse(JSON.stringify(sandbox.window.DRAFT_DESK_PROMPTS));
@@ -85,6 +86,21 @@ test("AI-use record lists every step", () => {
   ] };
   const md = C.buildRecordMarkdown(piece, { promptVersion: "4.4.1", now: "2026-12-12T11:00:00Z" });
   for (const s of ["# AI-use record: Essay", "Prompts sent to an AI: 1", "the AI's own account", "reworded versions of 1", "## Current draft", "> Final text."]) assert.ok(md.includes(s), s);
+});
+
+test("formatting toolbar changes", () => {
+  const run = (t, from, to, fn, ...a) => F.apply(t, F[fn](t, from, to, ...a));
+  assert.equal(run("a word b", 2, 6, "toggleWrap", "**"), "a **word** b");
+  assert.equal(run("a **word** b", 4, 8, "toggleWrap", "**"), "a word b");
+  assert.equal(run("a word b", 2, 7, "toggleWrap", "*"), "a *word* b", "trailing space stays outside");
+  assert.equal(run("one\ntwo\n\nthree", 0, 9, "toggleLines", "bullet"), "- one\n- two\n\nthree");
+  assert.equal(run("- one\n- two", 0, 11, "toggleLines", "bullet"), "one\ntwo");
+  assert.equal(run("- one\n- two", 0, 11, "toggleLines", "number"), "1. one\n2. two");
+  assert.equal(run("## Title", 3, 3, "toggleLines", "h1"), "# Title");
+  assert.equal(run("# Title", 3, 3, "toggleLines", "h1"), "Title");
+  assert.equal(run("> **hi** and *x*", 0, 0, "clearFormatting"), "hi and x");
+  const c = F.toggleLines("Title", 2, 2, "h2");
+  assert.equal(c.selFrom, c.selTo, "no selection stays a cursor");
 });
 
 console.log(`\n${passed} Draft Desk tests passed.`);

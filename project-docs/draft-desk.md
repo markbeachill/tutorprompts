@@ -27,6 +27,7 @@ docs/draft-desk/app.html                          The app (own full-screen layou
 docs/draft-desk/css/draft-desk.css
 docs/draft-desk/js/core.js                        Pure logic: filling, length warnings, summary parsing, rewrite check, record export
 docs/draft-desk/js/editor.js                      Editor wrapper: CodeMirror 6, falls back to a textarea
+docs/draft-desk/js/format.js                      Pure formatting changes for the toolbar, shortcuts and right-click menu
 docs/draft-desk/js/app.js                         UI, local storage, history
 docs/draft-desk/vendor/codemirror-editor.js       VENDORED BUILD of src/draft-desk/editor/ (do not edit)
 
@@ -90,6 +91,12 @@ The student brings back either the tutor's feedback reply or, after typing `summ
 ## Saving
 
 Everything is in `localStorage` under `draftDesk.v1`: pieces (title, text, steps) and remembered settings. Steps are `sent` (tool, prompt version and sha256, settings, scope, words, text sent, previous text), `feedback` (kind, text, linked sent step, rewrite flag) and `snapshot` (draft versions, saved automatically when sending and when feedback is pasted, or by hand). Students can export a Markdown AI-use record per piece, download the draft, and back up / restore everything as JSON. Clearing browser data deletes it; the app and intro page say so.
+
+## Toolbar, shortcuts and right-click menu
+
+The toolbar above the editor has undo/redo, bold, italic, headings 1–3, bulleted and numbered lists, block quote and clear formatting. Each button, its shortcut (Ctrl/Cmd+B, I, Alt+1–3, Shift+8, Shift+7, S for "save a version") and the right-click menu all call one `runCommand()` in `app.js`; the text changes come from `format.js`, which is pure and tested, so CodeMirror and the textarea fallback behave the same. Formatting is plain Markdown in the student's own text.
+
+Right-clicking in the editor opens Draft Desk's menu: cut, copy, paste, select all, the formatting commands, "Ask the tutor about this selection" (switches to step 1 with the selection as the scope), save a version, and a word count. **Shift + right-click** shows the browser's own menu instead, which has spelling suggestions (in the desktop app, the native menu adds them). The menu is keyboard-usable (arrows, Escape). Nothing in it inserts AI text.
 
 ## The editor bundle
 
