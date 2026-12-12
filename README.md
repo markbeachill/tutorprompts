@@ -88,7 +88,7 @@ If you are updating or rebuilding the repository without prior context:
 
 - Site package: v4.4.1
 - Prompt-library suite: v4.4.1
-- Testing/audit pack: v4.4.0
+- Testing/audit pack: v4.4.1 (same release version as the prompt libraries)
 
 Detailed release notes are in `docs/changelog/site-update-notes/`.
 

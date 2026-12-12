@@ -33,7 +33,7 @@ src/  ──►  scripts/*.py (Python 3, stdlib only)  ──►  docs/ (generat
    python scripts/run_generator_checks.py --build-first
    ```
    CI runs check-mode on every PR and fails if the outputs are stale.
-3. Example pages are built separately: `python scripts/build_example_pages.py` and `python scripts/build_create_examples_page.py`.
+3. Example pages are built separately, one tool at a time: `python scripts/build_example_pages.py --only <CODE>`. A full rebuild would overwrite edits made to the live pages (see `project-docs/example-pages.md`).
 4. Keep tool front matter and `tool-metadata.json` in sync. Follow `UPDATE-CHECKLISTS.md` for tool and audit changes.
 5. Never weaken the academic-integrity boundary (no submission-ready rewrites, no invented sources).
 6. Do not hand-edit version stamps or past release archives. Use `scripts/prepare_toolkit_release.py` / `build_toolkit_release.py`.

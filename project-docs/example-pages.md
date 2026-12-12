@@ -3,6 +3,15 @@
 This note records how tool example pages are built and how to make new ones. It
 is a maintainer note kept in `project-docs/`, not in the published `docs/` tree.
 
+> **Current status (Dec 2026):** `build_example_pages.py --check` reports 29 of the
+> published example pages as stale. The live pages have been edited after they were
+> generated (lead lines, stylesheet), so the snippets in `src/examples/` are behind.
+> Running `build_example_pages.py` without a tool code would replace the live lead
+> lines with the placeholder text and switch the stylesheet. Bring the snippets in
+> line with the live pages first, or rebuild one tool at a time with `--only`.
+> `build_create_examples_page.py` *is* part of `run_generator_checks.py`; this
+> script is not.
+
 ## Goal
 
 Every tool in `docs/data/tool_index.json` (32 tools across WT, ST, AT, RP, SW)

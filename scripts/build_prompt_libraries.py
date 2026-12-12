@@ -721,7 +721,11 @@ def validate_rendered_pack_semantics(spec: Dict[str, object], text: str, tools: 
                 raise ValueError(f"Pack {pack_id}: master launcher missing mini-library choice {letter} / {label}")
         if "list tools" not in launcher or "not sure" not in launcher:
             raise ValueError(f"Pack {pack_id}: master launcher missing list tools or not sure instruction")
-    else:
+    if not is_single and "I'm stuck" not in launcher:
+        # header.md lists the "I'm stuck" support line as required launcher content for
+        # master, mini-library and custom multi-tool packs.
+        raise ValueError(f"Pack {pack_id}: launcher missing the required \"I'm stuck\" support line")
+    if not is_master:
         if is_single:
             if "# Single-tool activation" not in launcher:
                 raise ValueError(f"Pack {pack_id}: single-tool pack is missing single-tool activation launcher")

@@ -152,7 +152,7 @@ In mini-libraries, single-tool packs and custom packs the build rewrites `menu_n
 ### 2.9 Launcher and menu rules that are easy to break
 
 - The launcher is the **only** source for menu output. The AI is told not to build menus from the manifest, router or tool headings, and not to reformat the launcher (no tables, emojis or preambles).
-- Launchers have a required **minimum content** (title + version, purpose, course-rules reminder, privacy warning, the "I'm stuck" line, the choices, and `prompt`/`list tools`/`not sure` guidance). The full list is in `header.md`. The generator only checks part of it (for example the master's A–E choices and the `list tools` / `not sure` line), so check the rest by eye. Do not trim it.
+- Launchers have a required **minimum content** (title + version, purpose, course-rules reminder, privacy warning, the "I'm stuck" line, the choices, and `prompt`/`list tools`/`not sure` guidance). The full list is in `header.md`. The generator checks some of it: the "I'm stuck" line in every multi-tool launcher, the master's A–E choices and the `list tools` / `not sure` line. Check the rest by eye. Do not trim it.
 - Menu lists, the manifest tools table and the router's number mapping are **generated** from `tool-metadata.json` via placeholders (see 3.3). Never hand-edit them in a built file.
 
 ---
@@ -199,7 +199,7 @@ For each pack it:
    - `{{AVAILABLE_TOOLS_TABLE}}` (manifest), `{{LAUNCHER_MENU}}` (launcher), `{{MENU_MAPPING}}` and `{{NUMBER_ROUTING_TABLE}}` (router), `{{MASTER_FAMILY_MENUS}}` and `{{MASTER_FULL_TOOL_MENU}}` (master router only), plus `{{PACK_ID}}`, `{{PACK_TITLE}}`, `{{PACK_KIND}}`.
    - Any unreplaced `{{…}}` is an error.
 3. Appends each tool block (renumbering for mini/custom/single packs) and any footer.
-4. Validates: tool front matter matches metadata (`tool_code`, `tool_mode`, etc.), generated menus/router/manifest rows agree, and required structural sections exist (help system, master mini-library choices, menu mapping, single-tool activation).
+4. Validates: tool front matter matches metadata (`tool_code`, `tool_mode`, etc.), generated menus/router/manifest rows agree, and required structural sections exist (help system, the "I'm stuck" launcher line, master mini-library choices, menu mapping, single-tool activation).
 5. Writes `latest_output` and the fixed `archive_output`, only if the content changed.
 6. With the right flags, also rebuilds the mini-library ZIP, the single-tool packs + README + manifest + ZIP, and the custom packs + README + ZIP.
 
@@ -227,7 +227,7 @@ The website's download links point directly at `latest/`, so the file names ther
 | `build_example_pages.py`                 | `src/examples/<code>-example-chat.html` snippets | `docs/examples/example-<code>.html` (wrapped in page furniture)       |
 | `build_create_examples_page.py`          | output-collector prompt, example cards, `src/examples-tools/collector-to-snippet.js` | `docs/create-examples/index.html` |
 
-Note: `build_example_pages.py` and `build_create_examples_page.py` are **not** run by `run_generator_checks.py`. Run them yourself when you change examples (see `project-docs/example-pages.md`).
+`run_generator_checks.py` builds and checks the create-examples page. It does **not** run `build_example_pages.py`, because the published example pages have been edited after generation and a full rebuild would overwrite their lead lines and stylesheet. Read `project-docs/example-pages.md` before running it, and prefer `--only <CODE>` for a single tool.
 
 Most other site pages (home page, about, guides, student-help, testing pages, changelog) are **hand-written HTML** under `docs/`. Edit them directly, but run `build_site_pages.py` afterwards, because it normalises shared navigation and footer markup.
 
@@ -235,7 +235,7 @@ Most other site pages (home page, about, guides, student-help, testing pages, ch
 
 | Script                            | Role                                                                                         |
 |-----------------------------------|----------------------------------------------------------------------------------------------|
-| `run_generator_checks.py`         | **The main command.** `--build-first` rebuilds libraries (incl. single-tool and custom), audit pack, site data, source material and site pages, then runs all checks. Without the flag it only checks. `--sync-release-metadata` helps with mixed-version states. |
+| `run_generator_checks.py`         | **The main command.** `--build-first` rebuilds libraries (incl. single-tool and custom), audit pack, site data, source material, site pages and the create-examples page, then runs all checks. Without the flag it only checks. `--sync-release-metadata` helps with mixed-version states. |
 | `generator_health_report.py`      | Read-only: expected files, metadata, packs, outputs, ZIPs and workflows exist.               |
 | `release_consistency_check.py`    | Read-only: `release.yml`, generated libraries, archives, ZIPs and visible version labels agree. |
 | `clean_generator_artifacts.py`    | Dry-run by default; `--apply` removes caches and temp folders.                               |
@@ -304,7 +304,7 @@ Do not put maintainer-only notes in `docs/`. Everything there is published.
 6. **Respect tool modes.** A change in one mode's behaviour must not leak into another (especially Tier 1 limits for `tiered_review`).
 7. **Do not hand-edit version stamps or old archives.** Use the release scripts; never modify `docs/prompt-libraries/v*/` or `docs/audit-library/v*/` for past versions.
 8. **`tool-history/` and `roadmaps/` are context, not instructions.** Implement from them only when the user explicitly asks.
-9. **Example pages are a separate build.** After changing `src/examples/` or the converter, run `build_example_pages.py` and `build_create_examples_page.py`.
+9. **Example pages are a separate build.** After changing a snippet in `src/examples/`, run `build_example_pages.py --only <CODE>` and then `build_site_pages.py`. Do not rebuild all example pages until the snippets match the live pages (see `project-docs/example-pages.md`).
 
 ### Quick command reference
 
@@ -314,8 +314,7 @@ python scripts/run_generator_checks.py                 # check only
 python scripts/build_prompt_libraries.py --list-packs  # see packs and menu order
 python scripts/build_prompt_libraries.py --single-tool WT2
 python scripts/build_prompt_libraries.py --custom-pack src/prompt-library/custom-packs/<pack>.yml
-python scripts/build_example_pages.py                  # example pages (not in the main run)
-python scripts/build_create_examples_page.py
+python scripts/build_example_pages.py --only WT2       # one example page (not in the main run)
 python scripts/build_toolkit_release.py --version X.Y.Z --date YYYY-MM-DD --dry-run
 ```
 
