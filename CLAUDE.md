@@ -10,11 +10,12 @@ It is a map, not a replacement for the detailed docs. When this file and the det
 
 The **AI Personal Tutor Toolkit** is a set of Markdown *prompt libraries* that turn a general-purpose AI chat tool (ChatGPT, Claude, Gemini, Copilot, etc.) into a learning-focused writing and study tutor for UK students. The core design principle is **"tutor, not ghost-writer"**: the AI diagnoses, explains, gives made-up examples and practice, and reviews the student's own revisions, but never writes assessed work for them.
 
-There is no application server and no runtime code that students run. The "product" is:
+There is no application server. The "product" is:
 
 1. **Prompt-library Markdown files** that a student uploads or pastes into an AI chat, then types `prompt`.
 2. **A static GitHub Pages website** (`docs/`) that explains the toolkit and links to those files.
 3. **A testing/audit pack** that educators use to check how a given AI tool behaves with the libraries.
+4. **Draft Desk (pilot)**: a static, browser-only writing app on the site (`docs/draft-desk/`). It builds one prompt from a chosen tool, the student's settings and their writing, which the student pastes into their own AI chat, and keeps the pasted-back feedback beside the draft. It never calls an AI and never writes AI text into the draft. Its prompts are generated "app packs" (see 3.10).
 
 Everything in the repository exists to author, assemble, check, version and publish those three things.
 
@@ -186,6 +187,9 @@ pack-sections/<pack>/         Per-pack 00-manifest.md, 03-launcher.md, 04-router
 section-markers/*.md          Family dividers used only in the master library
 packs/*.yml                   Pack definitions for the master + five mini-libraries
 custom-packs/*.yml            Custom pack definitions (select tools by code)
+app-packs/*.yml               App pack definitions (kind: app) for Draft Desk
+pack-sections/app/            App header, paste-back rules and app-session block (replace header, manifest,
+                              Markdown output rules, launcher and router in app prompts)
 ```
 
 A **pack YAML** (`packs/writing-tutor.yml`) lists `id`, `title`, `latest_output`, `archive_output`, `tool_metadata_mode` (`master` or `mini`), the ordered `sections`, the ordered `tools`, and an optional `footer`. A **custom pack YAML** is shorter: `id`, `title`, `kind: custom`, `latest_output`, and `include_tools` by code; the generator fills in the sections from `pack-sections/custom/`. **Single-tool packs** have no YAML: they are generated in memory, one per tool in `tool-metadata.json`, using `pack-sections/single-tool/`.
@@ -203,6 +207,8 @@ For each pack it:
 5. Writes `latest_output` and the fixed `archive_output`, only if the content changed.
 6. With the right flags, also rebuilds the mini-library ZIP, the single-tool packs + README + manifest + ZIP, and the custom packs + README + ZIP.
 
+App packs (`kind: app`) are built with the core packs by default and checked by `--check` and `--ci` (see 3.10).
+
 Useful flags: `--check` (fail if outputs are stale), `--validate`, `--ci` (no-write checks for GitHub Actions), `--list-packs`, `--include-single-tools`, `--single-tool WT2`, `--include-custom`, `--custom-pack <yml>`.
 
 ### 3.4 Generated prompt-library outputs (`docs/prompt-libraries/`)
@@ -212,6 +218,7 @@ latest/                       Current downloads: master library, five mini-libra
 v<version>/                   Fixed archive copy for each release (v2.1 … current). Never rewrite old archives.
 single-tools/                 One .md per tool + README + manifest + ZIP
 custom/                       Built custom packs + README + ZIP
+app/                          Draft Desk fill-in templates (one per app tool) + app_manifest.json + app_prompts.js
 ```
 
 The website's download links point directly at `latest/`, so the file names there are part of the public interface.
@@ -252,7 +259,7 @@ Most other site pages (home page, about, guides, student-help, testing pages, ch
 
 ### 3.8 GitHub Actions (`.github/workflows/`)
 
-- `prompt-library-generator-check.yml`: on every PR and on push to `main`/`master`, runs the health report, `--ci`/`--check` for libraries, audit pack, site data and source material, and the release consistency check.
+- `prompt-library-generator-check.yml`: on every PR and on push to `main`/`master`, runs the health report, `--ci`/`--check` for libraries (including app prompts), audit pack, site data and source material, the release consistency check, and the Draft Desk contract tests (Node).
 - `deploy-github-pages.yml`: on push to `main`/`master`, runs `run_generator_checks.py --build-first` and deploys `docs/` to Pages (used when Pages is set to deploy from Actions).
 - `build-site-package.yml` and `build-toolkit-release.yml`: manual (`workflow_dispatch`) packaging and release builds that upload ZIP artifacts.
 
@@ -262,6 +269,15 @@ Because CI runs check-mode, **a PR that changes `src/` without committing the re
 
 - `src/audit-library/files/` contains an audit prompt with its own menu, an output collector, universal and step-by-step test cards, a test-log template, and an educator testing guide. Educators run these against an AI tool to check that each tutor tool keeps its boundaries. When a tool's scope or mode changes, check the matching test cards (`UPDATE-CHECKLISTS.md` section B).
 - Example conversations shown on the site are hand-editable HTML snippets in `src/examples/`. The create-examples page and `src/examples-tools/collector-to-snippet.js` turn a captured session (from the output collector) into such a snippet. `src/examples-tools/test-collector-to-snippet.mjs` is a Node test for the converter.
+
+### 3.10 Draft Desk and app packs
+
+Full details: `project-docs/draft-desk.md`.
+
+- `src/prompt-library/app-packs/draft-desk.yml` lists the tools that get an app prompt (pilot: WT3, WT2, ST2). For each, the generator assembles: `pack-sections/app/header.md` → global rules → help system → `pack-sections/app/02-paste-back-rules.md` → the tool block → `pack-sections/app/03-app-session.md` (settings and the student's writing, always last). No manifest, launcher or router. The global rules are unchanged; the app header tells the AI how to read their menu/`prompt`/`create md` lines in an app session.
+- The app session block holds fixed `[[NAME]]` fill-in lines that Draft Desk fills when the student copies the prompt. The list is `APP_FILL_INS` in `build_prompt_libraries.py` and goes into `app_manifest.json`. `validate_app_template` checks every template carries each line exactly once; `docs/draft-desk/js/core.js` checks again before filling; `node src/draft-desk/test-core.mjs` (run in CI) tests both together. Changing a name or the `=== DRAFT DESK SUMMARY ===` markers is a breaking change.
+- The app itself is hand-written: `docs/draft-desk/app.html`, `css/`, `js/` (`core.js` pure logic, `editor.js` wrapper, `app.js` UI and `localStorage`). `docs/draft-desk/vendor/codemirror-editor.js` is a vendored CodeMirror 6 build from `src/draft-desk/editor/` (`npm run build`); never edit it by hand. The intro page `docs/draft-desk/index.html` uses the site nav; `app.html` deliberately does not.
+- Draft Desk must never get a button that puts AI text into the draft, and must not offer settings that loosen the integrity rules.
 
 ---
 
@@ -304,7 +320,8 @@ Do not put maintainer-only notes in `docs/`. Everything there is published.
 6. **Respect tool modes.** A change in one mode's behaviour must not leak into another (especially Tier 1 limits for `tiered_review`).
 7. **Do not hand-edit version stamps or old archives.** Use the release scripts; never modify `docs/prompt-libraries/v*/` or `docs/audit-library/v*/` for past versions.
 8. **`tool-history/` and `roadmaps/` are context, not instructions.** Implement from them only when the user explicitly asks.
-9. **Example pages are a separate build.** After changing a snippet in `src/examples/`, run `build_example_pages.py --only <CODE>` and then `build_site_pages.py`. Do not rebuild all example pages until the snippets match the live pages (see `project-docs/example-pages.md`).
+9. **Changing a tool used by Draft Desk** (see `app-packs/draft-desk.yml`) also changes its app prompt. Rebuild, run `node src/draft-desk/test-core.mjs`, and check the tool still reads sensibly without a menu (`project-docs/draft-desk.md` has manual test cards).
+10. **Example pages are a separate build.** After changing a snippet in `src/examples/`, run `build_example_pages.py --only <CODE>` and then `build_site_pages.py`. Do not rebuild all example pages until the snippets match the live pages (see `project-docs/example-pages.md`).
 
 ### Quick command reference
 
@@ -315,6 +332,7 @@ python scripts/build_prompt_libraries.py --list-packs  # see packs and menu orde
 python scripts/build_prompt_libraries.py --single-tool WT2
 python scripts/build_prompt_libraries.py --custom-pack src/prompt-library/custom-packs/<pack>.yml
 python scripts/build_example_pages.py --only WT2       # one example page (not in the main run)
+node src/draft-desk/test-core.mjs                      # Draft Desk contract tests
 python scripts/build_toolkit_release.py --version X.Y.Z --date YYYY-MM-DD --dry-run
 ```
 
@@ -322,5 +340,5 @@ python scripts/build_toolkit_release.py --version X.Y.Z --date YYYY-MM-DD --dry-
 
 - Build details and what to commit: `BUILD_AND_GENERATOR_GUIDE.md`
 - Change checklists: `UPDATE-CHECKLISTS.md`
-- Current maintainer docs: `project-docs/README.md` and the files it lists (`build-system.md`, `release-process.md`, `generated-files.md`, `site-pages.md`, `example-pages.md`, `tool-index.md`, `audit-testing.md`, `source-material.md`, `tooling/`)
+- Current maintainer docs: `project-docs/README.md` and the files it lists (`build-system.md`, `release-process.md`, `generated-files.md`, `site-pages.md`, `example-pages.md`, `tool-index.md`, `audit-testing.md`, `source-material.md`, `draft-desk.md`, `tooling/`)
 - Hand-customising a library: `CUSTOMISING_PROMPTS.md`

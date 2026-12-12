@@ -1,0 +1,17 @@
+{
+  "name": "draft-desk-editor",
+  "private": true,
+  "description": "Builds the vendored CodeMirror 6 bundle used by docs/draft-desk/. Not needed to build the prompt libraries.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild entry.js --bundle --format=esm --minify --legal-comments=eof --target=es2020 --outfile=../../../docs/draft-desk/vendor/codemirror-editor.js"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.8.0",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.36.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

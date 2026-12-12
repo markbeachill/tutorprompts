@@ -4,7 +4,7 @@ Short guide for AI coding agents. **The full reference is [`CLAUDE.md`](CLAUDE.m
 
 ## What this repository is
 
-A set of Markdown **prompt libraries** that turn a general AI chat tool into a learning-focused tutor for UK students ("tutor, not ghost-writer"), plus the static GitHub Pages site (`docs/`) that publishes them and a testing/audit pack for educators. There is no app runtime. Students upload a library to an AI chat and type `prompt`.
+A set of Markdown **prompt libraries** that turn a general AI chat tool into a learning-focused tutor for UK students ("tutor, not ghost-writer"), plus the static GitHub Pages site (`docs/`) that publishes them and a testing/audit pack for educators. Students upload a library to an AI chat and type `prompt`. The one exception is **Draft Desk** (`docs/draft-desk/`, pilot): a static browser-only writing app that fills a generated "app prompt" with the student's settings and writing for them to paste into their own chat. See `project-docs/draft-desk.md`.
 
 ## How a built library works (summary)
 
@@ -23,6 +23,7 @@ src/  ──►  scripts/*.py (Python 3, stdlib only)  ──►  docs/ (generat
 - Prompt source: `src/prompt-library/` (`tools/`, `shared/`, `pack-sections/`, `packs/*.yml`, `custom-packs/*.yml`, `header.md`, `tool-metadata.json`).
 - Release version: `src/release.yml` (`release_version` is authoritative).
 - Main generator: `scripts/build_prompt_libraries.py` fills `{{…}}` placeholders (menus, router tables) from metadata and writes `docs/prompt-libraries/latest/`, a fixed `v<version>/` archive, single-tool and custom packs, and ZIPs.
+- App packs (`src/prompt-library/app-packs/*.yml`, `kind: app`) build Draft Desk templates under `docs/prompt-libraries/app/` with fixed `[[NAME]]` fill-in lines; the generator, `docs/draft-desk/js/core.js` and `node src/draft-desk/test-core.mjs` all check that contract.
 - Other generators: audit pack, site data JSON, source material, site pages, example pages.
 
 ## Rules

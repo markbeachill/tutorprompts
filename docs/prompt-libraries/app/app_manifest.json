@@ -1,0 +1,114 @@
+{
+  "generator_feature": "app-prompts",
+  "app_id": "draft-desk",
+  "title": "Draft Desk app prompts",
+  "release_version": "4.4.1",
+  "prompt_library_version": "4.4.1",
+  "release_date": "2026-06-23",
+  "fill_in_format": "[[NAME]]",
+  "fill_ins": [
+    {
+      "name": "ENGLISH_VARIETY",
+      "label": "English variety",
+      "kind": "line"
+    },
+    {
+      "name": "LEVEL",
+      "label": "Level",
+      "kind": "line"
+    },
+    {
+      "name": "SUBJECT",
+      "label": "Subject",
+      "kind": "line"
+    },
+    {
+      "name": "TASK_TYPE",
+      "label": "Task type",
+      "kind": "line"
+    },
+    {
+      "name": "EAL_MODE",
+      "label": "EAL mode",
+      "kind": "line"
+    },
+    {
+      "name": "FOCUS",
+      "label": "What the student is worried about",
+      "kind": "line"
+    },
+    {
+      "name": "SCOPE",
+      "label": "What is being sent",
+      "kind": "line"
+    },
+    {
+      "name": "RETURN_MODE",
+      "label": "What to bring back",
+      "kind": "line"
+    },
+    {
+      "name": "BRIEF",
+      "label": "Assignment brief",
+      "kind": "block"
+    },
+    {
+      "name": "PREVIOUS_TEXT",
+      "label": "Previous version",
+      "kind": "block"
+    },
+    {
+      "name": "STUDENT_TEXT",
+      "label": "Student writing",
+      "kind": "block"
+    }
+  ],
+  "markers": {
+    "summary_start": "=== DRAFT DESK SUMMARY ===",
+    "summary_end": "=== END DRAFT DESK SUMMARY ===",
+    "writing_start": "<<<STUDENT WRITING START>>>",
+    "writing_end": "<<<STUDENT WRITING END>>>"
+  },
+  "tool_count": 3,
+  "tools": [
+    {
+      "code": "WT3",
+      "id": "single-paragraph-analysis",
+      "title": "Single Paragraph Analysis",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "check whether one paragraph gets its idea across.",
+      "recommended_scope": "selection",
+      "file": "wt3_single_paragraph_analysis_app.md",
+      "characters": 46011,
+      "sha256": "52215be5bd2b3aa5f0d3f0738d2bb54cf1c4d5a5ba6db7a8e2b889892feb72fe"
+    },
+    {
+      "code": "WT2",
+      "id": "clarity-clinic",
+      "title": "Clarity Clinic",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "interactive",
+      "description": "make one sentence or paragraph clearer.",
+      "recommended_scope": "selection",
+      "file": "wt2_clarity_clinic_app.md",
+      "characters": 61603,
+      "sha256": "52669e41c156afd76e0a3ffe9ff14aa7aede9b791c4d1b54b5f129d3b0d76603"
+    },
+    {
+      "code": "ST2",
+      "id": "whole-work-structure-review",
+      "title": "Whole-Work Structure Review",
+      "family": "structure-tutor",
+      "family_label": "Structure Tutor tools",
+      "tool_mode": "tiered_review",
+      "description": "check the structure, order, flow and balance of the whole piece.",
+      "recommended_scope": "whole",
+      "file": "st2_whole_work_structure_review_app.md",
+      "characters": 43949,
+      "sha256": "35b4242fbe04329f69ce6521b6c51e52605a79ef30d56abf3a71659ceba0b0c2"
+    }
+  ]
+}

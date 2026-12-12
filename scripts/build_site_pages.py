@@ -551,6 +551,7 @@ def header_html(prefix: str, current: str = "") -> str:
         ("Try It", prefix + "try-it/", "try-it"),
         ("Tools", prefix + "tools/", "tools"),
         ("Examples", prefix + "examples/", "examples"),
+        ("Draft Desk", prefix + "draft-desk/", "draft-desk"),
         ("Student Help", prefix + "student-help/", "student-help"),
         ("Guides", prefix + "guides/", "guides"),
         ("Download", prefix + "download/", "download"),
@@ -596,6 +597,8 @@ def current_for_path(path: Path, docs: Path = DOCS) -> str:
         return "tools"
     if first == "examples":
         return "examples"
+    if first == "draft-desk":
+        return "draft-desk"
     if first == "student-help":
         return "student-help"
     if first == "guides":

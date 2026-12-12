@@ -104,8 +104,11 @@ Check the relevant generated files under:
 docs/prompt-libraries/latest/
 docs/prompt-libraries/v<version>/
 docs/prompt-libraries/single-tools/
+docs/prompt-libraries/app/          (only if the tool is listed in src/prompt-library/app-packs/draft-desk.yml)
 docs/data/tool_index.json
 ```
+
+If the tool is used by Draft Desk, also run `node src/draft-desk/test-core.mjs` and try the manual test cards in `project-docs/draft-desk.md`.
 
 Confirm that:
 
