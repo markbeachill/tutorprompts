@@ -89,8 +89,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
 /* Main layout */
 .dd-main {
   flex: 1; min-height: 0; display: grid; gap: 0;
-  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+  --dd-left: 55%;
+  grid-template-columns: minmax(0, calc(var(--dd-left) - 4px)) 8px minmax(0, 1fr);
 }
+/* Draggable divider between the draft and the tutor panel (both-panel view only). */
+.dd-splitter { cursor: col-resize; background: var(--line); position: relative; touch-action: none; outline: none; }
+.dd-splitter::after { content: ""; position: absolute; top: 50%; left: 2px; width: 4px; height: 40px; margin-top: -20px; border-radius: 2px; background: var(--line-strong); }
+.dd-splitter:hover, .dd-splitter.dd-dragging { background: #b9c4d3; }
+.dd-splitter:focus-visible { background: #8fb3d9; box-shadow: inset 0 0 0 2px #1f5fa8; }
+.dd-main.dd-resizing { cursor: col-resize; user-select: none; }
+.dd-main[data-view="feedback"] .dd-splitter, .dd-main[data-view="draft"] .dd-splitter { display: none; }
 .dd-main[data-view="feedback"] { grid-template-columns: minmax(0, 1fr); }
 .dd-main[data-view="feedback"] .dd-draft { display: none; }
 .dd-main[data-view="feedback"] .dd-side { max-width: 900px; width: 100%; margin: 0 auto; border-left: 0; }
@@ -100,7 +108,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
 
 .dd-pane { min-height: 0; display: flex; flex-direction: column; }
 .dd-draft { background: var(--paper); }
-.dd-side { background: var(--bg); border-left: 1px solid var(--line); }
+.dd-side { background: var(--bg); }
 .dd-pane-head { display: flex; align-items: center; gap: 12px; padding: 10px 18px 6px; }
 .dd-pane-title { font-size: 1rem; margin: 0; }
 .dd-count { font-size: 0.85rem; color: var(--muted); margin-right: auto; }
@@ -229,6 +237,7 @@ summary.dd-fb-head::before { content: "\25B8"; color: #4b3f87; font-size: 0.85re
 @media (max-width: 900px) {
   .dd-narrow-note { display: block; }
   .dd-main, .dd-main[data-view] { grid-template-columns: minmax(0, 1fr); overflow: auto; }
+  .dd-splitter { display: none; }
   .dd-editor { min-height: 60vh; }
   .dd-side { border-left: 0; border-top: 1px solid var(--line); }
   .dd-grid { grid-template-columns: 1fr; }

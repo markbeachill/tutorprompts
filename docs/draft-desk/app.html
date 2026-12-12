@@ -42,7 +42,7 @@
 <div class="dd-narrow-note" role="note">Draft Desk is designed for a laptop or desktop screen. On a small screen the draft and feedback are shown one above the other.</div>
 
 <main class="dd-main" id="dd-main" data-view="both">
-  <section class="dd-pane dd-draft" aria-labelledby="dd-draft-heading">
+  <section class="dd-pane dd-draft" id="dd-draft-pane" aria-labelledby="dd-draft-heading">
     <div class="dd-pane-head">
       <h1 class="dd-pane-title" id="dd-draft-heading">Your draft</h1>
       <span class="dd-count" id="dd-count" aria-live="polite"></span>
@@ -87,6 +87,8 @@
     </div>
     <p class="dd-editor-note" id="dd-editor-note">Only you write here. Feedback from the AI stays in the panel on the right.</p>
   </section>
+
+  <div class="dd-splitter" id="dd-splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="dd-draft-pane" aria-label="Resize the draft and tutor panels" aria-valuemin="25" aria-valuemax="75" aria-valuenow="55" title="Drag to resize. Arrow keys also work; double-click to reset."></div>
 
   <section class="dd-pane dd-side" aria-label="Tutor">
     <div class="dd-tabs" role="tablist" aria-label="Tutor steps">

@@ -100,6 +100,8 @@ The student brings back either the tutor's feedback reply or, after typing `summ
 
 **Several replies.** Each reply is a collapsible card, newest first. The newest is open; older ones fold away when a new reply is saved and show a one-line preview. "Open all" and "Close all" appear when there are two or more. Open and closed state is kept for the visit only.
 
+**Resizing the panels.** In the Draft and feedback view a divider between the panels can be dragged (25% to 75% of the width), moved with the arrow keys when focused (Shift for bigger steps, Home and End for the limits, Enter or a double-click to reset to 55%). The width is saved with the other settings (`state.ui.split`). The divider is hidden in the single-panel views and on narrow screens.
+
 ## Saving
 
 Everything is in `localStorage` under `draftDesk.v1`: pieces (title, text, steps) and remembered settings. Steps are `sent` (tool, prompt version and sha256, settings, scope, words, text sent, previous text), `feedback` (kind, text, linked sent step, rewrite flag) and `snapshot` (draft versions, saved automatically when sending and when feedback is pasted, or by hand). Students can export a Markdown AI-use record per piece, download the draft, and back up / restore everything as JSON. Clearing browser data deletes it; the app and intro page say so.
