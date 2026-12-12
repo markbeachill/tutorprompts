@@ -29,7 +29,7 @@
       currentPieceId: piece.id,
       pieces: [piece],
       settings: { englishVariety: "UK English", level: "", subject: "", taskType: "", eal: false, focus: "", brief: "", returnMode: "feedback", returnModeTouched: false },
-      ui: { tool: "", scope: "selection", view: "both", tab: "ask" },
+      ui: { tool: "", scope: "selection", view: "both", tab: "ask", split: 55 },
     };
   }
 
@@ -592,6 +592,7 @@
       rewriteFlag: check.flagged ? check.matches.length : 0,
     };
     snapshot("when feedback was pasted", true);
+    for (const f of piece().steps.filter((x) => x.type === "feedback")) fbOpen.set(f.id, false); // older replies fold away
     piece().steps.push(step);
     touch();
     saveNow();
@@ -606,6 +607,15 @@
     el.classList.toggle("dd-bad", !!bad);
   }
 
+  // Which feedback cards are open. The newest is open by default and older ones are
+  // collapsed, so several replies stay manageable. Kept for this visit only.
+  const fbOpen = new Map();
+
+  function setAllFeedbackOpen(open) {
+    for (const f of piece().steps.filter((s) => s.type === "feedback")) fbOpen.set(f.id, open);
+    renderFeedbackList();
+  }
+
   function renderFeedbackList() {
     const host = $("dd-feedback-list");
     host.innerHTML = "";
@@ -615,14 +625,30 @@
       host.innerHTML = '<p class="dd-empty">No feedback yet. After you work with the tutor in your AI chat, paste its reply above.</p>';
       return;
     }
-    for (const f of items) {
-      const card = document.createElement("article");
+    if (items.length > 1) {
+      const bar = document.createElement("div");
+      bar.className = "dd-fb-bar";
+      bar.innerHTML =
+        `<span class="dd-small">${items.length} replies, newest first</span>` +
+        '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-fb="open">Open all</button>' +
+        '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-fb="close">Close all</button>';
+      bar.querySelector('[data-fb="open"]').addEventListener("click", () => setAllFeedbackOpen(true));
+      bar.querySelector('[data-fb="close"]').addEventListener("click", () => setAllFeedbackOpen(false));
+      host.appendChild(bar);
+    }
+    items.forEach((f, index) => {
+      const card = document.createElement("details");
       card.className = "dd-fb" + (f.kind === "summary" ? " dd-fb-summary" : "");
+      card.open = fbOpen.has(f.id) ? fbOpen.get(f.id) : index === 0;
+      card.addEventListener("toggle", () => fbOpen.set(f.id, card.open));
       const label = f.kind === "summary" ? "AI summary of the conversation" : "AI tutor feedback";
+      const preview = C.feedbackPreview(f.text);
       const head =
-        `<header class="dd-fb-head"><span class="dd-fb-label">${label}</span>` +
+        `<summary class="dd-fb-head"><span class="dd-fb-label">${label}</span>` +
         (f.toolCode ? `<span class="dd-code">${C.escapeHtml(f.toolCode)}</span> ${C.escapeHtml(f.toolTitle || "")}` : "") +
-        `<time datetime="${C.escapeHtml(f.time)}">${C.escapeHtml(C.fmtDate(f.time))}</time></header>`;
+        `<time datetime="${C.escapeHtml(f.time)}">${C.escapeHtml(C.fmtDate(f.time))}</time>` +
+        (preview ? `<span class="dd-fb-preview">${C.escapeHtml(preview)}</span>` : "") +
+        "</summary>";
       let notes = "";
       if (f.kind === "summary") {
         notes += '<p class="dd-note">This is the AI\'s own account of your conversation. It may leave things out or sound more certain than it should.</p>';
@@ -642,6 +668,7 @@
       del.addEventListener("click", () => {
         if (!confirm("Remove this feedback from Draft Desk? It will also leave your AI-use record.")) return;
         piece().steps = piece().steps.filter((s) => s.id !== f.id);
+        fbOpen.delete(f.id);
         touch();
         saveNow();
         renderAll();
@@ -649,7 +676,7 @@
       actions.appendChild(del);
       card.appendChild(actions);
       host.appendChild(card);
-    }
+    });
   }
 
   // ---------------------------------------------------------------- history
@@ -731,6 +758,67 @@
   }
 
   // ---------------------------------------------------------------- layout
+  // ---------------------------------------------------------------- splitter
+  // Width of the draft panel in the both-panel view, as a percentage, kept between visits.
+  const SPLIT_MIN = 25, SPLIT_MAX = 75, SPLIT_DEFAULT = 55;
+
+  function applySplit(pct) {
+    const v = Math.round(Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, Number(pct) || SPLIT_DEFAULT)) * 10) / 10;
+    state.ui.split = v;
+    $("dd-main").style.setProperty("--dd-left", v + "%");
+    $("dd-splitter").setAttribute("aria-valuenow", String(Math.round(v)));
+    $("dd-splitter").setAttribute("aria-valuetext", `Draft ${Math.round(v)}%, tutor ${Math.round(100 - v)}%`);
+    return v;
+  }
+
+  function wireSplitter() {
+    const bar = $("dd-splitter");
+    const main = $("dd-main");
+    applySplit(state.ui.split);
+    let dragging = false;
+    const fromEvent = (e) => {
+      const r = main.getBoundingClientRect();
+      return ((e.clientX - r.left) / r.width) * 100;
+    };
+    bar.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      bar.setPointerCapture(e.pointerId);
+      bar.classList.add("dd-dragging");
+      main.classList.add("dd-resizing");
+      e.preventDefault();
+    });
+    bar.addEventListener("pointermove", (e) => {
+      if (dragging) applySplit(fromEvent(e));
+    });
+    const stop = () => {
+      if (!dragging) return;
+      dragging = false;
+      bar.classList.remove("dd-dragging");
+      main.classList.remove("dd-resizing");
+      saveNow();
+    };
+    bar.addEventListener("pointerup", stop);
+    bar.addEventListener("pointercancel", stop);
+    bar.addEventListener("dblclick", () => {
+      applySplit(SPLIT_DEFAULT);
+      saveNow();
+    });
+    bar.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 10 : 2;
+      let v = null;
+      if (e.key === "ArrowLeft") v = state.ui.split - step;
+      else if (e.key === "ArrowRight") v = state.ui.split + step;
+      else if (e.key === "Home") v = SPLIT_MIN;
+      else if (e.key === "End") v = SPLIT_MAX;
+      else if (e.key === "Enter") v = SPLIT_DEFAULT;
+      if (v === null) return;
+      e.preventDefault();
+      applySplit(v);
+      saveNow();
+    });
+  }
+
   function setView(view) {
     state.ui.view = view;
     $("dd-main").dataset.view = view;
@@ -840,6 +928,7 @@
   async function start() {
     applyDesktopWording();
     wireEditorChrome();
+    wireSplitter();
     if (P) $("dd-version").textContent = `Tutor prompts v${P.prompt_library_version}, released ${P.release_date}. ${tools.length} tools.`;
     wire();
     writeSettingsToForm();

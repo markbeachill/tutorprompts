@@ -81,8 +81,8 @@
       "description": "check whether one paragraph gets its idea across.",
       "recommended_scope": "selection",
       "file": "wt3_single_paragraph_analysis_app.md",
-      "characters": 46506,
-      "sha256": "856f689ad5e013677eedbec61b195034350385f451a429380975ba51e6198122"
+      "characters": 46599,
+      "sha256": "e5faeda37da03a92c8f1cb1344658eb35669b187ed446c928f7532bb3a3bc23a"
     },
     {
       "code": "WT4",
@@ -94,8 +94,8 @@
       "description": "list and explain writing mistakes in grammar, wording, clarity and visible citation formatting.",
       "recommended_scope": "selection",
       "file": "wt4_find_my_mistakes_app.md",
-      "characters": 52584,
-      "sha256": "a45e3f981b524fd5cb09077a866d6b030a99599817db06f59747563198c8cf98"
+      "characters": 52677,
+      "sha256": "82a24b189fb0afc84410610ac067c0fd6b78594b9c0e6a71de9e48677c4fcbe1"
     },
     {
       "code": "WT2",
@@ -107,8 +107,8 @@
       "description": "make one sentence or paragraph clearer.",
       "recommended_scope": "selection",
       "file": "wt2_clarity_clinic_app.md",
-      "characters": 62098,
-      "sha256": "4f9df1cb951a6ebd0c90ff0719766b654d3c7fa9afd2d78eafc2bdf716558acc"
+      "characters": 62191,
+      "sha256": "c103d67f573106e7a04ac9e6e1dc041281e6b7820fedd494be11e1f96d75b355"
     },
     {
       "code": "ST2",
@@ -120,8 +120,8 @@
       "description": "check the structure, order, flow and balance of the whole piece.",
       "recommended_scope": "whole",
       "file": "st2_whole_work_structure_review_app.md",
-      "characters": 44444,
-      "sha256": "5b9c8ae134dcc6b25e83f578433f7cc91b32a6aa7d641f70e14313157256263a"
+      "characters": 44537,
+      "sha256": "db938a02cab05a09143ab7e22f773a48bfe746a9630e92039fe4232ba2c7340d"
     }
   ]
 }

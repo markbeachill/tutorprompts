@@ -200,12 +200,42 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
-  /* A very small, safe Markdown renderer for pasted feedback: escape first, then format. */
+  /* Lines that AI chat apps add when text is copied out of them, not part of the reply. */
+  const CHAT_UI_LINE = /^(Pasted text\s*\([^)]*\)(\.txt)?|Copy|Copied!?|Edit|Retry|Share)$/i;
+
+  function splitTableRow(line) {
+    let t = line.trim();
+    if (t.startsWith("|")) t = t.slice(1);
+    if (t.endsWith("|") && !t.endsWith("\\|")) t = t.slice(0, -1);
+    const cells = [];
+    let cur = "";
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] === "\\" && t[i + 1] === "|") {
+        cur += "|";
+        i++;
+      } else if (t[i] === "|") {
+        cells.push(cur.trim());
+        cur = "";
+      } else cur += t[i];
+    }
+    cells.push(cur.trim());
+    return cells;
+  }
+
+  function isTableSeparator(line) {
+    const t = String(line || "").trim();
+    return t.includes("|") && /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(t);
+  }
+
+  /* A small, safe Markdown renderer for pasted feedback: escape first, then format.
+     Handles headings, paragraphs, bold/italic/code, lists, block quotes (also "&gt;" quotes
+     from copied HTML), horizontal rules and pipe tables (WT4's mistake and summary tables). */
   function renderFeedbackHtml(text) {
     const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
     const out = [];
     let list = null;
     let para = [];
+    let quote = [];
     const inline = (s) =>
       escapeHtml(s)
         .replace(/`([^`]+)`/g, "<code>$1</code>")
@@ -219,43 +249,83 @@
       if (list) out.push(`<${list.tag}>` + list.items.map((i) => `<li>${inline(i)}</li>`).join("") + `</${list.tag}>`);
       list = null;
     };
-    for (const line of lines) {
-      const t = line.trim();
+    const flushQuote = () => {
+      if (quote.length) out.push("<blockquote>" + quote.map(inline).join("<br>") + "</blockquote>");
+      quote = [];
+    };
+    const flushAll = () => {
+      flushPara();
+      flushList();
+      flushQuote();
+    };
+    for (let i = 0; i < lines.length; i++) {
+      const t = lines[i].trim();
       if (!t || /^```/.test(t)) {
-        flushPara();
-        flushList();
+        flushAll();
         continue;
       }
+      if (CHAT_UI_LINE.test(t)) continue;
       let m;
-      if ((m = /^(#{1,6})\s+(.*)$/.exec(t))) {
-        flushPara();
-        flushList();
+      if (t.includes("|") && isTableSeparator(lines[i + 1])) {
+        flushAll();
+        const head = splitTableRow(t);
+        const align = splitTableRow(lines[i + 1]).map((c) => (/^:-+:$/.test(c) ? "center" : /-:$/.test(c) ? "right" : ""));
+        const rows = [];
+        i += 2;
+        while (i < lines.length && lines[i].trim().includes("|") && lines[i].trim()) {
+          rows.push(splitTableRow(lines[i]));
+          i++;
+        }
+        i--;
+        const cols = head.length;
+        const cell = (tag, c, k) => `<${tag}${align[k] ? ` style="text-align:${align[k]}"` : ""}>${inline(c || "")}</${tag}>`;
+        let html = '<div class="dd-table-wrap"><table><thead><tr>' + head.map((c, k) => cell("th", c, k)).join("") + "</tr></thead><tbody>";
+        for (const r of rows) {
+          const cells = r.slice(0, cols);
+          while (cells.length < cols) cells.push("");
+          html += "<tr>" + cells.map((c, k) => cell("td", c, k)).join("") + "</tr>";
+        }
+        out.push(html + "</tbody></table></div>");
+      } else if ((m = /^(#{1,6})\s+(.*)$/.exec(t))) {
+        flushAll();
         const lvl = Math.min(6, m[1].length + 2);
-        out.push(`<h${lvl}>${inline(m[2])}</h${lvl}>`);
-      } else if ((m = /^>\s?(.*)$/.exec(t))) {
+        out.push(`<h${lvl}>${inline(m[2].replace(/\s+#+$/, ""))}</h${lvl}>`);
+      } else if ((m = /^(?:>|&gt;)\s?(.*)$/.exec(t))) {
         flushPara();
         flushList();
-        out.push(`<blockquote>${inline(m[1])}</blockquote>`);
+        if (m[1].trim()) quote.push(m[1]);
       } else if ((m = /^([-*+]|\d+[.)])\s+(.*)$/.exec(t))) {
         flushPara();
+        flushQuote();
         const tag = /\d/.test(m[1]) ? "ol" : "ul";
         if (!list || list.tag !== tag) {
           flushList();
           list = { tag, items: [] };
         }
         list.items.push(m[2]);
-      } else if (/^(-{3,}|\*{3,}|={3,}.*={3,})$/.test(t)) {
-        flushPara();
-        flushList();
-        if (/^(-{3,}|\*{3,})$/.test(t)) out.push("<hr>");
+      } else if (/^(-{3,}|\*{3,}|_{3,}|={3,}.*={3,})$/.test(t)) {
+        flushAll();
+        if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) out.push("<hr>");
       } else {
         flushList();
+        flushQuote();
         para.push(t);
       }
     }
-    flushPara();
-    flushList();
+    flushAll();
     return out.join("\n");
+  }
+
+  /* One line to show on a collapsed feedback card: the first real sentence, without Markdown. */
+  function feedbackPreview(text, max = 110) {
+    for (const raw of String(text || "").replace(/\r\n?/g, "\n").split("\n")) {
+      const t = raw.trim();
+      if (!t || CHAT_UI_LINE.test(t) || /^(#{1,6}\s|\||[-*_=]{3,}|```|===)/.test(t)) continue;
+      const plain = t.replace(/^(>|&gt;)\s*/, "").replace(/\*\*|__|`/g, "").replace(/^\*|\*$/g, "").trim();
+      if (!plain) continue;
+      return plain.length > max ? plain.slice(0, max - 1).trimEnd() + "…" : plain;
+    }
+    return "";
   }
 
   function fmtDate(iso) {
@@ -371,6 +441,7 @@
     rewriteCheck,
     splitSentences,
     renderFeedbackHtml,
+    feedbackPreview,
     escapeHtml,
     buildRecordMarkdown,
     settingsLine,

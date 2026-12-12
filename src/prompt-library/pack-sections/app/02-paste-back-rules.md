@@ -75,5 +75,5 @@ These rules apply to feedback and summaries alike, because the text will sit bes
 
 ## If the student types `create md`
 
-Give the same feedback or summary as clean Markdown that Draft Desk can show: short headings, short paragraphs, no tables wider than three columns, and no code blocks around prose. The paste-back rules above still apply.
+Give the same feedback or summary as clean Markdown that Draft Desk can show: headings, short paragraphs, lists, block quotes and Markdown pipe tables are all fine (Draft Desk shows tables, such as WT4's mistake tables, as real tables). Do not put prose inside code blocks. The paste-back rules above still apply.
 <!-- END FILE -->

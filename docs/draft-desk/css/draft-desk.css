@@ -89,8 +89,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
 /* Main layout */
 .dd-main {
   flex: 1; min-height: 0; display: grid; gap: 0;
-  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+  --dd-left: 55%;
+  grid-template-columns: minmax(0, calc(var(--dd-left) - 4px)) 8px minmax(0, 1fr);
 }
+/* Draggable divider between the draft and the tutor panel (both-panel view only). */
+.dd-splitter { cursor: col-resize; background: var(--line); position: relative; touch-action: none; outline: none; }
+.dd-splitter::after { content: ""; position: absolute; top: 50%; left: 2px; width: 4px; height: 40px; margin-top: -20px; border-radius: 2px; background: var(--line-strong); }
+.dd-splitter:hover, .dd-splitter.dd-dragging { background: #b9c4d3; }
+.dd-splitter:focus-visible { background: #8fb3d9; box-shadow: inset 0 0 0 2px #1f5fa8; }
+.dd-main.dd-resizing { cursor: col-resize; user-select: none; }
+.dd-main[data-view="feedback"] .dd-splitter, .dd-main[data-view="draft"] .dd-splitter { display: none; }
 .dd-main[data-view="feedback"] { grid-template-columns: minmax(0, 1fr); }
 .dd-main[data-view="feedback"] .dd-draft { display: none; }
 .dd-main[data-view="feedback"] .dd-side { max-width: 900px; width: 100%; margin: 0 auto; border-left: 0; }
@@ -100,7 +108,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
 
 .dd-pane { min-height: 0; display: flex; flex-direction: column; }
 .dd-draft { background: var(--paper); }
-.dd-side { background: var(--bg); border-left: 1px solid var(--line); }
+.dd-side { background: var(--bg); }
 .dd-pane-head { display: flex; align-items: center; gap: 12px; padding: 10px 18px 6px; }
 .dd-pane-title { font-size: 1rem; margin: 0; }
 .dd-count { font-size: 0.85rem; color: var(--muted); margin-right: auto; }
@@ -186,11 +194,25 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
 .dd-paste-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .dd-paste-row select { flex: 1; min-width: 160px; font-size: 0.85rem; }
 .dd-feedback-list { display: grid; gap: 12px; }
-.dd-fb { background: var(--ai); border: 1px solid var(--ai-line); border-left: 5px solid #8a7bc8; border-radius: var(--radius); padding: 10px 14px; }
+.dd-fb { min-width: 0; background: var(--ai); border: 1px solid var(--ai-line); border-left: 5px solid #8a7bc8; border-radius: var(--radius); padding: 10px 14px; }
 .dd-fb-summary { border-left-style: dashed; }
 .dd-fb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.85rem; color: var(--muted); }
 .dd-fb-label { font-weight: 750; color: #4b3f87; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.75rem; }
 .dd-fb-head time { margin-left: auto; }
+summary.dd-fb-head { min-width: 0; cursor: pointer; list-style: none; padding: 2px 0; }
+summary.dd-fb-head::-webkit-details-marker { display: none; }
+summary.dd-fb-head::before { content: "\25B8"; color: #4b3f87; font-size: 0.85rem; width: 0.9em; }
+.dd-fb[open] > summary.dd-fb-head::before { content: "\25BE"; }
+.dd-fb-preview { flex-basis: 100%; min-width: 0; max-width: 100%; color: var(--ink, #222); font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-fb[open] .dd-fb-preview { display: none; }
+.dd-fb-bar { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.dd-fb-bar .dd-small { margin-right: auto; }
+.dd-table-wrap { overflow-x: auto; margin: 8px 0; }
+.dd-fb-body table { border-collapse: collapse; width: 100%; font-size: 0.88rem; background: rgba(255, 255, 255, 0.7); }
+.dd-fb-body th, .dd-fb-body td { border: 1.5px solid #9aa3b2; padding: 5px 7px; text-align: left; vertical-align: top; overflow-wrap: normal; word-break: normal; }
+.dd-fb-body th { background: rgba(0, 0, 0, 0.05); font-weight: 700; }
+.dd-fb-body hr { border: 0; border-top: 1px solid var(--ai-line); margin: 10px 0; }
+.dd-fb-body code { background: rgba(0, 0, 0, 0.06); padding: 0 3px; border-radius: 3px; }
 .dd-note { font-size: 0.85rem; background: rgba(255, 255, 255, 0.7); border-radius: 8px; padding: 5px 9px; margin: 8px 0 0; }
 .dd-note-warn { background: var(--warn); border: 1px solid #ecd9a8; }
 .dd-fb-body { font-size: 0.95rem; overflow-wrap: anywhere; }
@@ -215,6 +237,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
 @media (max-width: 900px) {
   .dd-narrow-note { display: block; }
   .dd-main, .dd-main[data-view] { grid-template-columns: minmax(0, 1fr); overflow: auto; }
+  .dd-splitter { display: none; }
   .dd-editor { min-height: 60vh; }
   .dd-side { border-left: 0; border-top: 1px solid var(--line); }
   .dd-grid { grid-template-columns: 1fr; }
