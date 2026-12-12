@@ -2,7 +2,7 @@
 
 Draft Desk is a static web app on the public site (`docs/draft-desk/`) for laptops and desktops. A student writes in its editor, chooses one tutor tool, sets options, copies one prompt (tool + options + their writing) into their own AI chat, and pastes the AI's feedback or a conversation summary back into a panel beside the draft. Every step is saved in the browser and can be exported as an AI-use record.
 
-It never calls an AI, has no server or account, and never writes AI text into the draft.
+It never calls an AI, has no server or account, and never writes AI text into the draft. The same files also ship as a **desktop app** (Electron) for Windows, Mac and Linux: see "Desktop app" below.
 
 The pilot covers four tools: **WT3** Single Paragraph Analysis (a selection, one full review), **WT4** Find My Mistakes (a paragraph or section, a complete mistake check; its numbered copy of the student's paragraph is allowed by the paste-back rules and ignored by the rewrite check), **WT2** Clarity Clinic (a selection, several turns, ends with a summary) and **ST2** Whole-Work Structure Review (the whole piece, tiered).
 
@@ -33,6 +33,14 @@ docs/draft-desk/vendor/codemirror-editor.js       VENDORED BUILD of src/draft-de
 
 src/draft-desk/editor/                            entry.js + package.json for the CodeMirror bundle
 src/draft-desk/test-core.mjs                      Node contract tests (run in CI)
+
+desktop/package.json                              Electron app + electron-builder config (version = desktop app version)
+desktop/main.js                                   Window, app:// file server, link handling, Shift+right-click spelling menu
+desktop/preload.js                                Sets window.draftDeskDesktop (no Node or file access for the page)
+desktop/scripts/copy-web.mjs                      Copies the web files from docs/ into desktop/web/ (ignored by git)
+desktop/scripts/check-web.mjs                     Checks every script/stylesheet app.html needs is in desktop/web/
+desktop/scripts/make-icon.py                      Redraws desktop/build/icon.png (stdlib only)
+.github/workflows/build-desktop.yml               Builds the installers; publishes a GitHub Release on a desktop-v* tag
 ```
 
 ## How an app prompt is built
@@ -112,6 +120,36 @@ npm run build        # writes docs/draft-desk/vendor/codemirror-editor.js
 
 Commit `package.json`, `package-lock.json`, `entry.js` and the bundle; `node_modules/` is ignored.
 
+## Desktop app
+
+`desktop/` wraps the same web app in Electron. There is no second copy of the app: `copy-web.mjs` copies `docs/draft-desk/{app.html,css,js,vendor}` and `docs/prompt-libraries/app/app_prompts.js` into `desktop/web/`, keeping their relative paths, and `main.js` serves them from a private `app://local/` origin. So any change to the web app or the app prompts reaches the desktop app at its next build, and `docs/` stays the only source.
+
+What differs from the browser:
+
+- Work is stored in the app's own storage (same `draftDesk.v1` key and format), so backups move freely between the two. The app shows "Saved on this computer" and different storage wording (`IS_DESKTOP` in `app.js`).
+- Shift + right-click opens a native menu with spelling suggestions (en-GB, then en-US on Windows and Linux; the system language on Mac). Plain right-click is still Draft Desk's own menu.
+- Any link that leaves `app.html` (the About link, the download page) opens the matching page of the website in the student's browser. The app has no network code of its own.
+- Only clipboard permissions are granted; everything else (camera, location, notifications) is refused. One copy runs at a time.
+
+Run and build locally (needs Node 22 and network for the first install):
+
+```bash
+cd desktop
+npm install
+npm start               # copies web files and opens the app
+npm run dist:linux      # or dist:win / dist:mac (each on its own OS); output in desktop/dist/
+```
+
+**Installers in CI.** `build-desktop.yml` builds Windows (NSIS `.exe`, x64), Mac (`.dmg`, arm64 and x64) and Linux (`.AppImage`) on pull requests that touch Draft Desk or `desktop/`, and on manual runs, and keeps them as workflow artifacts for 14 days. To publish a release that the site's download button finds:
+
+1. Set the new version in `desktop/package.json` (for example `0.1.1`) and merge.
+2. Push a matching tag from `main`: `git tag desktop-v0.1.1 && git push origin desktop-v0.1.1`.
+3. The workflow checks the tag matches the version, builds all three, and creates the GitHub Release "Draft Desk desktop desktop-v0.1.1" with the installers. The intro page links to `releases/latest`.
+
+The desktop version is separate from the toolkit `release_version`: the app carries whatever prompts were in `docs/` when it was built, and shows that prompt version in the app.
+
+**Not signed.** No code-signing certificates are configured. Windows shows SmartScreen ("More info", "Run anyway"); the Mac build is ad-hoc signed only, so Gatekeeper asks the student to right-click and Open (or allow it in Privacy & Security). The intro page explains both. Signing needs an Apple Developer account (notarisation) and a Windows code-signing certificate, added as repository secrets (`CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`) and `mac.identity` removed from `package.json`. There is no auto-update yet.
+
 ## Manual test cards for app prompts
 
 The audit pack's cards assume the menu route. Until app cards join the audit pack, check each app tool in at least one real chat after changing app sections or adding a tool:
@@ -126,7 +164,8 @@ The audit pack's cards assume the menu route. Until app cards join the audit pac
 
 ## Known limits of the pilot
 
-- Browser storage only; a desktop wrapper with a folder per piece is a later step.
+- Storage is the browser's (or the desktop app's) local storage; saving each piece as files in a folder is a later step.
+- Desktop installers are unsigned and do not update themselves.
 - Real paste limits of the chats students use are untested; the "Save prompt as a file" route covers chats that cap message length.
 - The rewrite check is approximate and English-only.
 - Prompts are about 44–62 KB; very small free-plan context windows may struggle.

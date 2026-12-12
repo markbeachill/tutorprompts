@@ -1,0 +1,89 @@
+{
+  "name": "draft-desk",
+  "productName": "Draft Desk",
+  "version": "0.1.0",
+  "description": "Draft Desk from the AI Personal Tutor Toolkit: write, ask your own AI chat for tutor feedback, and revise with the feedback beside your draft.",
+  "author": "AI Personal Tutor Toolkit",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "homepage": "https://markbeachill.github.io/tutorprompts/draft-desk/",
+  "scripts": {
+    "copy-web": "node scripts/copy-web.mjs",
+    "start": "npm run copy-web && electron .",
+    "check": "npm run copy-web && node scripts/check-web.mjs",
+    "dist": "npm run copy-web && electron-builder --publish never",
+    "dist:win": "npm run copy-web && electron-builder --publish never --win",
+    "dist:mac": "npm run copy-web && electron-builder --publish never --mac",
+    "dist:linux": "npm run copy-web && electron-builder --publish never --linux"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "io.github.markbeachill.draftdesk",
+    "productName": "Draft Desk",
+    "copyright": "AI Personal Tutor Toolkit",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "web/**/*",
+      "package.json"
+    ],
+    "artifactName": "Draft-Desk-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Draft Desk"
+    },
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "identity": "-"
+    },
+    "linux": {
+      "category": "Education",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "syncDesktopName": true
+    },
+    "publish": null
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/markbeachill/tutorprompts.git"
+  },
+  "desktopName": "draft-desk.desktop"
+}

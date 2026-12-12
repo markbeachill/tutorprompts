@@ -4,7 +4,7 @@ Short guide for AI coding agents. **The full reference is [`CLAUDE.md`](CLAUDE.m
 
 ## What this repository is
 
-A set of Markdown **prompt libraries** that turn a general AI chat tool into a learning-focused tutor for UK students ("tutor, not ghost-writer"), plus the static GitHub Pages site (`docs/`) that publishes them and a testing/audit pack for educators. Students upload a library to an AI chat and type `prompt`. The one exception is **Draft Desk** (`docs/draft-desk/`, pilot): a static browser-only writing app that fills a generated "app prompt" with the student's settings and writing for them to paste into their own chat. See `project-docs/draft-desk.md`.
+A set of Markdown **prompt libraries** that turn a general AI chat tool into a learning-focused tutor for UK students ("tutor, not ghost-writer"), plus the static GitHub Pages site (`docs/`) that publishes them and a testing/audit pack for educators. Students upload a library to an AI chat and type `prompt`. The one exception is **Draft Desk** (`docs/draft-desk/`, pilot): a static browser-only writing app that fills a generated "app prompt" with the student's settings and writing for them to paste into their own chat. `desktop/` packages the same files as an Electron desktop app; never copy app code into it, `desktop/scripts/copy-web.mjs` does that at build time. See `project-docs/draft-desk.md`.
 
 ## How a built library works (summary)
 

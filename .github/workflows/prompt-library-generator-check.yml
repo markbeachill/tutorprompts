@@ -46,3 +46,8 @@ jobs:
 
       - name: Run Draft Desk contract tests
         run: node src/draft-desk/test-core.mjs
+
+      - name: Check desktop app web files
+        run: |
+          node desktop/scripts/copy-web.mjs
+          node desktop/scripts/check-web.mjs

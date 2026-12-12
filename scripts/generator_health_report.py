@@ -128,6 +128,12 @@ EXPECTED_APP_FILES = [
     "docs/prompt-libraries/app/app_prompts.js",
     "docs/draft-desk/index.html",
     "docs/draft-desk/app.html",
+    "docs/draft-desk/js/format.js",
+    "desktop/package.json",
+    "desktop/main.js",
+    "desktop/preload.js",
+    "desktop/scripts/copy-web.mjs",
+    ".github/workflows/build-desktop.yml",
 ]
 
 EXPECTED_MINI_ZIP_MEMBERS = [
@@ -407,7 +413,7 @@ def build_report() -> HealthReport:
     checks.append(metadata_check)
     checks.append(check_expected_paths(EXPECTED_LATEST_FILES, "current generated prompt-library outputs"))
     checks.append(check_prompt_generated_versions(release))
-    checks.append(check_expected_paths(EXPECTED_APP_FILES, "Draft Desk app prompts and pages"))
+    checks.append(check_expected_paths(EXPECTED_APP_FILES, "Draft Desk app prompts, pages and desktop app"))
     checks.append(check_expected_paths(EXPECTED_AUDIT_FILES, "current generated audit/testing outputs"))
     checks.append(check_expected_paths(EXPECTED_SITE_DATA_FILES, "generated site integration data"))
     checks.append(check_mini_zip())

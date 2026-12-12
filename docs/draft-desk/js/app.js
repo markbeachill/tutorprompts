@@ -11,6 +11,9 @@
   const F = window.DraftDeskFormat;
   const P = window.DRAFT_DESK_PROMPTS;
   const STORE_KEY = "draftDesk.v1";
+  // In the desktop app (desktop/preload.js sets this) the same storage lives in the app, not a browser.
+  const IS_DESKTOP = !!(window.draftDeskDesktop && window.draftDeskDesktop.isDesktop);
+  const SAVED_LABEL = IS_DESKTOP ? "Saved on this computer" : "Saved in this browser";
   const $ = (id) => document.getElementById(id);
 
   // ---------------------------------------------------------------- storage
@@ -58,7 +61,7 @@
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
       storageProblem = "";
-      showSaved("Saved in this browser");
+      showSaved(SAVED_LABEL);
     } catch (e) {
       storageProblem = "Could not save in this browser (storage may be full or blocked). Download a backup now.";
       showSaved(storageProblem, true);
@@ -826,7 +829,16 @@
     });
   }
 
+
+  function applyDesktopWording() {
+    if (!IS_DESKTOP) return;
+    document.documentElement.classList.add("dd-desktop");
+    const note = document.getElementById("dd-storage-note");
+    if (note) note.textContent = "Everything is saved in the Draft Desk app on this computer only. Back up regularly: uninstalling or resetting the app can delete it.";
+  }
+
   async function start() {
+    applyDesktopWording();
     wireEditorChrome();
     if (P) $("dd-version").textContent = `Tutor prompts v${P.prompt_library_version}, released ${P.release_date}. ${tools.length} tools.`;
     wire();
@@ -838,7 +850,7 @@
     await mountEditor();
     renderAll();
     if (storageProblem) showSaved(storageProblem, true);
-    else showSaved("Saved in this browser");
+    else showSaved(SAVED_LABEL);
   }
 
   start();

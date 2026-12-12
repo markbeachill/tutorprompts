@@ -10,6 +10,7 @@ src/audit-library/         Testing/audit source files.
 src/source-material/       Source-material items and metadata.
 src/release.yml            Release metadata.
 src/draft-desk/            Draft Desk editor bundle source and contract tests.
+desktop/                   Draft Desk desktop app (Electron). desktop/web/ and desktop/dist/ are build output and not committed.
 scripts/                   Generators and checks.
 ```
 

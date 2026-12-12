@@ -1,0 +1,111 @@
+name: Build Draft Desk desktop app
+
+# Builds the Draft Desk desktop installers (Windows .exe, macOS .dmg, Linux .AppImage)
+# with Electron + electron-builder. Installers are unsigned (see project-docs/draft-desk.md).
+#
+# - Pull requests that touch the desktop app or Draft Desk: build all three and keep them
+#   as workflow artifacts for 14 days, so a change can be tried before merging.
+# - Manual run (Actions > Build Draft Desk desktop app > Run workflow): same.
+# - Pushing a tag such as desktop-v0.1.0: also publishes a GitHub Release with the
+#   installers attached. The site's download section links to the latest release.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'docs/draft-desk/**'
+      - 'docs/prompt-libraries/app/**'
+      - '.github/workflows/build-desktop.yml'
+  push:
+    tags:
+      - 'desktop-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            script: dist:win
+          - name: macOS
+            os: macos-latest
+            script: dist:mac
+          - name: Linux
+            os: ubuntu-latest
+            script: dist:linux
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: bash
+        run: |
+          want="desktop-v$(node -p "require('./package.json').version")"
+          if [ "$want" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match desktop/package.json version (expected $want)."
+            exit 1
+          fi
+
+      - name: Build installer
+        run: npm run ${{ matrix.script }}
+        env:
+          # No signing certificates are configured: skip searching the keychain on macOS.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: draft-desk-${{ matrix.name }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Draft Desk desktop ${{ github.ref_name }}
+          files: installers/*
+          body: |
+            Draft Desk desktop app (pilot). Download the file for your computer:
+
+            - Windows: the `.exe` file. Windows may show "Windows protected your PC": choose More info, then Run anyway.
+            - Mac with Apple silicon (M1 or later): the `arm64.dmg` file. Mac with Intel: the `x64.dmg` file. The app is not signed by Apple: after dragging it to Applications, right-click it and choose Open, or allow it in System Settings > Privacy & Security.
+            - Linux: the `.AppImage` file. Make it executable, then run it.
+
+            Instructions: https://markbeachill.github.io/tutorprompts/draft-desk/#desktop
