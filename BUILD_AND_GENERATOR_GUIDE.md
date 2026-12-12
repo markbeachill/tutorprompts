@@ -11,6 +11,8 @@ Keeping those separate makes maintenance easier: edit `src/` for tool content, e
 
 ## Quick commands
 
+In the commands below, replace `X.Y.Z` with the current `release_version` from `src/release.yml`.
+
 Rebuild all generated outputs and then run checks:
 
 ```bash
@@ -26,13 +28,13 @@ python scripts/run_generator_checks.py
 Build the clean public site ZIP:
 
 ```bash
-python scripts/build_site_package.py --run-generator-check --version 4.2.1
+python scripts/build_site_package.py --run-generator-check --version X.Y.Z
 ```
 
 Build the full repository ZIP, including generator files:
 
 ```bash
-python scripts/build_site_package.py --include-generator --run-generator-check --version 4.2.1
+python scripts/build_site_package.py --include-generator --run-generator-check --version X.Y.Z
 ```
 
 ## Release version policy
@@ -40,10 +42,10 @@ python scripts/build_site_package.py --include-generator --run-generator-check -
 Public releases use a single version number:
 
 ```yaml
-release_version: 4.2.1
-toolkit_version: 4.2.1
-prompt_library_version: 4.2.1
-testing_pack_version: 4.2.1
+release_version: X.Y.Z
+toolkit_version: X.Y.Z
+prompt_library_version: X.Y.Z
+testing_pack_version: X.Y.Z
 ```
 
 `release_version` is the source of truth. The legacy keys are retained for compatibility with older scripts and generated text, but they must match `release_version`.
@@ -81,18 +83,23 @@ These scripts build static site pages. They do not change the prompt text itself
 ```bash
 python scripts/build_source_material_library.py
 python scripts/build_site_pages.py
+python scripts/build_create_examples_page.py
 ```
 
 What they do:
 
 - `build_source_material_library.py` builds the copy-ready source-material page, Markdown downloads and source-material JSON index.
 - `build_site_pages.py` builds the collapsed Tools page, expandable Where to start? page, canonical Try It page, Examples index and Download page from generated metadata/hardcoded site links, then normalises site navigation and footer links.
+- `build_create_examples_page.py` assembles the maintainer create-examples page from the output-collector prompt, the example cards and the snippet converter.
+
+Individual example pages (`docs/examples/example-<code>.html`) are built separately by `build_example_pages.py` from snippets in `src/examples/`, and are not part of the standard run. See `project-docs/example-pages.md` before running it: the published example pages currently differ from their snippets, so a blind rebuild would overwrite them.
 
 Check-only commands:
 
 ```bash
 python scripts/build_source_material_library.py --check
 python scripts/build_site_pages.py --check
+python scripts/build_create_examples_page.py --check
 ```
 
 ## Normal workflows
@@ -119,7 +126,7 @@ python scripts/run_generator_checks.py
 Before a release:
 
 ```bash
-python scripts/build_toolkit_release.py --version 4.2.1 --date 2026-06-16
+python scripts/build_toolkit_release.py --version X.Y.Z --date YYYY-MM-DD
 ```
 
 ## What to commit
@@ -183,7 +190,7 @@ Generated public prompt files live under:
 
 ```text
 docs/prompt-libraries/latest/
-docs/prompt-libraries/v4.2/
+docs/prompt-libraries/v<version>/   (fixed archive per release)
 docs/prompt-libraries/single-tools/
 ```
 

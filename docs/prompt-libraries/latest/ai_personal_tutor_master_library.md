@@ -929,7 +929,7 @@ type: launcher
 run_policy: run_first
 ---
 
-Internal launcher instruction: when showing the master menu, output only the menu text below exactly as written, beginning with the library title and ending with the safety note. Do not output this internal instruction. Do not convert the menu into a table, add emojis, add a welcome line, add a preamble, rewrite the library descriptions, or remove the minimum launcher guidance.
+Internal launcher instruction: when showing the master menu, output only the menu text below exactly as written, beginning with the library title and ending with the “I'm stuck” line. Do not output this internal instruction. Do not convert the menu into a table, add emojis, add a welcome line, add a preamble, rewrite the library descriptions, or remove the minimum launcher guidance.
 
 
 # AI Personal Tutor Toolkit v4.4.1
@@ -946,6 +946,8 @@ Reply with **A, B, C, D or E**.
 Other options: `not sure`, `list tools`, `EAL on`, `EAL off`, `prompt`.
 
 Please follow your course rules on AI use. Do not upload anything private or personal about other people.
+
+If you get stuck at any point, say: “I'm stuck.” I will take a step back and help you work out a manageable next move.
 
 <!-- END FILE -->
 

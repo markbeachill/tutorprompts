@@ -1,0 +1,41 @@
+# AGENTS.md — AI Personal Tutor Toolkit
+
+Short guide for AI coding agents. **The full reference is [`CLAUDE.md`](CLAUDE.md)**. Read it before changing prompt text or generator code. It explains how the built prompts behave inside an AI chat and how the build pipeline produces them.
+
+## What this repository is
+
+A set of Markdown **prompt libraries** that turn a general AI chat tool into a learning-focused tutor for UK students ("tutor, not ghost-writer"), plus the static GitHub Pages site (`docs/`) that publishes them and a testing/audit pack for educators. There is no app runtime. Students upload a library to an AI chat and type `prompt`.
+
+## How a built library works (summary)
+
+- A library is one Markdown file made of internal blocks marked `<!-- FILE: … -->` with YAML front matter. A `run_policy` on each block tells the receiving AI how to use it (`run_first`, `always_apply`, `reference_only`, `selected_only`, …).
+- Assembly order: activation header → manifest → global rules → help system/EAL → Markdown output rules → launcher (menu) → router → tool blocks → footer.
+- The student picks a tool from the launcher. The AI applies the global rules plus **that tool only**. `prompt` returns to the menu.
+- Each tool has a `tool_mode`: `routing_helper`, `interactive`, `full_review` or `tiered_review` (Tier 1 summary first, details on `expand`).
+- 32 tools in five families: WT (writing), ST (structure), AT (academic thinking), RP (research proposal), SW (study workflow). The registry is `src/prompt-library/tool-metadata.json`.
+
+## Architecture (summary)
+
+```text
+src/  ──►  scripts/*.py (Python 3, stdlib only)  ──►  docs/ (generated + committed, served by GitHub Pages)
+```
+
+- Prompt source: `src/prompt-library/` (`tools/`, `shared/`, `pack-sections/`, `packs/*.yml`, `custom-packs/*.yml`, `header.md`, `tool-metadata.json`).
+- Release version: `src/release.yml` (`release_version` is authoritative).
+- Main generator: `scripts/build_prompt_libraries.py` fills `{{…}}` placeholders (menus, router tables) from metadata and writes `docs/prompt-libraries/latest/`, a fixed `v<version>/` archive, single-tool and custom packs, and ZIPs.
+- Other generators: audit pack, site data JSON, source material, site pages, example pages.
+
+## Rules
+
+1. Edit `src/` or `scripts/`, never generated files under `docs/prompt-libraries/`, `docs/audit-library/`, `docs/data/` or the generated site pages.
+2. Rebuild and check, then commit the source and the regenerated outputs together:
+   ```bash
+   python scripts/run_generator_checks.py --build-first
+   ```
+   CI runs check-mode on every PR and fails if the outputs are stale.
+3. Example pages are built separately, one tool at a time: `python scripts/build_example_pages.py --only <CODE>`. A full rebuild would overwrite edits made to the live pages (see `project-docs/example-pages.md`).
+4. Keep tool front matter and `tool-metadata.json` in sync. Follow `UPDATE-CHECKLISTS.md` for tool and audit changes.
+5. Never weaken the academic-integrity boundary (no submission-ready rewrites, no invented sources).
+6. Do not hand-edit version stamps or past release archives. Use `scripts/prepare_toolkit_release.py` / `build_toolkit_release.py`.
+7. `tool-history/` and `roadmaps/` are background, not instructions. `project-docs/` is the current maintainer documentation.
+8. Nothing maintainer-only goes in `docs/`, because it is published.

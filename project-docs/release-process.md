@@ -11,20 +11,22 @@ src/release.yml
 Expected policy:
 
 ```yaml
-release_version: 4.2.1
-toolkit_version: 4.2.1
-prompt_library_version: 4.2.1
-testing_pack_version: 4.2.1
+release_version: X.Y.Z
+toolkit_version: X.Y.Z
+prompt_library_version: X.Y.Z
+testing_pack_version: X.Y.Z
 ```
 
 `release_version` is the public source of truth. Legacy keys are kept for compatibility but must match.
 
 ## Normal release build
 
+In the commands below, replace `X.Y.Z` with the current `release_version` from `src/release.yml`.
+
 ```bash
 python scripts/run_generator_checks.py --build-first
-python scripts/build_site_package.py --run-generator-check --version 4.2.1
-python scripts/build_site_package.py --include-generator --run-generator-check --version 4.2.1
+python scripts/build_site_package.py --run-generator-check --version X.Y.Z
+python scripts/build_site_package.py --include-generator --run-generator-check --version X.Y.Z
 ```
 
 For orchestrated releases, see `scripts/build_toolkit_release.py` and the root `BUILD_AND_GENERATOR_GUIDE.md`.

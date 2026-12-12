@@ -23,11 +23,11 @@ python scripts/run_generator_checks.py --build-first
 ```
 
 3. Inspect the generated outputs in `docs/`.
-4. Package if needed:
+4. Package if needed (replace `X.Y.Z` with the `release_version` in `src/release.yml`):
 
 ```bash
-python scripts/build_site_package.py --run-generator-check --version 4.2
-python scripts/build_site_package.py --include-generator --run-generator-check --version 4.2
+python scripts/build_site_package.py --run-generator-check --version X.Y.Z
+python scripts/build_site_package.py --include-generator --run-generator-check --version X.Y.Z
 ```
 
 ## Do not hand-edit generated files as the source of truth
