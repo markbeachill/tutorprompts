@@ -219,3 +219,40 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
   .dd-side { border-left: 0; border-top: 1px solid var(--line); }
   .dd-grid { grid-template-columns: 1fr; }
 }
+
+/* Formatting toolbar */
+.dd-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 3px;
+  margin: 0 18px 6px; padding: 4px 6px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+}
+.dd-tb {
+  font: inherit; font-size: 0.86rem; font-weight: 620; min-width: 32px; height: 30px; padding: 0 8px;
+  color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 7px; cursor: pointer;
+}
+.dd-tb:hover { background: var(--soft); border-color: var(--line); }
+.dd-tb:focus-visible { outline: 3px solid rgba(36, 90, 115, 0.35); outline-offset: 0; }
+.dd-tb-b { font-weight: 800; }
+.dd-tb-i { font-style: italic; font-family: Georgia, serif; }
+.dd-tb-sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+.dd-tb-hint { margin-left: auto; padding-right: 4px; }
+.dd-main[data-view="draft"] .dd-toolbar { max-width: 860px; width: calc(100% - 36px); margin-left: auto; margin-right: auto; }
+
+/* Right-click menu */
+.dd-ctx {
+  position: fixed; z-index: 20; min-width: 250px; padding: 5px;
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px;
+  box-shadow: 0 14px 34px rgba(31, 41, 51, 0.18);
+}
+.dd-ctx[hidden] { display: none; }
+.dd-ctx button {
+  display: flex; justify-content: space-between; gap: 18px; width: 100%; text-align: left;
+  font: inherit; font-size: 0.9rem; color: var(--ink); background: transparent; border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer;
+}
+.dd-ctx button:hover:not([disabled]), .dd-ctx button:focus-visible { background: var(--soft); outline: none; }
+.dd-ctx button[disabled] { color: #a0a8b0; cursor: default; }
+.dd-ctx kbd { font: inherit; font-size: 0.78rem; color: var(--muted); }
+.dd-ctx-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+.dd-ctx-info { font-size: 0.78rem; color: var(--muted); padding: 4px 10px 2px; border-top: 1px solid var(--line); margin-top: 4px; }
+
+@media (max-width: 900px) { .dd-tb-hint { display: none; } }

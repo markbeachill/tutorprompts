@@ -15,7 +15,7 @@ There is no application server. The "product" is:
 1. **Prompt-library Markdown files** that a student uploads or pastes into an AI chat, then types `prompt`.
 2. **A static GitHub Pages website** (`docs/`) that explains the toolkit and links to those files.
 3. **A testing/audit pack** that educators use to check how a given AI tool behaves with the libraries.
-4. **Draft Desk (pilot)**: a static, browser-only writing app on the site (`docs/draft-desk/`). It builds one prompt from a chosen tool, the student's settings and their writing, which the student pastes into their own AI chat, and keeps the pasted-back feedback beside the draft. It never calls an AI and never writes AI text into the draft. Its prompts are generated "app packs" (see 3.10).
+4. **Draft Desk (pilot)**: a static, browser-only writing app on the site (`docs/draft-desk/`). It builds one prompt from a chosen tool, the student's settings and their writing, which the student pastes into their own AI chat, and keeps the pasted-back feedback beside the draft. It never calls an AI and never writes AI text into the draft. Its prompts are generated "app packs" (see 3.10). The same files are also packaged as an Electron desktop app (`desktop/`).
 
 Everything in the repository exists to author, assemble, check, version and publish those three things.
 
@@ -259,8 +259,9 @@ Most other site pages (home page, about, guides, student-help, testing pages, ch
 
 ### 3.8 GitHub Actions (`.github/workflows/`)
 
-- `prompt-library-generator-check.yml`: on every PR and on push to `main`/`master`, runs the health report, `--ci`/`--check` for libraries (including app prompts), audit pack, site data and source material, the release consistency check, and the Draft Desk contract tests (Node).
+- `prompt-library-generator-check.yml`: on every PR and on push to `main`/`master`, runs the health report, `--ci`/`--check` for libraries (including app prompts), audit pack, site data and source material, the release consistency check, the Draft Desk contract tests (Node) and a check of the desktop app's copied web files.
 - `deploy-github-pages.yml`: on push to `main`/`master`, runs `run_generator_checks.py --build-first` and deploys `docs/` to Pages (used when Pages is set to deploy from Actions).
+- `build-desktop.yml`: Draft Desk desktop installers (see 3.10).
 - `build-site-package.yml` and `build-toolkit-release.yml`: manual (`workflow_dispatch`) packaging and release builds that upload ZIP artifacts.
 
 Because CI runs check-mode, **a PR that changes `src/` without committing the regenerated `docs/` outputs will fail CI.**
@@ -274,9 +275,10 @@ Because CI runs check-mode, **a PR that changes `src/` without committing the re
 
 Full details: `project-docs/draft-desk.md`.
 
-- `src/prompt-library/app-packs/draft-desk.yml` lists the tools that get an app prompt (pilot: WT3, WT2, ST2). For each, the generator assembles: `pack-sections/app/header.md` → global rules → help system → `pack-sections/app/02-paste-back-rules.md` → the tool block → `pack-sections/app/03-app-session.md` (settings and the student's writing, always last). No manifest, launcher or router. The global rules are unchanged; the app header tells the AI how to read their menu/`prompt`/`create md` lines in an app session.
+- `src/prompt-library/app-packs/draft-desk.yml` lists the tools that get an app prompt (pilot: WT3, WT4, WT2, ST2). For each, the generator assembles: `pack-sections/app/header.md` → global rules → help system → `pack-sections/app/02-paste-back-rules.md` → the tool block → `pack-sections/app/03-app-session.md` (settings and the student's writing, always last). No manifest, launcher or router. The global rules are unchanged; the app header tells the AI how to read their menu/`prompt`/`create md` lines in an app session.
 - The app session block holds fixed `[[NAME]]` fill-in lines that Draft Desk fills when the student copies the prompt. The list is `APP_FILL_INS` in `build_prompt_libraries.py` and goes into `app_manifest.json`. `validate_app_template` checks every template carries each line exactly once; `docs/draft-desk/js/core.js` checks again before filling; `node src/draft-desk/test-core.mjs` (run in CI) tests both together. Changing a name or the `=== DRAFT DESK SUMMARY ===` markers is a breaking change.
 - The app itself is hand-written: `docs/draft-desk/app.html`, `css/`, `js/` (`core.js` pure logic, `editor.js` wrapper, `app.js` UI and `localStorage`). `docs/draft-desk/vendor/codemirror-editor.js` is a vendored CodeMirror 6 build from `src/draft-desk/editor/` (`npm run build`); never edit it by hand. The intro page `docs/draft-desk/index.html` uses the site nav; `app.html` deliberately does not.
+- **Desktop app**: `desktop/` (Electron + electron-builder). `desktop/scripts/copy-web.mjs` copies `app.html`, `css/`, `js/`, `vendor/` and `app_prompts.js` from `docs/` into `desktop/web/` (ignored) at build time; `main.js` serves them from `app://local/`. Never put app code in `desktop/` itself. `.github/workflows/build-desktop.yml` builds Windows, Mac and Linux installers on Draft Desk PRs and manual runs, and publishes a GitHub Release when a `desktop-v<version>` tag matching `desktop/package.json` is pushed. Installers are unsigned.
 - Draft Desk must never get a button that puts AI text into the draft, and must not offer settings that loosen the integrity rules.
 
 ---
@@ -300,6 +302,7 @@ project-docs/                    CURRENT maintainer docs ("current truth")
 tool-history/                    Past design decisions ("how we got here"). Not instructions.
 roadmaps/                        Future proposals ("where we may go next"). Not instructions.
 .github/workflows/               CI and deploy
+desktop/                         Draft Desk desktop app (Electron); loads the web files from docs/
 ```
 
 Do not put maintainer-only notes in `docs/`. Everything there is published.
@@ -333,6 +336,7 @@ python scripts/build_prompt_libraries.py --single-tool WT2
 python scripts/build_prompt_libraries.py --custom-pack src/prompt-library/custom-packs/<pack>.yml
 python scripts/build_example_pages.py --only WT2       # one example page (not in the main run)
 node src/draft-desk/test-core.mjs                      # Draft Desk contract tests
+cd desktop && npm install && npm start                 # Draft Desk desktop app (Node 22)
 python scripts/build_toolkit_release.py --version X.Y.Z --date YYYY-MM-DD --dry-run
 ```
 

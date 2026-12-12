@@ -8,8 +8,12 @@
   "use strict";
 
   const C = window.DraftDeskCore;
+  const F = window.DraftDeskFormat;
   const P = window.DRAFT_DESK_PROMPTS;
   const STORE_KEY = "draftDesk.v1";
+  // In the desktop app (desktop/preload.js sets this) the same storage lives in the app, not a browser.
+  const IS_DESKTOP = !!(window.draftDeskDesktop && window.draftDeskDesktop.isDesktop);
+  const SAVED_LABEL = IS_DESKTOP ? "Saved on this computer" : "Saved in this browser";
   const $ = (id) => document.getElementById(id);
 
   // ---------------------------------------------------------------- storage
@@ -57,7 +61,7 @@
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
       storageProblem = "";
-      showSaved("Saved in this browser");
+      showSaved(SAVED_LABEL);
     } catch (e) {
       storageProblem = "Could not save in this browser (storage may be full or blocked). Download a backup now.";
       showSaved(storageProblem, true);
@@ -117,10 +121,163 @@
       placeholder: "Write or paste your work here. Select a passage to send just that part.",
       onChange: onDraftChange,
       onSelectionChange: updateScopeStatus,
+      onCommand: (name) => runCommand(name),
     });
     if (editor.kind === "textarea") $("dd-editor-note").textContent = "Only you write here. (Plain text box: the styled editor did not load in this browser.)";
     updateCount();
     updateScopeStatus();
+  }
+
+  // ---------------------------------------------------------------- formatting and right-click menu
+  const LINE_KINDS = { h1: 1, h2: 1, h3: 1, bullet: 1, number: 1, quote: 1 };
+
+  function formatChange(name) {
+    const text = editor.getText();
+    const { from, to } = editor.getSelection();
+    if (name === "bold") return F.toggleWrap(text, from, to, "**");
+    if (name === "italic") return F.toggleWrap(text, from, to, "*");
+    if (name === "clear") return F.clearFormatting(text, from, to);
+    if (LINE_KINDS[name]) return F.toggleLines(text, from, to, name);
+    return null;
+  }
+
+  /* Every editor command: toolbar, shortcuts and the right-click menu. Returns false if unknown. */
+  function runCommand(name) {
+    if (!editor) return false;
+    const change = formatChange(name);
+    if (change) {
+      editor.applyChange(change);
+      return true;
+    }
+    switch (name) {
+      case "undo": editor.undo(); return true;
+      case "redo": editor.redo(); return true;
+      case "selectAll": editor.selectAll(); return true;
+      case "snapshot": snapshot("by hand"); return true;
+      case "copy":
+      case "cut": {
+        const sel = editor.getSelection();
+        if (!sel.text) return true;
+        clipboardWrite(sel.text).then((ok) => {
+          if (!ok) return flash("Your browser blocked copying here. Use Ctrl+C or Ctrl+X instead.");
+          if (name === "cut") editor.applyChange({ from: sel.from, to: sel.to, insert: "", selFrom: sel.from, selTo: sel.from });
+        });
+        return true;
+      }
+      case "paste":
+        if (!navigator.clipboard || !navigator.clipboard.readText) {
+          flash("Use Ctrl+V to paste here.");
+          return true;
+        }
+        navigator.clipboard.readText().then(
+          (t) => editor.insertText(t),
+          () => flash("Your browser blocked pasting from this menu. Use Ctrl+V instead.")
+        );
+        return true;
+      case "askSelection":
+        state.ui.scope = "selection";
+        document.querySelectorAll('input[name="dd-scope"]').forEach((r) => (r.checked = r.value === "selection"));
+        if (state.ui.view === "draft") setView("both");
+        setTab("ask");
+        updateScopeStatus();
+        $("dd-copy").focus();
+        return true;
+    }
+    return false;
+  }
+
+  async function clipboardWrite(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      return legacyCopy(text);
+    }
+  }
+
+  const ctx = () => $("dd-ctx");
+
+  function openContextMenu(x, y) {
+    const menu = ctx();
+    const sel = editor.getSelection();
+    const words = C.countWords(sel.text);
+    menu.querySelectorAll("[data-needs-selection]").forEach((b) => (b.disabled = !words));
+    menu.querySelector('[data-cmd="cut"]').disabled = !sel.text;
+    menu.querySelector('[data-cmd="copy"]').disabled = !sel.text;
+    $("dd-ctx-info").textContent = words
+      ? `Selection: ${C.formatNumber(words)} words`
+      : `Draft: ${C.formatNumber(C.countWords(editor.getText()))} words`;
+    menu.hidden = false;
+    const r = menu.getBoundingClientRect();
+    menu.style.left = Math.max(4, Math.min(x, window.innerWidth - r.width - 8)) + "px";
+    menu.style.top = Math.max(4, Math.min(y, window.innerHeight - r.height - 8)) + "px";
+    const first = menu.querySelector("button:not([disabled])");
+    if (first) first.focus();
+  }
+
+  function closeContextMenu(refocus) {
+    if (ctx().hidden) return;
+    ctx().hidden = true;
+    if (refocus && editor) editor.focus();
+  }
+
+  function wireEditorChrome() {
+    $("dd-toolbar").addEventListener("mousedown", (e) => {
+      // Keep the editor's selection and focus when a toolbar button is clicked.
+      if (e.target.closest("button")) e.preventDefault();
+    });
+    $("dd-toolbar").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-cmd]");
+      if (b) runCommand(b.dataset.cmd);
+    });
+    $("dd-toolbar").addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const btns = [...$("dd-toolbar").querySelectorAll("button")];
+      const i = btns.indexOf(document.activeElement);
+      if (i === -1) return;
+      btns[(i + (e.key === "ArrowRight" ? 1 : btns.length - 1)) % btns.length].focus();
+      e.preventDefault();
+    });
+    $("dd-editor").addEventListener("contextmenu", (e) => {
+      if (e.shiftKey || !editor) return; // Shift + right-click: the browser's own menu, with spelling suggestions
+      e.preventDefault();
+      let x = e.clientX;
+      let y = e.clientY;
+      if (!x && !y) {
+        const r = $("dd-editor").getBoundingClientRect();
+        x = r.left + 40;
+        y = r.top + 40;
+      }
+      openContextMenu(x, y);
+    });
+    ctx().addEventListener("mousedown", (e) => e.preventDefault());
+    ctx().addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-cmd]");
+      if (!b || b.disabled) return;
+      const cmd = b.dataset.cmd;
+      closeContextMenu(cmd !== "askSelection");
+      runCommand(cmd);
+    });
+    ctx().addEventListener("keydown", (e) => {
+      const items = [...ctx().querySelectorAll("button:not([disabled])")];
+      const i = items.indexOf(document.activeElement);
+      if (e.key === "Escape") {
+        closeContextMenu(true);
+        e.preventDefault();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+        e.preventDefault();
+      } else if (e.key === "Tab") {
+        closeContextMenu(true);
+        e.preventDefault();
+      }
+    });
+    document.addEventListener("mousedown", (e) => {
+      if (!ctx().hidden && !ctx().contains(e.target)) closeContextMenu(false);
+    });
+    window.addEventListener("blur", () => closeContextMenu(false));
+    window.addEventListener("resize", () => closeContextMenu(false));
+    document.addEventListener("scroll", () => closeContextMenu(false), true);
   }
 
   // ---------------------------------------------------------------- pieces
@@ -672,7 +829,17 @@
     });
   }
 
+
+  function applyDesktopWording() {
+    if (!IS_DESKTOP) return;
+    document.documentElement.classList.add("dd-desktop");
+    const note = document.getElementById("dd-storage-note");
+    if (note) note.textContent = "Everything is saved in the Draft Desk app on this computer only. Back up regularly: uninstalling or resetting the app can delete it.";
+  }
+
   async function start() {
+    applyDesktopWording();
+    wireEditorChrome();
     if (P) $("dd-version").textContent = `Tutor prompts v${P.prompt_library_version}, released ${P.release_date}. ${tools.length} tools.`;
     wire();
     writeSettingsToForm();
@@ -683,7 +850,7 @@
     await mountEditor();
     renderAll();
     if (storageProblem) showSaved(storageProblem, true);
-    else showSaved("Saved in this browser");
+    else showSaved(SAVED_LABEL);
   }
 
   start();

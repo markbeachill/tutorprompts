@@ -14,13 +14,13 @@
 <h1>Write, ask the tutor, revise with the feedback beside you.</h1>
 <p class="lead">Draft Desk is a writing desk for laptops and desktops. You write in its editor, choose one tutor tool, and copy a ready-made prompt with your writing into the AI chat you already use. When you paste the tutor's feedback back, it sits next to your draft while you make your own changes. Every step is saved, so you also build an honest record of how you used AI.</p>
 <p><a class="button" href="app.html">Open Draft Desk</a></p>
-<p class="small-note">This is an early pilot with three tools. It runs entirely in your browser: there is no account, nothing is sent to us, and Draft Desk never talks to an AI itself.</p>
+<p class="small-note">This is an early pilot with four tools. It runs entirely in your browser, or as a <a href="#desktop">desktop app</a>: there is no account, nothing is sent to us, and Draft Desk never talks to an AI itself.</p>
 </header>
 
 <section>
 <h2>How a session works</h2>
 <ol>
-<li><strong>Write.</strong> Write or paste your work into the editor. Draft Desk keeps it in this browser and remembers it next time.</li>
+<li><strong>Write.</strong> Write or paste your work into the editor. The toolbar and right-click menu add headings, bold, italic, lists and quotes. Draft Desk keeps your work and remembers it next time.</li>
 <li><strong>Choose a tool.</strong> Pick one of the tutor tools below.</li>
 <li><strong>Set your options.</strong> For example UK or US English, your level and subject, EAL support, what you are worried about, and the assignment brief. These change the prompt. Draft Desk remembers them.</li>
 <li><strong>Choose what to send.</strong> Highlight a passage, or send the whole piece.</li>
@@ -33,19 +33,20 @@
 
 <section>
 <h2>The tools in this pilot</h2>
-<p>One of each kind of use, to test the idea:</p>
+<p>A small set covering different kinds of use, to test the idea:</p>
 <ul>
 <li><strong>WT3 Single Paragraph Analysis</strong>: send one paragraph and get a full review of how its ideas link together.</li>
+<li><strong>WT4 Find My Mistakes</strong>: send a paragraph or short section and get every grammar, spelling, punctuation and word-choice mistake numbered, with the smallest correction and a short explanation, then practise the type you make most.</li>
 <li><strong>WT2 Clarity Clinic</strong>: send a sentence or short passage and work through it with the tutor over several turns, then bring back a summary.</li>
 <li><strong>ST2 Whole-Work Structure Review</strong>: send the whole piece and get a short structure snapshot first, with more detail if you ask for it.</li>
 </ul>
-<p>Each tool uses the same instructions as the toolkit's <a href="../download/">prompt libraries</a>, with the menu taken out because you choose the tool in Draft Desk. You can read the exact prompts: <a href="../prompt-libraries/app/wt3_single_paragraph_analysis_app.md">WT3</a>, <a href="../prompt-libraries/app/wt2_clarity_clinic_app.md">WT2</a> and <a href="../prompt-libraries/app/st2_whole_work_structure_review_app.md">ST2</a>.</p>
+<p>Each tool uses the same instructions as the toolkit's <a href="../download/">prompt libraries</a>, with the menu taken out because you choose the tool in Draft Desk. You can read the exact prompts: <a href="../prompt-libraries/app/wt3_single_paragraph_analysis_app.md">WT3</a>, <a href="../prompt-libraries/app/wt4_find_my_mistakes_app.md">WT4</a>, <a href="../prompt-libraries/app/wt2_clarity_clinic_app.md">WT2</a> and <a href="../prompt-libraries/app/st2_whole_work_structure_review_app.md">ST2</a>.</p>
 </section>
 
 <section>
 <h2>What Draft Desk saves</h2>
 <p>For each piece of work it keeps the version of your writing you sent, the tool and options, the feedback or summary you pasted back, and versions of your draft as it changes. You can download all of this as an <strong>AI-use record</strong> in Markdown, to keep for yourself or to show a teacher if your course asks how you used AI.</p>
-<p>Everything is stored in your browser on this computer only. If you clear your browser data, it is gone, so use <strong>Back up everything</strong> regularly. A backup can be restored on another computer.</p>
+<p>Everything is stored on this computer only: in your browser for the web version, or in the app for the desktop version. If you clear your browser data (or remove the app and its data), it is gone, so use <strong>Back up everything</strong> regularly. A backup can be restored on another computer.</p>
 </section>
 
 <section>
@@ -56,6 +57,19 @@
 <li>If a pasted reply seems to contain reworded versions of your own sentences, Draft Desk shows a gentle note, so you can decide what to change in your own words.</li>
 <li>A conversation summary is labelled as the AI's own account. It may leave things out or sound more certain than it should.</li>
 </ul>
+</section>
+
+<section id="desktop">
+<h2>Use it as a desktop app</h2>
+<p>Draft Desk is also available as an app for Windows, Mac and Linux. It is the same Draft Desk with the same tutor prompts. It opens in its own window, keeps your work in the app rather than in a browser, and offers spelling suggestions when you hold Shift and right-click. Like the web version, it never talks to an AI and sends nothing anywhere.</p>
+<p><a class="button" href="https://github.com/markbeachill/tutorprompts/releases/latest" rel="noopener noreferrer" target="_blank">Download the desktop app</a></p>
+<p>On the download page, under <strong>Assets</strong>, choose the file for your computer:</p>
+<ul>
+<li><strong>Windows</strong>: the file ending <code>.exe</code>. Run it and follow the installer. Windows may say "Windows protected your PC" because the app is not yet signed: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+<li><strong>Mac</strong>: the file ending <code>arm64.dmg</code> for a Mac with Apple silicon (M1 or later), or <code>x64.dmg</code> for an older Intel Mac. Open it and drag Draft Desk into Applications. The app is not signed by Apple, so the first time, right-click Draft Desk in Applications and choose <strong>Open</strong>. If the Mac still refuses, go to System Settings, Privacy &amp; Security, and choose <strong>Open Anyway</strong>.</li>
+<li><strong>Linux</strong>: the file ending <code>.AppImage</code>. Make it executable (right-click, Properties, or <code>chmod +x</code>), then run it.</li>
+</ul>
+<p class="small-note">Work saved in the web version stays in your browser. To move it into the app, use <strong>Record and backup</strong>, then <strong>Back up everything</strong> in the browser and <strong>Restore a backup</strong> in the app. Updates are not automatic yet: download the newest version from the same page from time to time.</p>
 </section>
 
 <section>

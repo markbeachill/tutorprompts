@@ -33,7 +33,7 @@
         <button class="dd-btn dd-btn-quiet" id="dd-backup" type="button">Back up everything (.json)</button>
         <label class="dd-btn dd-btn-quiet dd-file">Restore a backup<input id="dd-restore" type="file" accept=".json,application/json"/></label>
         <button class="dd-btn dd-btn-danger" id="dd-delete-piece" type="button">Delete this piece</button>
-        <p class="dd-small">Everything is saved in this browser on this computer only. Back up regularly: clearing browser data deletes it.</p>
+        <p class="dd-small" id="dd-storage-note">Everything is saved in this browser on this computer only. Back up regularly: clearing browser data deletes it.</p>
       </div>
     </details>
   </div>
@@ -48,7 +48,43 @@
       <span class="dd-count" id="dd-count" aria-live="polite"></span>
       <button class="dd-btn dd-btn-quiet" id="dd-snapshot" type="button" title="Keep a copy of the draft as it is now in the history">Save a version</button>
     </div>
+    <div class="dd-toolbar" id="dd-toolbar" role="toolbar" aria-label="Formatting" aria-controls="dd-editor">
+      <button type="button" class="dd-tb" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">&#x21B6;</button>
+      <button type="button" class="dd-tb" data-cmd="redo" title="Redo (Ctrl+Y or Ctrl+Shift+Z)" aria-label="Redo">&#x21B7;</button>
+      <span class="dd-tb-sep" aria-hidden="true"></span>
+      <button type="button" class="dd-tb dd-tb-b" data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold">B</button>
+      <button type="button" class="dd-tb dd-tb-i" data-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic">I</button>
+      <span class="dd-tb-sep" aria-hidden="true"></span>
+      <button type="button" class="dd-tb" data-cmd="h1" title="Heading 1 (Ctrl+Alt+1)" aria-label="Heading 1">H1</button>
+      <button type="button" class="dd-tb" data-cmd="h2" title="Heading 2 (Ctrl+Alt+2)" aria-label="Heading 2">H2</button>
+      <button type="button" class="dd-tb" data-cmd="h3" title="Heading 3 (Ctrl+Alt+3)" aria-label="Heading 3">H3</button>
+      <span class="dd-tb-sep" aria-hidden="true"></span>
+      <button type="button" class="dd-tb" data-cmd="bullet" title="Bulleted list (Ctrl+Shift+8)" aria-label="Bulleted list">&#x2022; List</button>
+      <button type="button" class="dd-tb" data-cmd="number" title="Numbered list (Ctrl+Shift+7)" aria-label="Numbered list">1. List</button>
+      <button type="button" class="dd-tb" data-cmd="quote" title="Quotation (block quote)" aria-label="Block quote">&#x275D;</button>
+      <span class="dd-tb-sep" aria-hidden="true"></span>
+      <button type="button" class="dd-tb" data-cmd="clear" title="Clear formatting from the selection or line" aria-label="Clear formatting">Clear</button>
+      <span class="dd-tb-hint dd-small" title="Shift + right-click shows the browser menu with spelling suggestions">Right-click for more</span>
+    </div>
     <div class="dd-editor" id="dd-editor"></div>
+    <div class="dd-ctx" id="dd-ctx" role="menu" aria-label="Editor menu" hidden>
+      <button type="button" role="menuitem" data-cmd="cut">Cut <kbd>Ctrl+X</kbd></button>
+      <button type="button" role="menuitem" data-cmd="copy">Copy <kbd>Ctrl+C</kbd></button>
+      <button type="button" role="menuitem" data-cmd="paste">Paste <kbd>Ctrl+V</kbd></button>
+      <button type="button" role="menuitem" data-cmd="selectAll">Select all <kbd>Ctrl+A</kbd></button>
+      <div class="dd-ctx-sep" role="separator"></div>
+      <button type="button" role="menuitem" data-cmd="bold">Bold <kbd>Ctrl+B</kbd></button>
+      <button type="button" role="menuitem" data-cmd="italic">Italic <kbd>Ctrl+I</kbd></button>
+      <button type="button" role="menuitem" data-cmd="h2">Make a heading</button>
+      <button type="button" role="menuitem" data-cmd="bullet">Bulleted list</button>
+      <button type="button" role="menuitem" data-cmd="number">Numbered list</button>
+      <button type="button" role="menuitem" data-cmd="quote">Block quote</button>
+      <button type="button" role="menuitem" data-cmd="clear">Clear formatting</button>
+      <div class="dd-ctx-sep" role="separator"></div>
+      <button type="button" role="menuitem" data-cmd="askSelection" data-needs-selection>Ask the tutor about this selection</button>
+      <button type="button" role="menuitem" data-cmd="snapshot">Save a version <kbd>Ctrl+S</kbd></button>
+      <div class="dd-ctx-info" id="dd-ctx-info"></div>
+    </div>
     <p class="dd-editor-note" id="dd-editor-note">Only you write here. Feedback from the AI stays in the panel on the right.</p>
   </section>
 
@@ -168,6 +204,7 @@
 
 <script src="../prompt-libraries/app/app_prompts.js"></script>
 <script src="js/core.js"></script>
+<script src="js/format.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/app.js"></script>
 </body>
