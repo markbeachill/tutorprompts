@@ -186,11 +186,25 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
 .dd-paste-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .dd-paste-row select { flex: 1; min-width: 160px; font-size: 0.85rem; }
 .dd-feedback-list { display: grid; gap: 12px; }
-.dd-fb { background: var(--ai); border: 1px solid var(--ai-line); border-left: 5px solid #8a7bc8; border-radius: var(--radius); padding: 10px 14px; }
+.dd-fb { min-width: 0; background: var(--ai); border: 1px solid var(--ai-line); border-left: 5px solid #8a7bc8; border-radius: var(--radius); padding: 10px 14px; }
 .dd-fb-summary { border-left-style: dashed; }
 .dd-fb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.85rem; color: var(--muted); }
 .dd-fb-label { font-weight: 750; color: #4b3f87; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.75rem; }
 .dd-fb-head time { margin-left: auto; }
+summary.dd-fb-head { min-width: 0; cursor: pointer; list-style: none; padding: 2px 0; }
+summary.dd-fb-head::-webkit-details-marker { display: none; }
+summary.dd-fb-head::before { content: "\25B8"; color: #4b3f87; font-size: 0.85rem; width: 0.9em; }
+.dd-fb[open] > summary.dd-fb-head::before { content: "\25BE"; }
+.dd-fb-preview { flex-basis: 100%; min-width: 0; max-width: 100%; color: var(--ink, #222); font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-fb[open] .dd-fb-preview { display: none; }
+.dd-fb-bar { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.dd-fb-bar .dd-small { margin-right: auto; }
+.dd-table-wrap { overflow-x: auto; margin: 8px 0; }
+.dd-fb-body table { border-collapse: collapse; width: 100%; font-size: 0.88rem; background: rgba(255, 255, 255, 0.7); }
+.dd-fb-body th, .dd-fb-body td { border: 1.5px solid #9aa3b2; padding: 5px 7px; text-align: left; vertical-align: top; overflow-wrap: normal; word-break: normal; }
+.dd-fb-body th { background: rgba(0, 0, 0, 0.05); font-weight: 700; }
+.dd-fb-body hr { border: 0; border-top: 1px solid var(--ai-line); margin: 10px 0; }
+.dd-fb-body code { background: rgba(0, 0, 0, 0.06); padding: 0 3px; border-radius: 3px; }
 .dd-note { font-size: 0.85rem; background: rgba(255, 255, 255, 0.7); border-radius: 8px; padding: 5px 9px; margin: 8px 0 0; }
 .dd-note-warn { background: var(--warn); border: 1px solid #ecd9a8; }
 .dd-fb-body { font-size: 0.95rem; overflow-wrap: anywhere; }

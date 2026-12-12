@@ -592,6 +592,7 @@
       rewriteFlag: check.flagged ? check.matches.length : 0,
     };
     snapshot("when feedback was pasted", true);
+    for (const f of piece().steps.filter((x) => x.type === "feedback")) fbOpen.set(f.id, false); // older replies fold away
     piece().steps.push(step);
     touch();
     saveNow();
@@ -606,6 +607,15 @@
     el.classList.toggle("dd-bad", !!bad);
   }
 
+  // Which feedback cards are open. The newest is open by default and older ones are
+  // collapsed, so several replies stay manageable. Kept for this visit only.
+  const fbOpen = new Map();
+
+  function setAllFeedbackOpen(open) {
+    for (const f of piece().steps.filter((s) => s.type === "feedback")) fbOpen.set(f.id, open);
+    renderFeedbackList();
+  }
+
   function renderFeedbackList() {
     const host = $("dd-feedback-list");
     host.innerHTML = "";
@@ -615,14 +625,30 @@
       host.innerHTML = '<p class="dd-empty">No feedback yet. After you work with the tutor in your AI chat, paste its reply above.</p>';
       return;
     }
-    for (const f of items) {
-      const card = document.createElement("article");
+    if (items.length > 1) {
+      const bar = document.createElement("div");
+      bar.className = "dd-fb-bar";
+      bar.innerHTML =
+        `<span class="dd-small">${items.length} replies, newest first</span>` +
+        '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-fb="open">Open all</button>' +
+        '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-fb="close">Close all</button>';
+      bar.querySelector('[data-fb="open"]').addEventListener("click", () => setAllFeedbackOpen(true));
+      bar.querySelector('[data-fb="close"]').addEventListener("click", () => setAllFeedbackOpen(false));
+      host.appendChild(bar);
+    }
+    items.forEach((f, index) => {
+      const card = document.createElement("details");
       card.className = "dd-fb" + (f.kind === "summary" ? " dd-fb-summary" : "");
+      card.open = fbOpen.has(f.id) ? fbOpen.get(f.id) : index === 0;
+      card.addEventListener("toggle", () => fbOpen.set(f.id, card.open));
       const label = f.kind === "summary" ? "AI summary of the conversation" : "AI tutor feedback";
+      const preview = C.feedbackPreview(f.text);
       const head =
-        `<header class="dd-fb-head"><span class="dd-fb-label">${label}</span>` +
+        `<summary class="dd-fb-head"><span class="dd-fb-label">${label}</span>` +
         (f.toolCode ? `<span class="dd-code">${C.escapeHtml(f.toolCode)}</span> ${C.escapeHtml(f.toolTitle || "")}` : "") +
-        `<time datetime="${C.escapeHtml(f.time)}">${C.escapeHtml(C.fmtDate(f.time))}</time></header>`;
+        `<time datetime="${C.escapeHtml(f.time)}">${C.escapeHtml(C.fmtDate(f.time))}</time>` +
+        (preview ? `<span class="dd-fb-preview">${C.escapeHtml(preview)}</span>` : "") +
+        "</summary>";
       let notes = "";
       if (f.kind === "summary") {
         notes += '<p class="dd-note">This is the AI\'s own account of your conversation. It may leave things out or sound more certain than it should.</p>';
@@ -642,6 +668,7 @@
       del.addEventListener("click", () => {
         if (!confirm("Remove this feedback from Draft Desk? It will also leave your AI-use record.")) return;
         piece().steps = piece().steps.filter((s) => s.id !== f.id);
+        fbOpen.delete(f.id);
         touch();
         saveNow();
         renderAll();
@@ -649,7 +676,7 @@
       actions.appendChild(del);
       card.appendChild(actions);
       host.appendChild(card);
-    }
+    });
   }
 
   // ---------------------------------------------------------------- history

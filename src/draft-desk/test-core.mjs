@@ -78,6 +78,26 @@ test("feedback renderer escapes HTML", () => {
   assert.ok(html.includes("<strong>bold</strong>"));
 });
 
+test("WT4 reply: tables, quotes and chat-app lines", () => {
+  const reply = readFileSync(new URL("./fixtures/wt4-reply.md", import.meta.url), "utf8");
+  const html = C.renderFeedbackHtml(reply);
+  assert.equal((html.match(/<table>/g) || []).length, 2, "two tables");
+  const first = html.slice(html.indexOf("<table>"), html.indexOf("</table>"));
+  assert.equal((first.match(/<th>/g) || []).length, 5, "five header cells");
+  assert.equal((first.match(/<tr>/g) || []).length, 5, "header + four rows");
+  assert.ok(first.includes("Separate list items with commas | not slashes."), "escaped pipe stays in its cell");
+  assert.ok(html.includes('<td style="text-align:right">2</td>'), "right-aligned column");
+  assert.ok(html.includes("<td><strong>Total</strong></td>"), "bold in a cell");
+  assert.equal((html.match(/<blockquote>/g) || []).length, 2, "&gt; quotes become block quotes");
+  assert.ok(!html.includes("Pasted text"), "chat-app attachment line dropped");
+  assert.ok(html.includes("<hr>") && html.includes("<code>help</code>"));
+  assert.ok(html.includes("<h3>WT4 — Find My Mistakes v4.4.1</h3>"));
+  assert.ok(C.renderFeedbackHtml("| a | b |\n|---|---|\n| <img src=x onerror=1> | x |").includes("<td>&lt;img src=x onerror=1&gt;</td>"), "cells are escaped");
+  assert.equal(C.feedbackPreview(reply), "First focus: Your main priority is sentence-level clarity, particularly making sure that actions are attribut…");
+  const student = reply.split("## Paragraph 1")[1].split("Pasted text")[0].replace(/\*\*\(\d\) /g, "").replace(/\*\*/g, "").trim();
+  assert.equal(C.rewriteCheck(student, reply).flagged, false, "WT4's numbered copy of the paragraph is not a rewrite");
+});
+
 test("AI-use record lists every step", () => {
   const piece = { title: "Essay", created: "2026-12-12T10:00:00Z", text: "Final text.", steps: [
     { type: "snapshot", time: "2026-12-12T10:01:00Z", text: "Draft one." },

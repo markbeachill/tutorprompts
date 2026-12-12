@@ -96,6 +96,10 @@ The student brings back either the tutor's feedback reply or, after typing `summ
 - runs a **rewrite check**: reply sentences of 7+ words that share at least 60% of their words with one of the student's sentences, without being an exact quote, are counted, and a gentle note is shown. It is a heuristic, not a detector;
 - never offers to apply or insert anything into the draft.
 
+**Showing replies.** `renderFeedbackHtml` in `core.js` is a small Markdown renderer that escapes everything first. It handles headings, paragraphs, bold, italic, inline code, lists, block quotes (including `&gt;` quotes that some chat apps produce when copying), horizontal rules and pipe tables with column alignment and `\|` escapes. WT4's mistake table and summary table are part of the WT4 tool itself, so they appear in normal WT4 output; Draft Desk shows them as real tables, scrolling sideways in a narrow panel. Lines that chat apps add when copying, such as `Pasted text(20261212-122237).txt`, are left out. `src/draft-desk/fixtures/wt4-reply.md` (made-up content in the shape of a real WT4 reply) is the test case.
+
+**Several replies.** Each reply is a collapsible card, newest first. The newest is open; older ones fold away when a new reply is saved and show a one-line preview. "Open all" and "Close all" appear when there are two or more. Open and closed state is kept for the visit only.
+
 ## Saving
 
 Everything is in `localStorage` under `draftDesk.v1`: pieces (title, text, steps) and remembered settings. Steps are `sent` (tool, prompt version and sha256, settings, scope, words, text sent, previous text), `feedback` (kind, text, linked sent step, rewrite flag) and `snapshot` (draft versions, saved automatically when sending and when feedback is pasted, or by hand). Students can export a Markdown AI-use record per piece, download the draft, and back up / restore everything as JSON. Clearing browser data deletes it; the app and intro page say so.
