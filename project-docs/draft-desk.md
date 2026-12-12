@@ -164,6 +164,8 @@ The audit pack's cards assume the menu route. Until app cards join the audit pac
 
 ## Known limits of the pilot
 
+Ideas for what to build next, with pros and cons, are in `roadmaps/plans/draft-desk-ideas.md`.
+
 - Storage is the browser's (or the desktop app's) local storage; saving each piece as files in a folder is a later step.
 - Desktop installers are unsigned and do not update themselves.
 - Real paste limits of the chats students use are untested; the "Save prompt as a file" route covers chats that cap message length.

@@ -5,3 +5,4 @@ This folder contains planning specifications for possible future toolkit changes
 Current plans:
 
 - `in-tool-help-system-spec.md` — specification for a possible future in-tool help system and optional `EAL on` mode.
+- `draft-desk-ideas.md` — ideas for developing Draft Desk (writing-process history, desktop signing and updates, testing, more tools).

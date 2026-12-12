@@ -273,7 +273,7 @@ Because CI runs check-mode, **a PR that changes `src/` without committing the re
 
 ### 3.10 Draft Desk and app packs
 
-Full details: `project-docs/draft-desk.md`.
+Full details: `project-docs/draft-desk.md`. Unbuilt ideas: `roadmaps/plans/draft-desk-ideas.md` (context, not instructions).
 
 - `src/prompt-library/app-packs/draft-desk.yml` lists the tools that get an app prompt (pilot: WT3, WT4, WT2, ST2). For each, the generator assembles: `pack-sections/app/header.md` → global rules → help system → `pack-sections/app/02-paste-back-rules.md` → the tool block → `pack-sections/app/03-app-session.md` (settings and the student's writing, always last). No manifest, launcher or router. The global rules are unchanged; the app header tells the AI how to read their menu/`prompt`/`create md` lines in an app session.
 - The app session block holds fixed `[[NAME]]` fill-in lines that Draft Desk fills when the student copies the prompt. The list is `APP_FILL_INS` in `build_prompt_libraries.py` and goes into `app_manifest.json`. `validate_app_template` checks every template carries each line exactly once; `docs/draft-desk/js/core.js` checks again before filling; `node src/draft-desk/test-core.mjs` (run in CI) tests both together. Changing a name or the `=== DRAFT DESK SUMMARY ===` markers is a breaking change.
