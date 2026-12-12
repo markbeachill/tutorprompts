@@ -10,5 +10,6 @@ kind: app
 output_dir: docs/prompt-libraries/app
 include_tools:
   - WT3
+  - WT4
   - WT2
   - ST2

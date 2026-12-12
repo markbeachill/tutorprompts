@@ -69,7 +69,7 @@
     "writing_start": "<<<STUDENT WRITING START>>>",
     "writing_end": "<<<STUDENT WRITING END>>>"
   },
-  "tool_count": 3,
+  "tool_count": 4,
   "tools": [
     {
       "code": "WT3",
@@ -81,8 +81,21 @@
       "description": "check whether one paragraph gets its idea across.",
       "recommended_scope": "selection",
       "file": "wt3_single_paragraph_analysis_app.md",
-      "characters": 46011,
-      "sha256": "52215be5bd2b3aa5f0d3f0738d2bb54cf1c4d5a5ba6db7a8e2b889892feb72fe"
+      "characters": 46506,
+      "sha256": "856f689ad5e013677eedbec61b195034350385f451a429380975ba51e6198122"
+    },
+    {
+      "code": "WT4",
+      "id": "find-mistakes",
+      "title": "Find My Mistakes",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "list and explain writing mistakes in grammar, wording, clarity and visible citation formatting.",
+      "recommended_scope": "selection",
+      "file": "wt4_find_my_mistakes_app.md",
+      "characters": 52584,
+      "sha256": "a45e3f981b524fd5cb09077a866d6b030a99599817db06f59747563198c8cf98"
     },
     {
       "code": "WT2",
@@ -94,8 +107,8 @@
       "description": "make one sentence or paragraph clearer.",
       "recommended_scope": "selection",
       "file": "wt2_clarity_clinic_app.md",
-      "characters": 61603,
-      "sha256": "52669e41c156afd76e0a3ffe9ff14aa7aede9b791c4d1b54b5f129d3b0d76603"
+      "characters": 62098,
+      "sha256": "4f9df1cb951a6ebd0c90ff0719766b654d3c7fa9afd2d78eafc2bdf716558acc"
     },
     {
       "code": "ST2",
@@ -107,8 +120,8 @@
       "description": "check the structure, order, flow and balance of the whole piece.",
       "recommended_scope": "whole",
       "file": "st2_whole_work_structure_review_app.md",
-      "characters": 43949,
-      "sha256": "35b4242fbe04329f69ce6521b6c51e52605a79ef30d56abf3a71659ceba0b0c2"
+      "characters": 44444,
+      "sha256": "5b9c8ae134dcc6b25e83f578433f7cc91b32a6aa7d641f70e14313157256263a"
     }
   ]
 }

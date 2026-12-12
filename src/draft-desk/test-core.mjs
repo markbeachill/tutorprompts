@@ -65,6 +65,8 @@ test("rewrite check: quotes pass, reworded sentences are flagged", () => {
   const rewritten = "Try this instead: Because of this change, student attendance at the early morning lectures fell sharply over the year.";
   const r = C.rewriteCheck(student, rewritten);
   assert.equal(r.flagged, true);
+  const wt4 = "## Paragraph 1\n\nBecause of this, the attendance of students at the early morning lectures **(1) went** down a lot over the year.";
+  assert.equal(C.rewriteCheck(student, wt4).flagged, false, "WT4 numbered original is a quote, not a rewrite");
   const madeUp = "**Made-up example:** The new bus route reduced the number of late arrivals at the factory.";
   assert.equal(C.rewriteCheck(student, madeUp).flagged, false);
 });

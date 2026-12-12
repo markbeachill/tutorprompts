@@ -109,7 +109,10 @@
     if (tool && tool.recommended_scope === "selection" && words > LONG_SELECTION_WORDS) {
       out.push({
         level: "warn",
-        text: `This is ${formatNumber(words)} words. The tutor reviews long inputs only in part; around 300 to 800 words works best, and free AI plans may struggle.`,
+        text:
+          tool.code === "WT4"
+            ? `This is ${formatNumber(words)} words. WT4 checks every paragraph, so a long piece makes a very long reply. Free AI plans may cut it off: send a section at a time.`
+            : `This is ${formatNumber(words)} words. The tutor reviews long inputs only in part; around 300 to 800 words works best, and free AI plans may struggle.`,
       });
     }
     if (tool && tool.recommended_scope === "whole" && words < 150) {
@@ -135,6 +138,7 @@
 
   function normaliseWords(s) {
     return String(s)
+      .replace(/\(\d{1,3}\)\s*/g, "") // mistake numbers such as WT4's "(1)"
       .toLowerCase()
       .replace(/[‘’]/g, "'")
       .replace(/[^a-z0-9'\s]/g, " ")

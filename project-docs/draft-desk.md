@@ -4,7 +4,7 @@ Draft Desk is a static web app on the public site (`docs/draft-desk/`) for lapto
 
 It never calls an AI, has no server or account, and never writes AI text into the draft.
 
-The pilot covers three tools, one of each kind of use: **WT3** Single Paragraph Analysis (a selection, one full review), **WT2** Clarity Clinic (a selection, several turns, ends with a summary) and **ST2** Whole-Work Structure Review (the whole piece, tiered).
+The pilot covers four tools: **WT3** Single Paragraph Analysis (a selection, one full review), **WT4** Find My Mistakes (a paragraph or section, a complete mistake check; its numbered copy of the student's paragraph is allowed by the paste-back rules and ignored by the rewrite check), **WT2** Clarity Clinic (a selection, several turns, ends with a summary) and **ST2** Whole-Work Structure Review (the whole piece, tiered).
 
 Design background: the "App vision and comparison", "Editor options" and "Prompt building" notes from December 2026. This file is the current truth.
 
