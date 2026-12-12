@@ -9,13 +9,14 @@ src/prompt-library/        Prompt-library source files and pack definitions.
 src/audit-library/         Testing/audit source files.
 src/source-material/       Source-material items and metadata.
 src/release.yml            Release metadata.
+src/draft-desk/            Draft Desk editor bundle source and contract tests.
 scripts/                   Generators and checks.
 ```
 
 ## Generated public outputs
 
 ```text
-docs/prompt-libraries/     Master, mini-library, custom and single-tool Markdown files.
+docs/prompt-libraries/     Master, mini-library, custom and single-tool Markdown files, and Draft Desk app prompts (app/).
 docs/audit-library/        Audit/testing pack outputs.
 docs/data/                 Generated JSON metadata.
 docs/source-material/      Copy-ready source-material page and downloads.
@@ -23,7 +24,10 @@ docs/tools/                Generated and normalised tool pages.
 docs/where-to-start/       Generated decision-support page.
 docs/download/             Generated download page.
 docs/examples/             Example index and example pages.
+docs/draft-desk/vendor/    Vendored CodeMirror bundle (built from src/draft-desk/editor/, not by the Python generators).
 ```
+
+`docs/draft-desk/index.html`, `app.html`, `css/` and `js/` are hand-written.
 
 ## Usual commands
 

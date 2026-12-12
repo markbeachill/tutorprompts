@@ -22,6 +22,8 @@ Live website: https://markbeachill.github.io/tutorprompts/
 4. Type `prompt`.
 5. Choose the help they need.
 
+Draft Desk (pilot) is an alternative for laptops and desktops: a browser-only writing app on the site where students write, choose one tutor tool, copy a ready-made prompt with their writing into their own AI chat, and keep the feedback beside their draft while they revise. See `docs/draft-desk/` and `project-docs/draft-desk.md`.
+
 The toolkit files are provided as plain Markdown prompt libraries because that makes them easy for AI tools to read. Students do not need to understand Markdown to use the toolkit.
 
 ## For educators

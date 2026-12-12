@@ -45,11 +45,17 @@ Build one single-tool pack by code or stable tool id:
 
 CI check used by GitHub Actions:
     python scripts/build_prompt_libraries.py --ci
+
+App prompts (kind: app, src/prompt-library/app-packs/*.yml) are built with the core
+packs by default, and checked by --check and --ci. They write one fill-in template
+per tool, app_manifest.json and app_prompts.js under docs/prompt-libraries/app/ for
+the Draft Desk page (docs/draft-desk/).
 """
 from __future__ import annotations
 
 import argparse
 import difflib
+import hashlib
 import io
 import json
 import re
@@ -74,6 +80,36 @@ SINGLE_TOOL_MANIFEST = SINGLE_TOOL_OUTPUT_DIR / "single_tool_manifest.json"
 CUSTOM_PACK_ZIP = CUSTOM_OUTPUT_DIR / "ai_personal_tutor_custom_packs.zip"
 CUSTOM_PACK_README = CUSTOM_OUTPUT_DIR / "README.md"
 RELEASE_YML = ROOT / "src" / "release.yml"
+APP_PACK_DIR = SRC / "app-packs"
+APP_HEADER = "pack-sections/app/header.md"
+APP_SECTIONS = [
+    "shared/01-global-rules.md",
+    "shared/05-help-system.md",
+    "pack-sections/app/02-paste-back-rules.md",
+]
+APP_SESSION = "pack-sections/app/03-app-session.md"
+APP_BUNDLE_NAME = "app_prompts.js"
+APP_MANIFEST_NAME = "app_manifest.json"
+# The fill-in lines Draft Desk replaces at run time. This list is the contract between
+# the generated app templates and docs/draft-desk/ (see project-docs/draft-desk.md).
+# Each name must appear exactly once in every app template, as [[NAME]].
+APP_FILL_INS = [
+    ("ENGLISH_VARIETY", "English variety", "line"),
+    ("LEVEL", "Level", "line"),
+    ("SUBJECT", "Subject", "line"),
+    ("TASK_TYPE", "Task type", "line"),
+    ("EAL_MODE", "EAL mode", "line"),
+    ("FOCUS", "What the student is worried about", "line"),
+    ("SCOPE", "What is being sent", "line"),
+    ("RETURN_MODE", "What to bring back", "line"),
+    ("BRIEF", "Assignment brief", "block"),
+    ("PREVIOUS_TEXT", "Previous version", "block"),
+    ("STUDENT_TEXT", "Student writing", "block"),
+]
+APP_SUMMARY_START = "=== DRAFT DESK SUMMARY ==="
+APP_SUMMARY_END = "=== END DRAFT DESK SUMMARY ==="
+APP_WRITING_START = "<<<STUDENT WRITING START>>>"
+APP_WRITING_END = "<<<STUDENT WRITING END>>>"
 
 MINI_LIBRARY_LATEST = [
     "docs/prompt-libraries/latest/01_writing_tutor_library.md",
@@ -583,6 +619,13 @@ def render_generated_sections(text: str, spec: Dict[str, object], tools: Sequenc
         "{{NUMBER_ROUTING_TABLE}}": generate_number_routing_table(tools),
         "{{MENU_MAPPING}}": generate_menu_mapping(spec, tools),
     }
+    if str(spec.get("kind", "")).lower() == "app":
+        release = read_release_metadata()
+        replacements.update({
+            "{{RELEASE_VERSION}}": release.get("prompt_library_version", release.get("release_version", "")),
+            "{{TOOL_CODE}}": tools[0].code,
+            "{{TOOL_TITLE}}": tools[0].title,
+        })
     for marker, generated in replacements.items():
         text = text.replace(marker, generated)
     if "{{" in text or "}}" in text:
@@ -617,7 +660,12 @@ def build_pack_from_spec(spec: Dict[str, object], metadata: Dict[str, ToolMeta])
         raise ValueError(f"{pack_file}: sections, tools and footer must be lists")
 
     tool_meta = ordered_tool_meta(spec, metadata)
-    parts: List[str] = [HEADER.read_text(encoding="utf-8")]
+    if spec.get("header"):
+        # App packs replace the library activation header with their own.
+        header_text = render_generated_sections(read_source(str(spec["header"])), spec, tool_meta)
+    else:
+        header_text = HEADER.read_text(encoding="utf-8")
+    parts: List[str] = [header_text]
     for rel in sections:
         section = read_source(str(rel))
         section = render_generated_sections(section, spec, tool_meta)
@@ -631,11 +679,12 @@ def build_pack_from_spec(spec: Dict[str, object], metadata: Dict[str, ToolMeta])
             if mode == "mini":
                 block = mini_tool_metadata(block, menu_i)
         parts.append(block)
-    footer_parts = [read_source(str(rel)) for rel in footer]
+    footer_parts = [render_generated_sections(read_source(str(rel)), spec, tool_meta) for rel in footer]
 
     output_text = "\n\n\n".join(part.rstrip("\n") for part in parts).rstrip()
     if footer_parts:
-        output_text += "".join(part.rstrip("\n") for part in footer_parts)
+        joiner = "\n\n\n" if str(spec.get("kind", "")).lower() == "app" else ""
+        output_text += "".join(joiner + part.rstrip("\n") for part in footer_parts)
     output_text += "\n"
     latest = ROOT / str(spec["latest_output"])
     archive = ROOT / str(spec["archive_output"]) if spec.get("archive_output") else None
@@ -1059,6 +1108,198 @@ def validate_custom_pack_zip_contents(metadata: Dict[str, ToolMeta]) -> None:
     if actual != expected:
         raise ValueError(f"Custom-pack ZIP contents differ. Expected {expected}, got {actual}")
 
+# ---------------------------------------------------------------------------
+# App packs (kind: app)
+#
+# An app pack builds one fill-in template per tool for the Draft Desk web app.
+# Each template is assembled from the same global rules, help system and tool
+# block as every other pack. The library header, manifest, launcher, router and
+# Markdown output rules are replaced by pack-sections/app/. Draft Desk fills the
+# [[NAME]] lines at run time, so the generator checks every template carries the
+# full fill-in contract exactly once.
+# ---------------------------------------------------------------------------
+
+def configured_app_pack_files() -> List[Path]:
+    return sorted(APP_PACK_DIR.glob("*.yml")) if APP_PACK_DIR.exists() else []
+
+
+def app_pack_definition(pack_file: Path) -> Dict[str, object]:
+    raw = read_simple_yaml(pack_file)
+    if str(raw.get("kind", "")).lower() != "app":
+        raise ValueError(f"{pack_file}: app packs must set kind: app")
+    for key in ("id", "title", "output_dir", "include_tools"):
+        if key not in raw:
+            raise ValueError(f"{pack_file}: app pack missing required key {key}")
+    if not isinstance(raw["include_tools"], list) or not raw["include_tools"]:
+        raise ValueError(f"{pack_file}: include_tools must be a non-empty list")
+    return raw
+
+
+def app_tool_spec(app: Dict[str, object], tool: ToolMeta, source_by_id: Dict[str, str]) -> Dict[str, object]:
+    output_dir = str(app["output_dir"]).rstrip("/")
+    return {
+        "id": f"{app['id']}-{tool.code.lower()}",
+        "title": f"{tool.code} — {tool.title} ({app['title']})",
+        "kind": "app",
+        "app_id": str(app["id"]),
+        "header": APP_HEADER,
+        "latest_output": f"{output_dir}/{tool.code.lower()}_{slugify(tool.title)}_app.md",
+        "sections": APP_SECTIONS,
+        "tools": [source_by_id[tool.id]],
+        "tool_metadata_mode": "mini",
+        "footer": [APP_SESSION],
+    }
+
+
+def configured_app_specs(metadata: Dict[str, ToolMeta]) -> List[tuple[Dict[str, object], List[Dict[str, object]]]]:
+    source_by_id = tool_source_paths_by_id()
+    result: List[tuple[Dict[str, object], List[Dict[str, object]]]] = []
+    seen_ids: set[str] = set()
+    for pack_file in configured_app_pack_files():
+        app = app_pack_definition(pack_file)
+        if str(app["id"]) in seen_ids:
+            raise ValueError(f"Duplicate app pack id: {app['id']}")
+        seen_ids.add(str(app["id"]))
+        tool_ids = [tool_id_from_selector(str(item), metadata) for item in app["include_tools"]]  # type: ignore[union-attr]
+        if len(tool_ids) != len(set(tool_ids)):
+            raise ValueError(f"{pack_file}: duplicate tools in include_tools")
+        specs = [app_tool_spec(app, metadata[tool_id], source_by_id) for tool_id in tool_ids]
+        result.append((app, specs))
+    return result
+
+
+def app_recommended_scope(tool: ToolMeta) -> str:
+    """Whole pieces go to tiered tools; everything else works on a selection."""
+    return "whole" if tool.tool_mode == "tiered_review" else "selection"
+
+
+def validate_app_template(spec: Dict[str, object], text: str, tool: ToolMeta) -> None:
+    pack_id = spec.get("id")
+    for marker in ("00-manifest.md", "03-launcher.md", "04-router.md", "02-markdown-output-rules.md"):
+        if f"<!-- FILE: {marker} -->" in text:
+            raise ValueError(f"App template {pack_id}: must not include the library section {marker}")
+    if "ACTIVATION INSTRUCTION" in text:
+        raise ValueError(f"App template {pack_id}: must use the app header, not the library activation header")
+    for marker in ("01-global-rules.md", "05-help-system.md", "02-paste-back-rules.md", "03-app-session.md"):
+        if f"<!-- FILE: {marker} -->" not in text:
+            raise ValueError(f"App template {pack_id}: missing required section {marker}")
+    if "# READ THIS FIRST — DRAFT DESK TUTOR SESSION" not in text:
+        raise ValueError(f"App template {pack_id}: missing the Draft Desk app header")
+    if "There is no menu, launcher or router in this session." not in text:
+        raise ValueError(f"App template {pack_id}: app header must say there is no menu in this session")
+    for marker in (APP_SUMMARY_START, APP_SUMMARY_END, APP_WRITING_START, APP_WRITING_END):
+        if text.count(marker) != 1:
+            raise ValueError(f"App template {pack_id}: expected {marker!r} exactly once, found {text.count(marker)}")
+    if text.index(APP_WRITING_START) < text.index("<!-- FILE: 03-app-session.md -->"):
+        raise ValueError(f"App template {pack_id}: the student writing block must sit inside the app-session block")
+    found = re.findall(r"\[\[([A-Z_]+)\]\]", text)
+    expected = [name for name, _label, _kind in APP_FILL_INS]
+    for name in expected:
+        if found.count(name) != 1:
+            raise ValueError(f"App template {pack_id}: fill-in [[{name}]] must appear exactly once, found {found.count(name)}")
+    unknown = sorted(set(found) - set(expected))
+    if unknown:
+        raise ValueError(f"App template {pack_id}: unknown fill-in line(s) {', '.join(unknown)}; add them to APP_FILL_INS and the contract doc")
+    if not text.rstrip().endswith("<!-- END FILE -->"):
+        raise ValueError(f"App template {pack_id}: must end with the app-session block")
+    if len(re.findall(rf"^id:\s*{re.escape(tool.id)}\s*$", text, flags=re.MULTILINE)) != 1:
+        raise ValueError(f"App template {pack_id}: expected exactly one tool section with id {tool.id}")
+    other_tools = [meta for meta in load_tool_metadata().values() if meta.id != tool.id]
+    for meta in other_tools:
+        if re.search(rf"^tool_code:\s*{re.escape(meta.code)}\s*$", text, flags=re.MULTILINE):
+            raise ValueError(f"App template {pack_id}: includes another tool block ({meta.code})")
+    release = read_release_metadata()
+    version = release.get("prompt_library_version", "")
+    if version and f"**Prompt version:** v{version}" not in text:
+        raise ValueError(f"App template {pack_id}: header does not carry prompt version v{version}")
+    if "{{" in text or "}}" in text:
+        raise ValueError(f"App template {pack_id}: unresolved generator placeholder")
+
+
+def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
+    """Return (path, text) for every app template, manifest and JS bundle."""
+    outputs: List[tuple[Path, str]] = []
+    release = read_release_metadata()
+    for app, specs in configured_app_specs(metadata):
+        tools_data: List[Dict[str, object]] = []
+        templates: Dict[str, str] = {}
+        for spec in specs:
+            tool = ordered_tool_meta(spec, metadata)[0]
+            latest, _archive, text = build_pack_from_spec(spec, metadata)
+            validate_app_template(spec, text, tool)
+            outputs.append((latest, text))
+            templates[tool.code] = text
+            tools_data.append({
+                "code": tool.code,
+                "id": tool.id,
+                "title": tool.title,
+                "family": tool.family,
+                "family_label": tool.family_label,
+                "tool_mode": tool.tool_mode,
+                "description": tool.launcher_description,
+                "recommended_scope": app_recommended_scope(tool),
+                "file": latest.name,
+                "characters": len(text),
+                "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            })
+        output_dir = ROOT / str(app["output_dir"])
+        manifest = {
+            "generator_feature": "app-prompts",
+            "app_id": str(app["id"]),
+            "title": str(app["title"]),
+            "release_version": release.get("release_version", ""),
+            "prompt_library_version": release.get("prompt_library_version", ""),
+            "release_date": release.get("release_date", ""),
+            "fill_in_format": "[[NAME]]",
+            "fill_ins": [{"name": name, "label": label, "kind": kind} for name, label, kind in APP_FILL_INS],
+            "markers": {
+                "summary_start": APP_SUMMARY_START,
+                "summary_end": APP_SUMMARY_END,
+                "writing_start": APP_WRITING_START,
+                "writing_end": APP_WRITING_END,
+            },
+            "tool_count": len(tools_data),
+            "tools": tools_data,
+        }
+        outputs.append((output_dir / APP_MANIFEST_NAME, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"))
+        bundle = dict(manifest)
+        bundle["tools"] = [dict(item, template=templates[str(item["code"])]) for item in tools_data]
+        bundle_text = (
+            "// Generated by scripts/build_prompt_libraries.py from src/prompt-library/. Do not edit.\n"
+            "// Draft Desk loads this file so it works without a server, including from a local copy of docs/.\n"
+            "window.DRAFT_DESK_PROMPTS = "
+            + json.dumps(bundle, indent=1, ensure_ascii=False)
+            + ";\n"
+        )
+        outputs.append((output_dir / APP_BUNDLE_NAME, bundle_text))
+    return outputs
+
+
+def stale_app_outputs(metadata: Dict[str, ToolMeta]) -> tuple[List[str], List[str], List[tuple[Path, str]]]:
+    changes: List[str] = []
+    diffs: List[str] = []
+    generated: List[tuple[Path, str]] = []
+    for path, text in build_app_outputs(metadata):
+        current = path.read_text(encoding="utf-8") if path.exists() else ""
+        if current != text:
+            rel = str(path.relative_to(ROOT))
+            changes.append(rel)
+            if path.suffix == ".md":
+                generated.append((path, text))
+                diffs.extend(list(difflib.unified_diff(
+                    current.splitlines(), text.splitlines(),
+                    fromfile=rel, tofile=f"generated/{rel}", lineterm=""))[:200])
+    return changes, diffs, generated
+
+
+def write_app_outputs(metadata: Dict[str, ToolMeta]) -> List[str]:
+    changed: List[str] = []
+    for path, text in build_app_outputs(metadata):
+        if write_if_changed(path, text):
+            changed.append(str(path.relative_to(ROOT)))
+    return changed
+
+
 def configured_pack_files(include_custom: bool = False, custom_pack: Path | None = None) -> List[Path]:
     pack_files = sorted(PACK_DIR.glob("*.yml"))
     if include_custom and CUSTOM_PACK_DIR.exists():
@@ -1163,6 +1404,11 @@ def list_packs(include_custom: bool = False, include_single_tools: bool = False)
         print(f"{spec.get('id')}: {spec.get('title', '')} [{label}]")
         for number, tool in enumerate(tools, start=1):
             print(f"  {number:>2}. {tool.code} — {tool.title} ({tool.id})")
+    for app, specs in configured_app_specs(metadata):
+        print(f"{app.get('id')}: {app.get('title', '')} [app]")
+        for number, spec in enumerate(specs, start=1):
+            tool = ordered_tool_meta(spec, metadata)[0]
+            print(f"  {number:>2}. {tool.code} — {tool.title} ({tool.id}) -> {spec['latest_output']}")
     if include_single_tools:
         for spec in configured_single_tool_specs(metadata):
             tools = ordered_tool_meta(spec, metadata)
@@ -1217,10 +1463,14 @@ def main() -> int:
                     diffs.extend(list(diff)[:200])
         if not mini_zip_is_current():
             changes.append(str(MINI_ZIP.relative_to(ROOT)))
+        app_changes, app_diffs, app_generated = stale_app_outputs(metadata)
+        changes.extend(app_changes)
+        diffs.extend(app_diffs)
+        generated_texts.extend(app_generated)
         if changes:
             print_stale_output_diagnostics(changes, diffs, generated_texts)
             return 1
-        print("CI prompt-library checks passed: source metadata, optional pack specs and core generated outputs are current.")
+        print("CI prompt-library checks passed: source metadata, optional pack specs, core generated outputs and app prompts are current.")
         return 0
 
     if args.list_packs:
@@ -1244,6 +1494,7 @@ def main() -> int:
                 validate_single_tool_zip_contents(metadata)
         if args.include_custom and CUSTOM_PACK_ZIP.exists():
             validate_custom_pack_zip_contents(metadata)
+        build_app_outputs(metadata)
         print("Prompt-library source metadata and generated pack semantics validated.")
         return 0
 
@@ -1278,6 +1529,11 @@ def main() -> int:
     if args.check:
         if built_core_packs and not mini_zip_is_current():
             changes.append(str(MINI_ZIP.relative_to(ROOT)))
+        if built_core_packs:
+            app_changes, app_diffs, app_generated = stale_app_outputs(metadata)
+            changes.extend(app_changes)
+            diffs.extend(app_diffs)
+            generated_texts.extend(app_generated)
         if args.include_single_tools:
             if not single_tool_readme_is_current(metadata):
                 changes.append(str(SINGLE_TOOL_README.relative_to(ROOT)))
@@ -1307,6 +1563,8 @@ def main() -> int:
     built_core_packs = any((PACK_DIR / pack_file.name).resolve() == pack_file.resolve() for pack_file in pack_files)
     if built_core_packs and rebuild_mini_zip():
         changes.append(str(MINI_ZIP.relative_to(ROOT)))
+    if built_core_packs:
+        changes.extend(write_app_outputs(metadata))
     if args.include_single_tools:
         if rebuild_single_tool_readme(metadata):
             changes.append(str(SINGLE_TOOL_README.relative_to(ROOT)))

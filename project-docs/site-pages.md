@@ -19,7 +19,9 @@ docs/examples/index.html
 docs/try-it/index.html
 ```
 
-It also normalises site navigation/footer links where required.
+It also normalises site navigation/footer links where required. The nav items are defined in `header_html()`; `build_source_material_library.py` and `build_create_examples_page.py` carry their own copy of the nav and must be updated with it.
+
+`docs/draft-desk/index.html` (Draft Desk intro) is hand-written and gets the shared nav. `docs/draft-desk/app.html` has its own full-screen layout without the shared header, so the normaliser leaves it alone. See `draft-desk.md`.
 
 ## Layout notes
 

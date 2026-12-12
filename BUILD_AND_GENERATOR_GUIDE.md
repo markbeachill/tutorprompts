@@ -64,7 +64,7 @@ python scripts/build_site_data.py
 
 What they do:
 
-- `build_prompt_libraries.py` builds master, mini-library, custom and single-tool Markdown outputs under `docs/prompt-libraries/`.
+- `build_prompt_libraries.py` builds master, mini-library, custom and single-tool Markdown outputs under `docs/prompt-libraries/`, and the Draft Desk app prompts under `docs/prompt-libraries/app/` (always, with the core packs; see `project-docs/draft-desk.md`).
 - `build_audit_pack.py` builds audit/testing support files under `docs/audit-library/`.
 - `build_site_data.py` builds JSON metadata under `docs/data/`, including the tool index used by generated site pages.
 
@@ -192,6 +192,7 @@ Generated public prompt files live under:
 docs/prompt-libraries/latest/
 docs/prompt-libraries/v<version>/   (fixed archive per release)
 docs/prompt-libraries/single-tools/
+docs/prompt-libraries/app/          (Draft Desk templates, manifest and app_prompts.js)
 ```
 
 Do not manually edit the generated prompt-library files as the primary source of truth. Edit the source files under `src/`, then rebuild with:
