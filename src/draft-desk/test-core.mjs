@@ -10,6 +10,7 @@ const require = createRequire(import.meta.url);
 const C = require("../../docs/draft-desk/js/core.js");
 const F = require("../../docs/draft-desk/js/format.js");
 const S = require("../../docs/draft-desk/js/sentences.js");
+const D = require("../../docs/draft-desk/js/diff.js");
 const sandbox = { window: {} };
 vm.runInNewContext(readFileSync(new URL("../../docs/prompt-libraries/app/app_prompts.js", import.meta.url), "utf8"), sandbox);
 const P = JSON.parse(JSON.stringify(sandbox.window.DRAFT_DESK_PROMPTS));
@@ -224,6 +225,40 @@ test("AI-use record lists sentence decisions and paragraph rewrites", () => {
   const md = C.buildRecordMarkdown(piece, { now: "2026-12-12T11:00:00Z" });
   for (const s of ["AI sentence review from WT4-S", "- Sentence 2: fixed", "After, typed by the student: This study shows how.", "- Sentence 4: not sure", "paragraph rewritten beside the original", "> New para.", "Paragraphs rewritten beside the original: 1"]) assert.ok(md.includes(s), s);
   assert.ok(!md.includes("Sentence 5:"), "sentences still to do are not listed");
+});
+
+test("version diff: rebuilds both texts, counts words, escapes HTML", () => {
+  const rebuild = (parts, keep) => parts.filter((p) => p.op === "=" || p.op === keep).map((p) => p.text).join("");
+  let seed = 7;
+  const rnd = (n) => ((seed = (seed * 1103515245 + 12345) % 2147483648), seed % n);
+  const words = ["the", "study", "shows", "<b>", "&", "adverts", "are", "\n", "\n\n", "memorable."];
+  const make = (n) => Array.from({ length: n }, () => words[rnd(words.length)]).join(" ");
+  for (let i = 0; i < 300; i++) {
+    const a = make(rnd(40));
+    const b = rnd(2) ? make(rnd(40)) : a.replace(/study/, "survey").replace(/are/, "is");
+    const parts = D.diffWords(a, b);
+    assert.equal(rebuild(parts, "-"), a.replace(/\r\n?/g, "\n"));
+    assert.equal(rebuild(parts, "+"), b.replace(/\r\n?/g, "\n"));
+  }
+  const parts = D.diffWords("This study show how advertising effect young audiences.", "This study shows how advertising affects young audiences.");
+  assert.deepEqual(D.diffStats(parts), { added: 2, removed: 2, same: false });
+  assert.equal(D.diffStats(D.diffWords("Same text.", "Same text.")).same, true);
+  const html = D.diffHtml(D.diffWords("a <script>", "a <b>bold</b>"));
+  assert.ok(!html.includes("<script>") && !html.includes("<b>"), html);
+  assert.ok(html.includes("<del>") && html.includes("<ins>"));
+});
+
+test("AI-use record names draft versions", () => {
+  const piece = {
+    title: "Versions", text: "Two.", created: "2026-12-13T10:00:00Z", updated: "2026-12-13T10:05:00Z",
+    steps: [
+      { type: "snapshot", v: 0, id: "v0", time: "2026-12-13T10:00:00Z", text: "One.", note: "by you" },
+      { type: "sent", id: "s1", time: "2026-12-13T10:01:00Z", toolCode: "WT3", toolTitle: "Paragraph", scope: "whole", words: 1, text: "One.", settings: {}, promptVersion: "1", version: 0 },
+      { type: "snapshot", v: 1, id: "v1", time: "2026-12-13T10:05:00Z", text: "Two.", note: "after corrections on the review screen" },
+    ],
+  };
+  const md = C.buildRecordMarkdown(piece, { promptVersion: "1" });
+  for (const s of ["draft saved as v0", "draft saved as v1", "Draft version when sent: v0"]) assert.ok(md.includes(s), s);
 });
 
 console.log(`\n${passed} Draft Desk tests passed.`);

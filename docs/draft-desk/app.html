@@ -9,46 +9,38 @@
 </head>
 <body class="dd-body">
 <a class="dd-skip" href="#dd-editor">Skip to your draft</a>
-<header class="dd-top">
-  <div class="dd-brand"><a href="./" title="About Draft Desk">Draft Desk</a> <span class="dd-pilot">pilot</span></div>
-  <div class="dd-piece">
-    <label class="dd-sr" for="dd-piece-select">Piece of work</label>
-    <select id="dd-piece-select"></select>
-    <label class="dd-sr" for="dd-piece-title">Title of this piece</label>
-    <input id="dd-piece-title" type="text" maxlength="120" placeholder="Title of this piece"/>
-    <button class="dd-btn dd-btn-quiet" id="dd-new-piece" type="button">New piece</button>
-  </div>
-  <div class="dd-view" role="group" aria-label="Layout">
-    <button class="dd-btn dd-btn-quiet" data-view="both" type="button" aria-pressed="true">Draft and feedback</button>
-    <button class="dd-btn dd-btn-quiet" data-view="feedback" type="button" aria-pressed="false">Feedback only</button>
-    <button class="dd-btn dd-btn-quiet" data-view="draft" type="button" aria-pressed="false">Draft only</button>
-    <button class="dd-btn dd-btn-quiet" data-view="review" type="button" aria-pressed="false" title="Review and correct: fix sentences from a sentence review, or rewrite paragraphs beside the originals">Review <span class="dd-badge" id="dd-review-count"></span></button>
-  </div>
-  <div class="dd-top-actions">
-    <span class="dd-saved" id="dd-saved" aria-live="polite"></span>
-    <details class="dd-menu">
-      <summary class="dd-btn dd-btn-quiet">Record and backup</summary>
-      <div class="dd-menu-body">
-        <button class="dd-btn" id="dd-export-record" type="button">Download AI-use record (.md)</button>
-        <button class="dd-btn dd-btn-quiet" id="dd-export-draft" type="button">Download this draft (.md)</button>
-        <button class="dd-btn dd-btn-quiet" id="dd-backup" type="button">Back up everything (.json)</button>
-        <label class="dd-btn dd-btn-quiet dd-file">Restore a backup<input id="dd-restore" type="file" accept=".json,application/json"/></label>
-        <button class="dd-btn dd-btn-danger" id="dd-delete-piece" type="button">Delete this piece</button>
-        <p class="dd-small" id="dd-storage-note">Everything is saved in this browser on this computer only. Back up regularly: clearing browser data deletes it.</p>
-      </div>
-    </details>
-  </div>
+
+<!-- Top bar: the piece, its version and the few actions used all the time. -->
+<header class="dd-bar">
+  <button class="dd-btn dd-btn-quiet" id="dd-pieces-btn" type="button" title="All your pieces of work">&lsaquo; Pieces</button>
+  <label class="dd-sr" for="dd-piece-title">Title of this piece</label>
+  <input class="dd-title" id="dd-piece-title" type="text" maxlength="120" placeholder="Title of this piece"/>
+  <span class="dd-vbadge" id="dd-version-badge" title="Versions are saved when you choose Save version and each time you send writing to the tutor"></span>
+  <span class="dd-saved" id="dd-saved" aria-live="polite"></span>
+  <span class="dd-bar-gap"></span>
+  <span class="dd-pilot">pilot</span>
+  <button class="dd-btn dd-btn-quiet" id="dd-unfold" type="button" hidden title="Show the tabs again">Show tabs &#9662;</button>
+  <button class="dd-btn dd-btn-primary" id="dd-save" type="button" title="Save this draft as a new version (Ctrl+S)">Save version</button>
+  <button class="dd-btn dd-btn-quiet" id="dd-settings-btn" type="button" aria-haspopup="dialog">&#9881; Settings</button>
 </header>
 
-<div class="dd-narrow-note" role="note">Draft Desk is designed for a laptop or desktop screen. On a small screen the draft and feedback are shown one above the other.</div>
+<!-- Tabs: what sits beside the draft. Hide them to write with nothing else on screen. -->
+<nav class="dd-tabs-bar" id="dd-tabs-bar" aria-label="Draft Desk">
+  <div class="dd-tabs" role="tablist" aria-label="What to show beside your draft">
+    <button class="dd-tab" role="tab" id="dd-tab-write" aria-selected="true" type="button">Write</button>
+    <button class="dd-tab" role="tab" id="dd-tab-ask" aria-controls="dd-panel-ask" aria-selected="false" type="button" tabindex="-1">Ask the tutor</button>
+    <button class="dd-tab" role="tab" id="dd-tab-feedback" aria-controls="dd-panel-feedback" aria-selected="false" type="button" tabindex="-1">Feedback <span class="dd-badge" id="dd-feedback-count"></span></button>
+    <button class="dd-tab" role="tab" id="dd-tab-history" aria-controls="dd-panel-history" aria-selected="false" type="button" tabindex="-1">Versions and history</button>
+  </div>
+  <span class="dd-bar-gap"></span>
+  <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-rewrite-beside" type="button" title="Rewrite each paragraph next to the original">Rewrite beside the original</button>
+  <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-fold" type="button" title="Hide the tabs and toolbar: just the draft">Hide &#9652;</button>
+</nav>
 
-<main class="dd-main" id="dd-main" data-view="both">
-  <section class="dd-pane dd-draft" id="dd-draft-pane" aria-labelledby="dd-draft-heading">
-    <div class="dd-pane-head">
-      <h1 class="dd-pane-title" id="dd-draft-heading">Your draft</h1>
-      <span class="dd-count" id="dd-count" aria-live="polite"></span>
-      <button class="dd-btn dd-btn-quiet" id="dd-snapshot" type="button" title="Keep a copy of the draft as it is now in the history">Save a version</button>
-    </div>
+<div class="dd-narrow-note" role="note">Draft Desk is designed for a laptop or desktop screen. On a small screen the draft and the tutor panel are shown one above the other.</div>
+
+<main class="dd-main" id="dd-main" data-tab="write">
+  <section class="dd-pane dd-draft" id="dd-draft-pane" aria-label="Your draft">
     <div class="dd-toolbar" id="dd-toolbar" role="toolbar" aria-label="Formatting" aria-controls="dd-editor">
       <button type="button" class="dd-tb" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">&#x21B6;</button>
       <button type="button" class="dd-tb" data-cmd="redo" title="Redo (Ctrl+Y or Ctrl+Shift+Z)" aria-label="Redo">&#x21B7;</button>
@@ -65,7 +57,7 @@
       <button type="button" class="dd-tb" data-cmd="quote" title="Quotation (block quote)" aria-label="Block quote">&#x275D;</button>
       <span class="dd-tb-sep" aria-hidden="true"></span>
       <button type="button" class="dd-tb" data-cmd="clear" title="Clear formatting from the selection or line" aria-label="Clear formatting">Clear</button>
-      <span class="dd-tb-hint dd-small" title="Shift + right-click shows the browser menu with spelling suggestions">Right-click for more</span>
+      <span class="dd-count dd-small" id="dd-count" aria-live="polite"></span>
     </div>
     <div class="dd-editor" id="dd-editor"></div>
     <div class="dd-ctx" id="dd-ctx" role="menu" aria-label="Editor menu" hidden>
@@ -83,100 +75,41 @@
       <button type="button" role="menuitem" data-cmd="clear">Clear formatting</button>
       <div class="dd-ctx-sep" role="separator"></div>
       <button type="button" role="menuitem" data-cmd="askSelection" data-needs-selection>Ask the tutor about this selection</button>
-      <button type="button" role="menuitem" data-cmd="snapshot">Save a version <kbd>Ctrl+S</kbd></button>
+      <button type="button" role="menuitem" data-cmd="snapshot">Save version <kbd>Ctrl+S</kbd></button>
       <div class="dd-ctx-info" id="dd-ctx-info"></div>
     </div>
-    <p class="dd-editor-note" id="dd-editor-note">Only you write here. Feedback from the AI stays in the panel on the right.</p>
+    <p class="dd-editor-note" id="dd-editor-note">Only you write here. Feedback from the AI stays beside your draft. Shift + right-click for spelling suggestions.</p>
   </section>
 
   <div class="dd-splitter" id="dd-splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="dd-draft-pane" aria-label="Resize the draft and tutor panels" aria-valuemin="25" aria-valuemax="75" aria-valuenow="55" title="Drag to resize. Arrow keys also work; double-click to reset."></div>
 
   <section class="dd-pane dd-side" aria-label="Tutor">
-    <div class="dd-tabs" role="tablist" aria-label="Tutor steps">
-      <button class="dd-tab" role="tab" id="dd-tab-ask" aria-controls="dd-panel-ask" aria-selected="true" type="button"><span class="dd-step">1</span> Ask the tutor</button>
-      <button class="dd-tab" role="tab" id="dd-tab-feedback" aria-controls="dd-panel-feedback" aria-selected="false" type="button" tabindex="-1"><span class="dd-step">2</span> Feedback <span class="dd-badge" id="dd-feedback-count"></span></button>
-      <button class="dd-tab" role="tab" id="dd-tab-history" aria-controls="dd-panel-history" aria-selected="false" type="button" tabindex="-1"><span class="dd-step">3</span> History</button>
-    </div>
-
-    <div class="dd-panel" role="tabpanel" id="dd-panel-ask" aria-labelledby="dd-tab-ask">
-      <fieldset class="dd-group">
-        <legend>Choose a tool</legend>
-        <div class="dd-tools" id="dd-tools"></div>
-      </fieldset>
-
-      <fieldset class="dd-group">
-        <legend>What to send</legend>
-        <div class="dd-radio-row">
-          <label><input type="radio" name="dd-scope" value="selection" checked/> The passage I have selected</label>
-          <label><input type="radio" name="dd-scope" value="whole"/> The whole piece</label>
-        </div>
-        <p class="dd-scope-status" id="dd-scope-status" aria-live="polite"></p>
-        <label class="dd-check" id="dd-revision-wrap" hidden><input type="checkbox" id="dd-revision"/> This is a revision: include the version I sent last time with this tool, so the tutor can review my attempt</label>
-        <ul class="dd-warnings" id="dd-warnings" aria-live="polite"></ul>
-      </fieldset>
-
-      <details class="dd-group dd-settings" id="dd-settings" open>
-        <summary>Your settings <span class="dd-small" id="dd-settings-summary"></span></summary>
-        <div class="dd-grid">
-          <label>English
-            <select id="dd-english">
-              <option>UK English</option>
-              <option>US English</option>
-              <option>Canadian English</option>
-              <option>Australian English</option>
-            </select>
-          </label>
-          <label>Level
-            <select id="dd-level">
-              <option value="">Not given</option>
-              <option>GCSE</option>
-              <option>A level</option>
-              <option>First-year undergraduate</option>
-              <option>Later undergraduate</option>
-              <option>Master's</option>
-              <option>Workplace</option>
-              <option>Other</option>
-            </select>
-          </label>
-          <label>Subject
-            <input id="dd-subject" type="text" maxlength="80" placeholder="For example, nursing or history"/>
-          </label>
-          <label>Task type
-            <select id="dd-task">
-              <option value="">Not given</option>
-              <option>Essay</option>
-              <option>Report</option>
-              <option>Reflection</option>
-              <option>Dissertation chapter</option>
-              <option>Proposal</option>
-              <option>Other</option>
-            </select>
-          </label>
-        </div>
-        <label class="dd-check"><input type="checkbox" id="dd-eal"/> English is an additional language for me (EAL mode: clearer explanations, same academic level)</label>
-        <label class="dd-block">What are you worried about? <span class="dd-small">(optional)</span>
-          <input id="dd-focus" type="text" maxlength="200" placeholder="For example, I'm not sure my argument is clear"/>
-        </label>
-        <details class="dd-brief">
-          <summary>Add the assignment brief <span class="dd-small">(optional)</span></summary>
-          <textarea id="dd-brief" rows="4" placeholder="Paste the question or brief. The tutor uses it as context and does not review it."></textarea>
-        </details>
-        <fieldset class="dd-sub">
-          <legend>What will you bring back?</legend>
-          <label><input type="radio" name="dd-return" value="feedback" checked/> The tutor's feedback</label>
-          <label><input type="radio" name="dd-return" value="summary"/> A summary of the whole conversation</label>
-        </fieldset>
-      </details>
-
-      <div class="dd-send">
-        <button class="dd-btn dd-btn-primary" id="dd-copy" type="button">Copy prompt</button>
-        <button class="dd-btn" id="dd-download-prompt" type="button">Save prompt as a file</button>
-      </div>
-      <p class="dd-status" id="dd-send-status" role="status" aria-live="polite"></p>
-      <ol class="dd-how dd-small">
-        <li>Paste the prompt into your own AI chat (or attach the file if the chat says the message is too long).</li>
-        <li>Work with the tutor. When you are done, copy its feedback, or type <code>summary</code> and copy the summary.</li>
-        <li>Come back and paste it under <strong>2 Feedback</strong>.</li>
+    <div class="dd-panel" role="tabpanel" id="dd-panel-ask" aria-labelledby="dd-tab-ask" hidden>
+      <ol class="dd-steps">
+        <li class="dd-step-item">
+          <h2 class="dd-step-title"><span class="dd-step">1</span> Choose a tool</h2>
+          <div class="dd-tools" id="dd-tools" role="radiogroup" aria-label="Tutor tool"></div>
+        </li>
+        <li class="dd-step-item">
+          <h2 class="dd-step-title"><span class="dd-step">2</span> Choose what to send</h2>
+          <div class="dd-radio-row">
+            <label><input type="radio" name="dd-scope" value="selection" checked/> The passage I have selected</label>
+            <label><input type="radio" name="dd-scope" value="whole"/> The whole piece</label>
+          </div>
+          <p class="dd-scope-status" id="dd-scope-status" aria-live="polite"></p>
+          <label class="dd-check" id="dd-revision-wrap" hidden><input type="checkbox" id="dd-revision"/> This is a revision: include the version I sent last time with this tool, so the tutor can review my attempt</label>
+          <ul class="dd-warnings" id="dd-warnings" aria-live="polite"></ul>
+          <p class="dd-small dd-settings-line">Settings: <span id="dd-settings-summary"></span> <button class="dd-linkbtn" id="dd-settings-link" type="button">Change</button></p>
+        </li>
+        <li class="dd-step-item">
+          <h2 class="dd-step-title"><span class="dd-step">3</span> Copy the prompt into your AI chat</h2>
+          <div class="dd-send">
+            <button class="dd-btn dd-btn-primary" id="dd-copy" type="button">Copy prompt</button>
+            <button class="dd-btn" id="dd-download-prompt" type="button">Save prompt as a file</button>
+          </div>
+          <p class="dd-status" id="dd-send-status" role="status" aria-live="polite"></p>
+          <p class="dd-small">Paste it into your own AI chat (or attach the file if the message is too long). When the tutor has replied, copy its reply, or type <code>summary</code> and copy the summary, and paste it under <strong>Feedback</strong>. Draft Desk saves a version of your draft each time you copy a prompt.</p>
+        </li>
       </ol>
       <p class="dd-small dd-privacy">Follow your course rules on AI use. Do not include names or private information in what you send.</p>
       <p class="dd-small dd-version" id="dd-version"></p>
@@ -185,7 +118,7 @@
     <div class="dd-panel" role="tabpanel" id="dd-panel-feedback" aria-labelledby="dd-tab-feedback" hidden>
       <div class="dd-paste">
         <label for="dd-paste-text"><strong>Paste the AI's reply or summary</strong></label>
-        <textarea id="dd-paste-text" rows="6" placeholder="Paste the tutor's feedback, or the Draft Desk summary, here."></textarea>
+        <textarea id="dd-paste-text" rows="5" placeholder="Paste the tutor's feedback, or the Draft Desk summary, here."></textarea>
         <div class="dd-paste-row">
           <label for="dd-paste-for" class="dd-small">This is the reply to</label>
           <select id="dd-paste-for"></select>
@@ -197,31 +130,144 @@
     </div>
 
     <div class="dd-panel" role="tabpanel" id="dd-panel-history" aria-labelledby="dd-tab-history" hidden>
-      <p class="dd-small">Every step is kept here: each version you sent, the tool and settings, the feedback, and the versions of your draft. Download it as an AI-use record from <strong>Record and backup</strong>.</p>
+      <div class="dd-compare" id="dd-compare">
+        <h2 class="dd-step-title">Compare versions</h2>
+        <div class="dd-compare-row">
+          <label class="dd-small">From <select id="dd-cmp-a"></select></label>
+          <label class="dd-small">to <select id="dd-cmp-b"></select></label>
+          <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-cmp-swap" type="button" title="Swap">&#8646;</button>
+        </div>
+        <p class="dd-small" id="dd-cmp-stats" aria-live="polite"></p>
+        <div class="dd-diff" id="dd-diff" tabindex="0" aria-label="Changes between the two versions"></div>
+        <div class="dd-compare-row">
+          <button class="dd-btn dd-btn-small" id="dd-restore-version" type="button">Go back to this version</button>
+          <span class="dd-small" id="dd-restore-note"></span>
+        </div>
+      </div>
+      <h2 class="dd-step-title">History</h2>
+      <p class="dd-small">Every step is kept: each version of your draft, what you sent, the tool and settings, and the feedback. Download it as an AI-use record from <strong>Settings</strong>.</p>
       <ol class="dd-history" id="dd-history"></ol>
     </div>
   </section>
 
   <section class="dd-review" id="dd-review-pane" aria-labelledby="dd-review-heading" hidden>
     <div class="dd-review-head">
-      <h1 class="dd-pane-title" id="dd-review-heading">Review and correct</h1>
-      <div class="dd-view" role="group" aria-label="How to review">
-        <button class="dd-btn dd-btn-quiet" data-review-mode="sentences" type="button" aria-pressed="true">Sentence by sentence</button>
-        <button class="dd-btn dd-btn-quiet" data-review-mode="paragraphs" type="button" aria-pressed="false">Rewrite paragraphs beside the original</button>
+      <div class="dd-review-row">
+        <h1 class="dd-pane-title" id="dd-review-heading">Review and correct</h1>
+        <div class="dd-view" role="group" aria-label="How to review">
+          <button class="dd-btn dd-btn-quiet dd-btn-small" data-review-mode="sentences" type="button" aria-pressed="true">Sentence by sentence</button>
+          <button class="dd-btn dd-btn-quiet dd-btn-small" data-review-mode="paragraphs" type="button" aria-pressed="false">Rewrite paragraphs beside the original</button>
+        </div>
+        <span class="dd-bar-gap"></span>
+        <button class="dd-btn" id="dd-review-back" type="button">Back to my draft</button>
       </div>
-      <span class="dd-review-progress dd-small" id="dd-review-progress" aria-live="polite"></span>
-      <button class="dd-btn" data-view="both" type="button">Back to my draft</button>
+      <div class="dd-review-row dd-update-row">
+        <button class="dd-btn dd-btn-primary" id="dd-update-draft" type="button" title="Ctrl+Enter">Update your draft with changes</button>
+        <span class="dd-small" id="dd-pending" aria-live="polite"></span>
+        <span class="dd-bar-gap"></span>
+        <span class="dd-review-progress dd-small" id="dd-review-progress" aria-live="polite"></span>
+      </div>
+      <p class="dd-review-msg dd-small" id="dd-update-msg" role="status" aria-live="polite"></p>
     </div>
     <p class="dd-review-lead dd-small" id="dd-review-lead"></p>
     <div class="dd-review-body" id="dd-review-body"></div>
   </section>
 </main>
 
+<!-- Pieces: choose a piece of work, or start a new one. -->
+<div class="dd-overlay" id="dd-pieces" hidden>
+  <div class="dd-sheet" role="dialog" aria-modal="true" aria-labelledby="dd-pieces-heading">
+    <div class="dd-sheet-head">
+      <h1 id="dd-pieces-heading">Your pieces of work</h1>
+      <button class="dd-btn dd-btn-primary" id="dd-new-piece" type="button">+ New piece</button>
+      <span class="dd-bar-gap"></span>
+      <button class="dd-btn dd-btn-quiet" data-close type="button">Close</button>
+    </div>
+    <div class="dd-piece-grid" id="dd-piece-grid"></div>
+    <p class="dd-small" id="dd-storage-note">Everything is saved in this browser on this computer only. Back up regularly from Settings: clearing browser data deletes it.</p>
+  </div>
+</div>
+
+<!-- Settings: tutor settings, record and backup. -->
+<div class="dd-overlay" id="dd-settings" hidden>
+  <div class="dd-sheet" role="dialog" aria-modal="true" aria-labelledby="dd-settings-heading">
+    <div class="dd-sheet-head">
+      <h1 id="dd-settings-heading">Settings</h1>
+      <span class="dd-bar-gap"></span>
+      <button class="dd-btn dd-btn-primary" data-close type="button">Done</button>
+    </div>
+    <section class="dd-sheet-section">
+      <h2>For the tutor</h2>
+      <p class="dd-small">These go into every prompt you copy.</p>
+      <div class="dd-grid">
+        <label>English
+          <select id="dd-english">
+            <option>UK English</option>
+            <option>US English</option>
+            <option>Canadian English</option>
+            <option>Australian English</option>
+          </select>
+        </label>
+        <label>Level
+          <select id="dd-level">
+            <option value="">Not given</option>
+            <option>GCSE</option>
+            <option>A level</option>
+            <option>First-year undergraduate</option>
+            <option>Later undergraduate</option>
+            <option>Master's</option>
+            <option>Workplace</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>Subject
+          <input id="dd-subject" type="text" maxlength="80" placeholder="For example, nursing or history"/>
+        </label>
+        <label>Task type
+          <select id="dd-task">
+            <option value="">Not given</option>
+            <option>Essay</option>
+            <option>Report</option>
+            <option>Reflection</option>
+            <option>Dissertation chapter</option>
+            <option>Proposal</option>
+            <option>Other</option>
+          </select>
+        </label>
+      </div>
+      <label class="dd-check"><input type="checkbox" id="dd-eal"/> English is an additional language for me (EAL mode: clearer explanations, same academic level)</label>
+      <label class="dd-block">What are you worried about? <span class="dd-small">(optional)</span>
+        <input id="dd-focus" type="text" maxlength="200" placeholder="For example, I'm not sure my argument is clear"/>
+      </label>
+      <label class="dd-block">Assignment brief <span class="dd-small">(optional: the tutor uses it as context and does not review it)</span>
+        <textarea id="dd-brief" rows="3" placeholder="Paste the question or brief."></textarea>
+      </label>
+      <fieldset class="dd-sub">
+        <legend>What will you bring back?</legend>
+        <label><input type="radio" name="dd-return" value="feedback" checked/> The tutor's feedback</label>
+        <label><input type="radio" name="dd-return" value="summary"/> A summary of the whole conversation</label>
+      </fieldset>
+    </section>
+    <section class="dd-sheet-section">
+      <h2>Record and backup</h2>
+      <div class="dd-sheet-buttons">
+        <button class="dd-btn" id="dd-export-record" type="button">Download AI-use record (.md)</button>
+        <button class="dd-btn dd-btn-quiet" id="dd-export-draft" type="button">Download this draft (.md)</button>
+        <button class="dd-btn dd-btn-quiet" id="dd-backup" type="button">Back up everything (.json)</button>
+        <label class="dd-btn dd-btn-quiet dd-file">Restore a backup<input id="dd-restore" type="file" accept=".json,application/json"/></label>
+        <button class="dd-btn dd-btn-danger" id="dd-delete-piece" type="button">Delete this piece</button>
+      </div>
+    </section>
+    <p class="dd-small"><a href="./">About Draft Desk</a></p>
+  </div>
+</div>
+
 <noscript><p class="dd-noscript">Draft Desk needs JavaScript. You can still <a href="../download/">download the prompt libraries</a> and use them in any AI chat.</p></noscript>
 
 <script src="../prompt-libraries/app/app_prompts.js"></script>
 <script src="js/core.js"></script>
 <script src="js/sentences.js"></script>
+<script src="js/diff.js"></script>
 <script src="js/format.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/app.js"></script>
