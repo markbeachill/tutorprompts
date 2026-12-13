@@ -130,6 +130,8 @@ def build_commands(plan: ReleasePlan) -> list[list[str]]:
     commands.append([python, "scripts/build_site_pages.py"])
     commands.append([python, "scripts/build_site_pages.py", "--check"])
     commands.append([python, "scripts/release_consistency_check.py", "--fail-on-problems"])
+    # A release changes the libraries on purpose: record their new fingerprints.
+    commands.append([python, "scripts/library_fingerprint.py", "--update"])
 
     if plan.draft_notes:
         notes_cmd = [python, "scripts/generate_release_notes_draft.py", "--version", version, "--date", release_date]

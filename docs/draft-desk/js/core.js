@@ -402,6 +402,7 @@
         if (step.previousText) L.push("- Included the previous version, as a revision for the tutor to review");
         L.push(`- Settings: ${settingsLine(step.settings)}`);
         L.push(`- Prompt version: v${step.promptVersion || "?"}`);
+        if (typeof step.version === "number") L.push(`- Draft version when sent: v${step.version}`);
         L.push("");
         L.push("Text sent:");
         L.push("");
@@ -452,7 +453,8 @@
           L.push(quoteBlock(step.revised));
         }
       } else if (step.type === "snapshot") {
-        L.push(`### ${fmtDate(step.time)}: draft saved (${formatNumber(countWords(step.text))} words)${step.note ? `, ${step.note}` : ""}`);
+        const vname = typeof step.v === "number" ? `draft saved as v${step.v}` : "draft saved";
+        L.push(`### ${fmtDate(step.time)}: ${vname} (${formatNumber(countWords(step.text))} words)${step.note ? `, ${step.note}` : ""}`);
         L.push("");
         L.push(quoteBlock(step.text));
       }

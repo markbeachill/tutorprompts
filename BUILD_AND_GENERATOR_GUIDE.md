@@ -139,6 +139,14 @@ docs/prompt-libraries/...
 docs/data/...
 ```
 
+CI also checks that the built libraries and testing pack match `src/library-fingerprints.json`, so a library can't change by accident (for example from a Draft Desk change). When you change a library on purpose, record the new outputs and commit the file with them:
+
+```bash
+python scripts/library_fingerprint.py --update
+```
+
+`build_toolkit_release.py` runs this for you.
+
 For audit/testing changes, commit:
 
 ```text
