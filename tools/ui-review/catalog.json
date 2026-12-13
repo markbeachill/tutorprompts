@@ -1,0 +1,90 @@
+{
+  "D1": [
+    "Writing",
+    "Draft",
+    "draft"
+  ],
+  "D2": [
+    "Writing",
+    "File",
+    "file"
+  ],
+  "D3": [
+    "Writing",
+    "Focus mode",
+    "draft",
+    "dd-fold"
+  ],
+  "D4": [
+    "Writing",
+    "All drafts",
+    "drafts"
+  ],
+  "D5": [
+    "Writing",
+    "Rewrite beside the original",
+    "draft",
+    "dd-rewrite-beside"
+  ],
+  "T1": [
+    "Tutor",
+    "Choose a tool",
+    "ask"
+  ],
+  "T2": [
+    "Tutor",
+    "Style and flow tools",
+    "ask",
+    "dd-tool-WT9"
+  ],
+  "T3": [
+    "Tutor",
+    "What to send",
+    "ask",
+    2
+  ],
+  "T4": [
+    "Tutor",
+    "Check options",
+    "ask",
+    3
+  ],
+  "T5": [
+    "Tutor",
+    "Send",
+    "ask",
+    4
+  ],
+  "T6": [
+    "Tutor",
+    "Paste reply",
+    "paste"
+  ],
+  "T7": [
+    "Tutor",
+    "Feedback",
+    "feedback"
+  ],
+  "V1": [
+    "Versions",
+    "Compare versions",
+    "history"
+  ],
+  "V2": [
+    "Versions",
+    "History",
+    "history",
+    "showHistory"
+  ],
+  "S1": [
+    "Settings",
+    "Draft options",
+    "options"
+  ],
+  "S2": [
+    "Settings",
+    "Settings for all drafts",
+    "draft",
+    "dd-settings-btn"
+  ]
+}

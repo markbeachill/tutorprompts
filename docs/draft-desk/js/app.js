@@ -103,7 +103,7 @@
   const TABS = ["file", "draft", "ask", "paste", "feedback", "history", "options"];
   const PAGES = ["drafts", "review"];
   // What each tab shows: the draft alone, the draft with a panel beside it, or a full page.
-  const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "side", paste: "page", options: "page", drafts: "page", review: "review" };
+  const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "page", paste: "page", options: "page", drafts: "page", review: "review" };
   const RIBBONS = { file: "dd-rb-file", draft: "dd-rb-draft", history: "dd-rb-history" };
 
   /* Versions are the "snapshot" steps, numbered v0, v1, v2 ... in order. Older saved work
@@ -527,6 +527,7 @@
   // ---------------------------------------------------------------- ask: a step-by-step wizard beside the draft
   function setAskStep(n) {
     n = Math.min(4, Math.max(1, Number(n) || 1));
+    if (state.ui.askStep !== n) $("dd-panel-ask").scrollTop = 0;
     state.ui.askStep = n;
     document.querySelectorAll("#dd-panel-ask .dd-wiz").forEach((w) => (w.hidden = Number(w.dataset.wiz) !== n));
     document.querySelectorAll("#dd-stepper button").forEach((b) => {
@@ -1068,6 +1069,7 @@
     state.ui.cmpA = String(a);
     state.ui.cmpB = String(b);
     setTab("history");
+    $("dd-panel-history").scrollTop = 0;
   }
 
   function versionText(key) {
@@ -1093,6 +1095,11 @@
     };
     fill(selA, true);
     fill(selB, true);
+    for (const action of ["compareLast", "compareAny", "goBack"]) {
+      $("dd-rb-history").querySelector(`[data-act="${action}"]`).disabled = !vs.length;
+    }
+    $("dd-compare-pickers").hidden = !vs.length;
+    $("dd-diff").hidden = !vs.length;
     if (!vs.length) {
       $("dd-cmp-stats").textContent = "No versions yet. Choose Save version at the top, or copy a prompt: each saves a version.";
       $("dd-diff").innerHTML = "";

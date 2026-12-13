@@ -18,7 +18,7 @@
   <span class="dd-vbadge" id="dd-version-badge" title="Versions are saved when you choose Save version and each time you send writing to the tutor"></span>
   <span class="dd-saved" id="dd-saved" aria-live="polite"></span>
   <span class="dd-bar-gap"></span>
-  <span class="dd-pilot">pilot</span>
+  <span class="dd-pilot">Pilot <span data-dd-version></span></span>
   <button class="dd-btn dd-btn-quiet" id="dd-unfold" type="button" hidden title="Show the tabs again">Show tabs &#9662;</button>
   <button class="dd-btn dd-btn-primary" id="dd-save" type="button" title="Save this draft as a new version (Ctrl+S)">Save version</button>
   <button class="dd-btn dd-btn-quiet" id="dd-settings-btn" type="button" aria-haspopup="dialog" title="Settings for all your drafts">&#9881; Settings</button>
@@ -44,48 +44,49 @@
 <div class="dd-ribbon" id="dd-ribbon">
   <div class="dd-rb" id="dd-rb-file" role="toolbar" aria-label="File" hidden>
     <div class="dd-rb-group">
-      <div class="dd-rb-btns">
-        <button type="button" class="dd-rbb" data-act="newDraft">&#xFF0B; New draft</button>
-        <label class="dd-rbb dd-file" title="Open a .txt or .md file as a new draft">&#128194; Open a file<input type="file" class="dd-open-file" accept=".txt,.md,.markdown,text/plain,text/markdown"/></label>
-        <button type="button" class="dd-rbb" data-act="drafts">&#9776; All drafts</button>
-      </div>
       <span class="dd-rb-cap">Drafts</span>
+      <div class="dd-rb-btns">
+        <button type="button" class="dd-rbb" data-act="newDraft">New draft</button>
+        <label class="dd-rbb dd-file" title="Open a .txt or .md file as a new draft">Open a file<input type="file" class="dd-open-file" accept=".txt,.md,.markdown,text/plain,text/markdown"/></label>
+        <button type="button" class="dd-rbb" data-act="drafts">All drafts</button>
+      </div>
     </div>
     <div class="dd-rb-group">
+      <span class="dd-rb-cap">Edit</span>
       <div class="dd-rb-btns">
-        <button type="button" class="dd-rbb" data-cmd="cut">&#9986; Cut</button>
-        <button type="button" class="dd-rbb" data-cmd="copy">&#10697; Copy</button>
-        <button type="button" class="dd-rbb" data-cmd="paste">&#128203; Paste</button>
+        <button type="button" class="dd-rbb" data-cmd="cut">Cut</button>
+        <button type="button" class="dd-rbb" data-cmd="copy">Copy</button>
+        <button type="button" class="dd-rbb" data-cmd="paste">Paste</button>
         <button type="button" class="dd-rbb" data-cmd="selectAll">Select all</button>
       </div>
-      <span class="dd-rb-cap">Edit</span>
     </div>
     <div class="dd-rb-group">
+      <span class="dd-rb-cap">Save</span>
       <div class="dd-rb-btns">
-        <button type="button" class="dd-rbb" data-act="saveVersion">&#128190; Save version</button>
+        <button type="button" class="dd-rbb" data-act="saveVersion">Save version</button>
         <button type="button" class="dd-rbb" data-act="downloadMd">Download (.md)</button>
         <button type="button" class="dd-rbb" data-act="downloadDocx">Download for Word (.docx)</button>
       </div>
-      <span class="dd-rb-cap">Save</span>
     </div>
     <div class="dd-rb-group">
+      <span class="dd-rb-cap">Backup</span>
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-act="backup">Back up all drafts</button>
         <label class="dd-rbb dd-file">Restore a backup<input id="dd-restore" type="file" accept=".json,application/json"/></label>
       </div>
-      <span class="dd-rb-cap">Backup</span>
     </div>
     <div class="dd-rb-group">
+      <span class="dd-rb-cap">Record</span>
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-act="record">AI-use record (.md)</button>
         <button type="button" class="dd-rbb dd-rbb-danger" data-act="deleteDraft">Delete this draft</button>
       </div>
-      <span class="dd-rb-cap">Record</span>
     </div>
   </div>
 
   <div class="dd-rb" id="dd-rb-draft" role="toolbar" aria-label="Draft" hidden>
     <div class="dd-rb-group">
+      <span class="dd-rb-cap">Format</span>
       <div class="dd-rb-btns dd-toolbar" id="dd-toolbar" role="toolbar" aria-label="Formatting" aria-controls="dd-editor">
         <button type="button" class="dd-tb" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">&#x21B6;</button>
         <button type="button" class="dd-tb" data-cmd="redo" title="Redo (Ctrl+Y or Ctrl+Shift+Z)" aria-label="Redo">&#x21B7;</button>
@@ -103,38 +104,37 @@
         <span class="dd-tb-sep" aria-hidden="true"></span>
         <button type="button" class="dd-tb" data-cmd="clear" title="Clear formatting from the selection or line" aria-label="Clear formatting">Clear</button>
       </div>
-      <span class="dd-rb-cap">Format</span>
     </div>
     <div class="dd-rb-group">
-      <div class="dd-rb-btns dd-layout" data-layout-host="piece"></div>
-      <span class="dd-rb-cap">How your draft looks (only on screen) <button type="button" class="dd-linkbtn" data-act="layoutDefault">Use for all new drafts</button></span>
-    </div>
-    <div class="dd-rb-group">
-      <div class="dd-rb-btns"><button type="button" class="dd-rbb" id="dd-rewrite-beside" title="Rewrite each paragraph yourself, next to the original">Rewrite beside the original</button></div>
       <span class="dd-rb-cap">Redraft</span>
+      <div class="dd-rb-btns"><button type="button" class="dd-rbb" id="dd-rewrite-beside" title="Rewrite each paragraph yourself, next to the original">Rewrite beside the original</button></div>
     </div>
     <div class="dd-rb-group dd-rb-end">
       <div class="dd-rb-btns"><span class="dd-count" id="dd-count" aria-live="polite"></span></div>
-      <span class="dd-rb-cap">Count</span>
+    </div>
+    <div class="dd-rb-group dd-rb-display">
+      <span class="dd-rb-cap">Screen only</span>
+      <div class="dd-rb-btns dd-layout" data-layout-host="piece"></div>
+      <button type="button" class="dd-linkbtn" data-act="layoutDefault">Use for all new drafts</button>
     </div>
   </div>
 
   <div class="dd-rb" id="dd-rb-history" role="toolbar" aria-label="Versions and history" hidden>
     <div class="dd-rb-group">
+      <span class="dd-rb-cap">Versions</span>
       <div class="dd-rb-btns">
-        <button type="button" class="dd-rbb" data-act="saveVersion">&#128190; Save version</button>
+        <button type="button" class="dd-rbb" data-act="saveVersion">Save version</button>
         <button type="button" class="dd-rbb" data-act="compareLast">Compare with last version</button>
         <button type="button" class="dd-rbb" data-act="compareAny">Compare any two versions</button>
         <button type="button" class="dd-rbb" data-act="goBack">Go back to a version</button>
       </div>
-      <span class="dd-rb-cap">Versions</span>
     </div>
     <div class="dd-rb-group">
+      <span class="dd-rb-cap">History</span>
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-act="showHistory">Show history</button>
         <button type="button" class="dd-rbb" data-act="record">AI-use record (.md)</button>
       </div>
-      <span class="dd-rb-cap">History</span>
     </div>
   </div>
 </div>
@@ -234,14 +234,16 @@
       <p class="dd-status" id="dd-fb-status" role="status" aria-live="polite"></p>
       <div class="dd-feedback-list" id="dd-feedback-list"></div>
     </div>
+  </section>
 
-    <div class="dd-panel" role="tabpanel" id="dd-panel-history" aria-labelledby="dd-tab-history" hidden>
+  <section class="dd-page" role="tabpanel" id="dd-panel-history" aria-labelledby="dd-tab-history" hidden>
+    <div class="dd-page-inner">
       <div class="dd-compare" id="dd-compare">
         <h2 class="dd-step-title">Compare versions</h2>
-        <div class="dd-compare-row">
+        <div class="dd-compare-row" id="dd-compare-pickers">
           <label class="dd-small">From <select id="dd-cmp-a"></select></label>
           <label class="dd-small">to <select id="dd-cmp-b"></select></label>
-          <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-cmp-swap" type="button" title="Swap">&#8646;</button>
+          <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-cmp-swap" type="button" title="Swap versions" aria-label="Swap versions">&#8646;</button>
         </div>
         <p class="dd-small" id="dd-cmp-stats" aria-live="polite"></p>
         <div class="dd-diff" id="dd-diff" tabindex="0" aria-label="Changes between the two versions"></div>
@@ -528,6 +530,7 @@
       <h3 class="dd-h3">How drafts look</h3>
       <div class="dd-layout dd-layout-wide" data-layout-host="default"></div>
     </section>
+    <details><summary>What&rsquo;s new in Draft Desk <span data-dd-version></span></summary><div data-dd-changes></div></details>
     <p class="dd-small"><a href="./">About Draft Desk</a></p>
   </div>
 </div>
@@ -535,6 +538,7 @@
 <noscript><p class="dd-noscript">Draft Desk needs JavaScript. You can still <a href="../download/">download the prompt libraries</a> and use them in any AI chat.</p></noscript>
 
 <script src="../prompt-libraries/app/app_prompts.js"></script>
+<script src="js/releases.js"></script>
 <script src="js/core.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/connect.js"></script>

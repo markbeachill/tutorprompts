@@ -71,7 +71,7 @@
     "review_start": "=== DRAFT DESK SENTENCE REVIEW ===",
     "review_end": "=== END DRAFT DESK SENTENCE REVIEW ==="
   },
-  "tool_count": 6,
+  "tool_count": 9,
   "tools": [
     {
       "code": "WT3",
@@ -85,6 +85,21 @@
       "file": "wt3_single_paragraph_analysis_app.md",
       "characters": 46599,
       "sha256": "e5faeda37da03a92c8f1cb1344658eb35669b187ed446c928f7532bb3a3bc23a"
+    },
+    {
+      "code": "WT3-P",
+      "id": "wt3-paragraph-map",
+      "title": "Map my paragraph",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "see what each sentence does and where the reader needs a clearer link.",
+      "recommended_scope": "selection",
+      "base_code": "WT3",
+      "picker": "shown",
+      "file": "wt3_p_map_my_paragraph_app.md",
+      "characters": 48374,
+      "sha256": "6affe7b2316ef8c14c96d938205d2761d21a39270dd16a721a6c3f7baba1b261"
     },
     {
       "code": "WT4",
@@ -128,6 +143,32 @@
       "file": "wt2_clarity_clinic_app.md",
       "characters": 62191,
       "sha256": "c103d67f573106e7a04ac9e6e1dc041281e6b7820fedd494be11e1f96d75b355"
+    },
+    {
+      "code": "WT6",
+      "id": "style-clarity-review",
+      "title": "Style and Clarity Review",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "show how to improve readability, tone and style without rewriting your assignment.",
+      "recommended_scope": "selection",
+      "file": "wt6_style_and_clarity_review_app.md",
+      "characters": 48027,
+      "sha256": "7c6540502c87b673b9d2092a635b975a7156aed7a16ad44669ea2cda0e27a38c"
+    },
+    {
+      "code": "WT9",
+      "id": "flow-and-coherence",
+      "title": "Flow and Coherence: The Running Subject",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "interactive",
+      "description": "test paragraph flow by tracking grammatical subjects and hand-offs between sentences.",
+      "recommended_scope": "selection",
+      "file": "wt9_flow_and_coherence_the_running_subject_app.md",
+      "characters": 54803,
+      "sha256": "f1cee3e941de29a48e5a184f743143f8121594225c98ae5fce3ae2c297531afa"
     },
     {
       "code": "ST2",

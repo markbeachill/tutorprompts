@@ -12,10 +12,13 @@ include_tools:
   - WT3
   - WT4
   - WT2
+  - WT6
+  - WT9
   - ST2
 # App variants (src/prompt-library/app-variants/): a second app prompt for a tool, with an
 # output built for a Draft Desk screen. Listed after their base tool. The base tool's own
 # app prompt is unchanged.
 include_variants:
+  - wt3-paragraph-map.md
   - wt4-sentence-review.md
   - wt5-explain-mistake.md

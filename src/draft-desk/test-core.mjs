@@ -89,7 +89,7 @@ test("feedback renderer escapes HTML", () => {
 });
 
 test("WT4 reply: tables, quotes and chat-app lines", () => {
-  const reply = readFileSync(new URL("./fixtures/wt4-reply.md", import.meta.url), "utf8");
+  const reply = readFileSync(new URL("./fixtures/wt4-reply.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const html = C.renderFeedbackHtml(reply);
   assert.equal((html.match(/<table>/g) || []).length, 2, "two tables");
   const first = html.slice(html.indexOf("<table>"), html.indexOf("</table>"));
@@ -151,9 +151,9 @@ test("WT4-S is an extra app prompt; WT4 is unchanged", () => {
   assert.equal(C.sendWarnings({ tool: wt4s, scope: "selection", words: 900 })[0].text.includes("WT4 checks every paragraph"), true);
 });
 
-const fixtureText = readFileSync(new URL("./fixtures/wt4s-student.md", import.meta.url), "utf8");
+const fixtureText = readFileSync(new URL("./fixtures/wt4s-student.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const ss4 = (t) => S.splitDraftSentences(t)[3];
-const fixtureReply = readFileSync(new URL("./fixtures/wt4s-reply.md", import.meta.url), "utf8");
+const fixtureReply = readFileSync(new URL("./fixtures/wt4s-reply.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 test("sentence numbering keeps offsets and skips abbreviations", () => {
   const ss = S.splitDraftSentences(fixtureText);
@@ -416,6 +416,16 @@ test("Word download is a valid zip with the draft's text", () => {
   assert.match(doc, /Heading1/);
   assert.match(doc, /&amp; &lt;odd&gt;/);
   assert.match(doc, /<w:b\/>/);
+});
+
+test("Draft Desk writing tools are available in the picker", () => {
+  const visible = P.tools.filter(t => t.picker !== "hidden");
+  for (const code of ["WT3", "WT3-P", "WT6", "WT9"]) {
+    const tool = visible.find(t => t.code === code);
+    assert.ok(tool && tool.template.includes("**Tool for this session:** " + code + " "));
+    assert.equal(tool.recommended_scope, "selection");
+  }
+  assert.equal(visible.find(t => t.code === "WT3-P").base_code, "WT3");
 });
 
 await Promise.all(pending);
