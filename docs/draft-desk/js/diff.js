@@ -95,7 +95,6 @@
       if (last && last.op === p.op) last.text += p.text;
       else out.push({ op: p.op, text: p.text });
     }
-    // A space kept between a deletion and an insertion reads better inside the change.
     return out;
   }
 
@@ -126,9 +125,30 @@
   /* HTML for the diff: unchanged text plain, removed text in <del>, added text in <ins>.
      Show it with white-space: pre-wrap so paragraphs keep their breaks. */
   function diffHtml(parts) {
-    return parts
-      .map((p) => (p.op === "=" ? escapeHtml(p.text) : p.op === "+" ? `<ins>${escapeHtml(p.text)}</ins>` : `<del>${escapeHtml(p.text)}</del>`))
-      .join("");
+    // Myers often matches just the spaces in a rewritten sentence. Group those
+    // changes for display only, preserving the original tokens for counts and export.
+    const html = [];
+    for (let i = 0; i < parts.length;) {
+      if (parts[i].op === "=") {
+        html.push(escapeHtml(parts[i++].text));
+        continue;
+      }
+      let removed = "", added = "";
+      while (i < parts.length) {
+        const { op, text } = parts[i];
+        if (op === "=") {
+          if (!/^[ \t]+$/.test(text) || i + 1 === parts.length) break;
+          removed += text;
+          added += text;
+        } else if (op === "-") removed += text;
+        else added += text;
+        i++;
+      }
+      if (removed) html.push(`<del>${escapeHtml(removed)}</del>`);
+      if (removed && added && !/\s$/.test(removed) && !/^\s/.test(added)) html.push(" ");
+      if (added) html.push(`<ins>${escapeHtml(added)}</ins>`);
+    }
+    return html.join("");
   }
 
   return { tokens, diffWords, diffStats, diffHtml };

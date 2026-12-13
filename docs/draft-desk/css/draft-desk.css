@@ -43,8 +43,9 @@ code { background: var(--soft); padding: 0 4px; border-radius: 4px; font-size: 0
 }
 .dd-bar .dd-btn { white-space: nowrap; }
 .dd-bar-gap { flex: 1 1 0; }
+.dd-bar > .dd-bar-gap { flex: none; margin-left: auto; }
 .dd-title {
-  flex: 0 1 380px; min-width: 120px; font-weight: 700; font-size: 1.05rem;
+  flex: 1 1 120px; max-width: 380px; min-width: 120px; font-weight: 700; font-size: 1.05rem;
   border-color: transparent !important; background: transparent !important; padding: 4px 6px;
 }
 .dd-title:hover { border-color: var(--line) !important; }
@@ -263,7 +264,7 @@ summary.dd-fb-head::before { content: "\25B8"; color: #4b3f87; font-size: 0.85re
 .dd-h-snapshot { border-left-color: #2f7d4f; }
 .dd-h-title { font-weight: 650; font-size: 0.92rem; }
 .dd-h-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.dd-compare { scroll-margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 16px; }
+.dd-compare { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 16px; }
 .dd-compare-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
 .dd-compare-row select { max-width: min(34vw, 380px); font-size: 0.9rem; }
 .dd-diff {
@@ -532,7 +533,14 @@ body.dd-sending #dd-send-status::before { content: ""; display: inline-block; wi
 .dd-stepper button[aria-current="step"] .dd-step { background: #fff; }
 .dd-stepper button.dd-done { color: var(--accent); border-color: var(--accent); }
 .dd-wiz { min-height: 220px; }
-.dd-wiz-nav { position: sticky; bottom: 0; background: var(--bg); display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+/* Only the step content scrolls. Navigation never overlays the tool cards. */
+#dd-panel-ask { display: flex; flex-direction: column; padding-bottom: 12px; }
+.dd-wiz-content { min-height: 0; flex: 1; overflow: auto; padding: 3px 6px 3px 3px; }
+.dd-wiz-nav { flex: none; display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+@media (max-width: 900px) {
+  #dd-panel-ask { display: block; }
+  .dd-wiz-content { overflow: visible; }
+}
 .dd-wiz-nav .dd-small { flex: 1; text-align: center; }
 .dd-scope-cards { display: grid; gap: 8px; }
 .dd-scope-card { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; }

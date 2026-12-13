@@ -495,19 +495,18 @@
       case "compareLast": {
         const last = latestVersion();
         if (!last) return flash("No versions yet: choose Save version first.");
-        openCompare(last.v, "now");
-        return $("dd-compare").scrollIntoView({ block: "start" });
+        return openCompare(last.v, "now");
       }
       case "compareAny":
       case "goBack":
         if (state.ui.tab !== "history") setTab("history");
-        $("dd-compare").scrollIntoView({ block: "start" });
+        showComparison(true);
         $("dd-cmp-a").focus();
         if (act === "goBack") flash("Choose the version in the From box, then Go back to it.");
         return;
       case "showHistory":
         if (state.ui.tab !== "history") setTab("history");
-        return $("dd-history-heading").scrollIntoView({ block: "start" });
+        return showComparison($("dd-compare").hidden);
       case "layoutDefault":
         state.settings.layout = Object.assign({}, pieceLayout());
         piece().options.layout = {};
@@ -527,7 +526,7 @@
   // ---------------------------------------------------------------- ask: a step-by-step wizard beside the draft
   function setAskStep(n) {
     n = Math.min(4, Math.max(1, Number(n) || 1));
-    if (state.ui.askStep !== n) $("dd-panel-ask").scrollTop = 0;
+    if (state.ui.askStep !== n) $("dd-wiz-content").scrollTop = 0;
     state.ui.askStep = n;
     document.querySelectorAll("#dd-panel-ask .dd-wiz").forEach((w) => (w.hidden = Number(w.dataset.wiz) !== n));
     document.querySelectorAll("#dd-stepper button").forEach((b) => {
@@ -1065,11 +1064,18 @@
   }
 
   /* Compare two versions (or a version and the draft now) in the History panel. */
+  function showComparison(visible) {
+    $("dd-compare").hidden = !visible;
+    const toggle = $("dd-history-toggle");
+    toggle.textContent = visible ? "Show history" : "Show comparison";
+    toggle.setAttribute("aria-expanded", String(visible));
+    $("dd-panel-history").scrollTop = 0;
+  }
+
   function openCompare(a, b) {
     state.ui.cmpA = String(a);
     state.ui.cmpB = String(b);
     setTab("history");
-    $("dd-panel-history").scrollTop = 0;
   }
 
   function versionText(key) {
@@ -2321,7 +2327,10 @@
     for (const [name, id] of Object.entries(RIBBONS)) $(id).hidden = name !== tab;
     document.body.dataset.ribbon = RIBBONS[tab] ? "yes" : "no";
     if (tab === "review") renderReview();
-    if (tab === "history") renderCompare();
+    if (tab === "history") {
+      renderCompare();
+      showComparison(true);
+    }
     if (tab === "drafts") renderPieceGrid();
     if (tab === "options") writeOptionsToForm();
     if (tab === "ask") setAskStep(state.ui.askStep || 1);

@@ -256,6 +256,19 @@ test("version diff: rebuilds both texts, counts words, escapes HTML", () => {
   assert.ok(html.includes("<del>") && html.includes("<ins>"));
 });
 
+test("version comparison keeps replacement phrases readable and preserves word counts", () => {
+  const oldText = "This is a problem.";
+  const newText = "For students who rely on that bus, the extra hours make little difference.";
+  const parts = D.diffWords("six. " + oldText, "six. " + newText);
+  assert.equal(D.diffHtml(parts), "six. <del>" + oldText + "</del> <ins>" + newText + "</ins>");
+  assert.deepEqual(D.diffStats(parts), { added: 13, removed: 4, same: false });
+  const render = (a, b) => D.diffHtml(D.diffWords(a, b));
+  assert.equal(render("one", "two"), "<del>one</del> <ins>two</ins>");
+  assert.equal(render("a b", "a new b"), "a <ins>new </ins>b");
+  assert.equal(render("a new b", "a b"), "a <del>new </del>b");
+  assert.equal(render("A\n\nB", "C\n\nD"), "<del>A</del> <ins>C</ins>\n\n<del>B</del> <ins>D</ins>");
+});
+
 test("AI-use record names draft versions", () => {
   const piece = {
     title: "Versions", text: "Two.", created: "2026-12-13T10:00:00Z", updated: "2026-12-13T10:05:00Z",

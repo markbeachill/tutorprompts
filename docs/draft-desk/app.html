@@ -132,7 +132,7 @@
     <div class="dd-rb-group">
       <span class="dd-rb-cap">History</span>
       <div class="dd-rb-btns">
-        <button type="button" class="dd-rbb" data-act="showHistory">Show history</button>
+        <button type="button" class="dd-rbb" id="dd-history-toggle" data-act="showHistory" aria-controls="dd-compare" aria-expanded="true">Show history</button>
         <button type="button" class="dd-rbb" data-act="record">AI-use record (.md)</button>
       </div>
     </div>
@@ -175,49 +175,51 @@
         <li><button type="button" data-step="3"><span class="dd-step">3</span> Check options</button></li>
         <li><button type="button" data-step="4"><span class="dd-step">4</span> Send</button></li>
       </ol>
-      <div class="dd-wiz" data-wiz="1">
-        <h2 class="dd-step-title">Which kind of help do you want?</h2>
-        <div class="dd-tools" id="dd-tools" role="radiogroup" aria-label="Tutor tool"></div>
-      </div>
-      <div class="dd-wiz" data-wiz="2" hidden>
-        <h2 class="dd-step-title">What should the tutor look at?</h2>
-        <div class="dd-scope-cards">
-          <label class="dd-scope-card"><input type="radio" name="dd-scope" value="selection" checked/> <strong>The passage I select</strong><span class="dd-small">Highlight it in your draft on the left. You can change the selection while this step is open.</span></label>
-          <label class="dd-scope-card"><input type="radio" name="dd-scope" value="whole"/> <strong>The whole draft</strong><span class="dd-small">Everything in your draft.</span></label>
+      <div class="dd-wiz-content" id="dd-wiz-content">
+        <div class="dd-wiz" data-wiz="1">
+          <h2 class="dd-step-title">Which kind of help do you want?</h2>
+          <div class="dd-tools" id="dd-tools" role="radiogroup" aria-label="Tutor tool"></div>
         </div>
-        <p class="dd-scope-status" id="dd-scope-status" aria-live="polite"></p>
-        <label class="dd-check" id="dd-revision-wrap" hidden><input type="checkbox" id="dd-revision"/> This is a revision: include the version I sent last time with this tool, so the tutor can review my attempt</label>
-        <ul class="dd-warnings" id="dd-warnings" aria-live="polite"></ul>
-      </div>
-      <div class="dd-wiz" data-wiz="3" hidden>
-        <h2 class="dd-step-title">Check the options for this draft</h2>
-        <p class="dd-small">These go into the prompt so the tutor can pitch its help right.</p>
-        <dl class="dd-optsum" id="dd-optsum"></dl>
-        <p><button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-settings-link" type="button">Change in Options</button></p>
-        <p class="dd-small" id="dd-settings-summary" hidden></p>
-      </div>
-      <div class="dd-wiz" data-wiz="4" hidden>
-        <h2 class="dd-step-title" id="dd-step3-title">Copy the prompt into your AI chat</h2>
-        <div class="dd-send">
-          <button class="dd-btn dd-btn-primary" id="dd-send-direct" type="button" hidden>Send to the tutor</button>
-          <button class="dd-btn dd-btn-primary" id="dd-copy-open" type="button">Copy and open ChatGPT</button>
-          <button class="dd-btn" id="dd-copy" type="button">Copy prompt</button>
-          <button class="dd-btn" id="dd-download-prompt" type="button">Save prompt as a file</button>
+        <div class="dd-wiz" data-wiz="2" hidden>
+          <h2 class="dd-step-title">What should the tutor look at?</h2>
+          <div class="dd-scope-cards">
+            <label class="dd-scope-card"><input type="radio" name="dd-scope" value="selection" checked/> <strong>The passage I select</strong><span class="dd-small">Highlight it in your draft on the left. You can change the selection while this step is open.</span></label>
+            <label class="dd-scope-card"><input type="radio" name="dd-scope" value="whole"/> <strong>The whole draft</strong><span class="dd-small">Everything in your draft.</span></label>
+          </div>
+          <p class="dd-scope-status" id="dd-scope-status" aria-live="polite"></p>
+          <label class="dd-check" id="dd-revision-wrap" hidden><input type="checkbox" id="dd-revision"/> This is a revision: include the version I sent last time with this tool, so the tutor can review my attempt</label>
+          <ul class="dd-warnings" id="dd-warnings" aria-live="polite"></ul>
         </div>
-        <p class="dd-status" id="dd-send-status" role="status" aria-live="polite"></p>
-        <div class="dd-fallback" id="dd-fallback" hidden>
-          <button class="dd-btn dd-btn-primary dd-btn-small" id="dd-fallback-copy" type="button">Copy the prompt and open a chat instead</button>
+        <div class="dd-wiz" data-wiz="3" hidden>
+          <h2 class="dd-step-title">Check the options for this draft</h2>
+          <p class="dd-small">These go into the prompt so the tutor can pitch its help right.</p>
+          <dl class="dd-optsum" id="dd-optsum"></dl>
+          <p><button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-settings-link" type="button">Change in Options</button></p>
+          <p class="dd-small" id="dd-settings-summary" hidden></p>
         </div>
-        <p class="dd-small" id="dd-send-help"></p>
-        <p class="dd-small">How you use AI: <span id="dd-ai-summary"></span> <button class="dd-linkbtn" id="dd-ai-link" type="button">Change</button></p>
+        <div class="dd-wiz" data-wiz="4" hidden>
+          <h2 class="dd-step-title" id="dd-step3-title">Copy the prompt into your AI chat</h2>
+          <div class="dd-send">
+            <button class="dd-btn dd-btn-primary" id="dd-send-direct" type="button" hidden>Send to the tutor</button>
+            <button class="dd-btn dd-btn-primary" id="dd-copy-open" type="button">Copy and open ChatGPT</button>
+            <button class="dd-btn" id="dd-copy" type="button">Copy prompt</button>
+            <button class="dd-btn" id="dd-download-prompt" type="button">Save prompt as a file</button>
+          </div>
+          <p class="dd-status" id="dd-send-status" role="status" aria-live="polite"></p>
+          <div class="dd-fallback" id="dd-fallback" hidden>
+            <button class="dd-btn dd-btn-primary dd-btn-small" id="dd-fallback-copy" type="button">Copy the prompt and open a chat instead</button>
+          </div>
+          <p class="dd-small" id="dd-send-help"></p>
+          <p class="dd-small">How you use AI: <span id="dd-ai-summary"></span> <button class="dd-linkbtn" id="dd-ai-link" type="button">Change</button></p>
+        </div>
+        <p class="dd-small dd-privacy">Follow your course rules on AI use. Do not include names or private information in what you send.</p>
+        <p class="dd-small dd-version" id="dd-version"></p>
       </div>
       <div class="dd-wiz-nav">
         <button class="dd-btn dd-btn-quiet" id="dd-wiz-back" type="button">&larr; Back</button>
         <span class="dd-small" id="dd-wiz-where"></span>
         <button class="dd-btn dd-btn-primary" id="dd-wiz-next" type="button">Next &rarr;</button>
       </div>
-      <p class="dd-small dd-privacy">Follow your course rules on AI use. Do not include names or private information in what you send.</p>
-      <p class="dd-small dd-version" id="dd-version"></p>
     </div>
 
     <div class="dd-panel" role="tabpanel" id="dd-panel-feedback" aria-labelledby="dd-tab-feedback" hidden>

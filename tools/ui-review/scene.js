@@ -21,7 +21,7 @@
     {type:"feedback", id:"f1", forSentId:"s1", time, kind:"feedback", text:feedback, toolCode:"WT3-P", toolTitle:"Map my paragraph", version:0},
     {type:"snapshot", id:"v1", v:1, text, time, note:"Clarified the link"}
   ];
-  const piece = { id:"example", title:"Access to study spaces", created:time, updated:time, text, steps, options:{subject:"Education", level:"Undergraduate"} };
+  const piece = { id:"example", title:"Access to study spaces", created:time, updated:time, text, steps, options:{subject:"Education", level:"First-year undergraduate"} };
   const ui = { tab, scope:"whole", tool:"ST2", askStep:typeof action === "number" ? action : 1, cmpA:"0", cmpB:"1" };
   localStorage.setItem("draftDesk.v1", JSON.stringify({version:1, pieces:[piece], currentPieceId:piece.id, ui}));
 
@@ -48,7 +48,15 @@
     // Wait for autosave to settle, then allow the browser to paint the final layout.
     await wait(700);
     await Promise.race([new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))), wait(500)]);
-    if (tab === "history" && (!get("dd-diff").offsetWidth || get("dd-draft-pane").offsetWidth || !get("dd-diff").querySelector("ins"))) throw Error("Expected full-page comparison");
+    if (tab === "history") {
+      const onlyHistory = action === "showHistory";
+      if (get("dd-draft-pane").offsetWidth || get("dd-compare").hidden !== onlyHistory) throw Error("Wrong history view");
+      if (onlyHistory && !get("dd-history-heading").offsetWidth) throw Error("Missing history");
+      if (!onlyHistory && !get("dd-diff").querySelector("ins")) throw Error("Missing comparison");
+    }
+    if (tab === "options" && get("dd-level").value !== piece.options.level) throw Error("Sample level missing");
+    if (tab === "ask" && get("dd-wiz-content").getBoundingClientRect().bottom > document.querySelector(".dd-wiz-nav").getBoundingClientRect().top + 1) throw Error("Tutor navigation overlaps content");
+    if (action === "dd-fold" && Math.abs(get("dd-unfold").offsetTop - get("dd-save").offsetTop) > 5) throw Error("Focus header wrapped");
     if (get("dd-main").dataset.tab !== (action === "dd-rewrite-beside" ? "review" : tab)) throw Error("Wrong tab");
     const tabs = document.querySelector(".dd-tabs");
     if (tabs.scrollHeight > tabs.clientHeight || tabs.scrollWidth > tabs.clientWidth) throw Error("Tab strip overflow");
