@@ -110,7 +110,7 @@
       out.push({
         level: "warn",
         text:
-          tool.code === "WT4"
+          (tool.base_code || tool.code) === "WT4"
             ? `This is ${formatNumber(words)} words. WT4 checks every paragraph, so a long piece makes a very long reply. Free AI plans may cut it off: send a section at a time.`
             : `This is ${formatNumber(words)} words. The tutor reviews long inputs only in part; around 300 to 800 words works best, and free AI plans may struggle.`,
       });
@@ -150,7 +150,14 @@
     return String(text || "")
       .replace(/\r\n?/g, "\n")
       .split(/\n+/)
-      .map((line) => line.replace(/^\s*(>+|[-*+]|\d+[.)])\s*/, "").replace(/\*\*|__/g, ""))
+      .map((line) =>
+        line
+          .replace(/\*\*|__/g, "")
+          .replace(/^\s*(>+|[-*+]|\d+[.)])\s*/, "")
+          // labels and sentence numbers from a sentence review reply ("Sentence: ...", "[S3]")
+          .replace(/^\s*(Sentence|Original|Words|Hint|Type)\s*:\s*/i, "")
+          .replace(/\[S\d+\]\s*/g, "")
+      )
       .join("\n")
       .split(/(?<=[.!?])\s+|\n+/)
       .map((s) => s.trim())
@@ -378,6 +385,8 @@
     L.push(`- Piece started: ${fmtDate(piece.created)}`);
     L.push(`- Prompts sent to an AI: ${sent.length}`);
     L.push(`- Feedback or summaries pasted back: ${fb.length}`);
+    const rewrites = steps.filter((s) => s.type === "rewrite" && s.status === "rewritten").length;
+    if (rewrites) L.push(`- Paragraphs rewritten beside the original: ${rewrites}`);
     L.push(`- Tools used: ${[...new Set(sent.map((s) => `${s.toolCode} ${s.toolTitle}`))].join(", ") || "none"}`);
     L.push(`- Current draft: ${formatNumber(countWords(piece.text))} words`);
     L.push("");
@@ -396,7 +405,12 @@
         L.push("");
         L.push(quoteBlock(step.text));
       } else if (step.type === "feedback") {
-        const label = step.kind === "summary" ? "AI summary of the conversation (the AI's own account)" : "AI tutor feedback";
+        const label =
+          step.kind === "summary"
+            ? "AI summary of the conversation (the AI's own account)"
+            : step.kind === "sentence_review"
+              ? "AI sentence review"
+              : "AI tutor feedback";
         L.push(`### ${fmtDate(step.time)}: ${label}${step.toolCode ? ` from ${step.toolCode}` : ""}`);
         L.push("");
         if (step.rewriteFlag) {
@@ -406,6 +420,35 @@
           L.push("");
         }
         L.push(quoteBlock(step.text));
+        if (step.kind === "sentence_review") {
+          const entries = Object.keys(step.review || {})
+            .map((n) => Object.assign({ n: Number(n) }, step.review[n]))
+            .filter((e) => e.status && e.status !== "open")
+            .sort((a, b) => a.n - b.n);
+          L.push("");
+          L.push("Sentence review decisions (every corrected sentence was typed by the student):");
+          L.push("");
+          if (!entries.length) L.push("- None recorded yet.");
+          for (const e of entries) {
+            const word = { fixed: "fixed", skipped: "skipped", unsure: "not sure" }[e.status] || e.status;
+            L.push(`- Sentence ${e.n}: ${word}${e.status === "fixed" && e.applied === false ? " (put into the draft by hand)" : ""}`);
+            if (e.original) L.push(`  - Before: ${String(e.original).replace(/\s+/g, " ")}`);
+            if (e.status === "fixed" && e.revised) L.push(`  - After, typed by the student: ${String(e.revised).replace(/\s+/g, " ")}`);
+          }
+        }
+      } else if (step.type === "rewrite") {
+        const what = { rewritten: "paragraph rewritten beside the original", kept: "paragraph kept as it was", unsure: "paragraph rewrite marked not sure" }[step.status] || "paragraph rewrite";
+        L.push(`### ${fmtDate(step.time)}: ${what}`);
+        L.push("");
+        L.push("Before:");
+        L.push("");
+        L.push(quoteBlock(step.original));
+        if (step.status === "rewritten") {
+          L.push("");
+          L.push("After, typed by the student:");
+          L.push("");
+          L.push(quoteBlock(step.revised));
+        }
       } else if (step.type === "snapshot") {
         L.push(`### ${fmtDate(step.time)}: draft saved (${formatNumber(countWords(step.text))} words)${step.note ? `, ${step.note}` : ""}`);
         L.push("");

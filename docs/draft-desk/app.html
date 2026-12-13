@@ -22,6 +22,7 @@
     <button class="dd-btn dd-btn-quiet" data-view="both" type="button" aria-pressed="true">Draft and feedback</button>
     <button class="dd-btn dd-btn-quiet" data-view="feedback" type="button" aria-pressed="false">Feedback only</button>
     <button class="dd-btn dd-btn-quiet" data-view="draft" type="button" aria-pressed="false">Draft only</button>
+    <button class="dd-btn dd-btn-quiet" data-view="review" type="button" aria-pressed="false" title="Review and correct: fix sentences from a sentence review, or rewrite paragraphs beside the originals">Review <span class="dd-badge" id="dd-review-count"></span></button>
   </div>
   <div class="dd-top-actions">
     <span class="dd-saved" id="dd-saved" aria-live="polite"></span>
@@ -200,12 +201,27 @@
       <ol class="dd-history" id="dd-history"></ol>
     </div>
   </section>
+
+  <section class="dd-review" id="dd-review-pane" aria-labelledby="dd-review-heading" hidden>
+    <div class="dd-review-head">
+      <h1 class="dd-pane-title" id="dd-review-heading">Review and correct</h1>
+      <div class="dd-view" role="group" aria-label="How to review">
+        <button class="dd-btn dd-btn-quiet" data-review-mode="sentences" type="button" aria-pressed="true">Sentence by sentence</button>
+        <button class="dd-btn dd-btn-quiet" data-review-mode="paragraphs" type="button" aria-pressed="false">Rewrite paragraphs beside the original</button>
+      </div>
+      <span class="dd-review-progress dd-small" id="dd-review-progress" aria-live="polite"></span>
+      <button class="dd-btn" data-view="both" type="button">Back to my draft</button>
+    </div>
+    <p class="dd-review-lead dd-small" id="dd-review-lead"></p>
+    <div class="dd-review-body" id="dd-review-body"></div>
+  </section>
 </main>
 
 <noscript><p class="dd-noscript">Draft Desk needs JavaScript. You can still <a href="../download/">download the prompt libraries</a> and use them in any AI chat.</p></noscript>
 
 <script src="../prompt-libraries/app/app_prompts.js"></script>
 <script src="js/core.js"></script>
+<script src="js/sentences.js"></script>
 <script src="js/format.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/app.js"></script>

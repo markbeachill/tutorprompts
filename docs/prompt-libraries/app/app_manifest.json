@@ -67,9 +67,11 @@
     "summary_start": "=== DRAFT DESK SUMMARY ===",
     "summary_end": "=== END DRAFT DESK SUMMARY ===",
     "writing_start": "<<<STUDENT WRITING START>>>",
-    "writing_end": "<<<STUDENT WRITING END>>>"
+    "writing_end": "<<<STUDENT WRITING END>>>",
+    "review_start": "=== DRAFT DESK SENTENCE REVIEW ===",
+    "review_end": "=== END DRAFT DESK SENTENCE REVIEW ==="
   },
-  "tool_count": 4,
+  "tool_count": 5,
   "tools": [
     {
       "code": "WT3",
@@ -96,6 +98,22 @@
       "file": "wt4_find_my_mistakes_app.md",
       "characters": 52677,
       "sha256": "82a24b189fb0afc84410610ac067c0fd6b78594b9c0e6a71de9e48677c4fcbe1"
+    },
+    {
+      "code": "WT4-S",
+      "id": "wt4-sentence-review",
+      "title": "Find My Mistakes, sentence by sentence",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "find writing mistakes sentence by sentence, then correct each sentence yourself on Draft Desk's review screen.",
+      "recommended_scope": "selection",
+      "base_code": "WT4",
+      "review_screen": "sentences",
+      "sentence_numbers": true,
+      "file": "wt4_s_find_my_mistakes_sentence_by_sentence_app.md",
+      "characters": 60187,
+      "sha256": "f17a14a1a55ddaf35e3447a866428924662ec99ad9c6ddcbaa71c6e025c3f4ca"
     },
     {
       "code": "WT2",

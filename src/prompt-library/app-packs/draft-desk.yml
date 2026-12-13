@@ -13,3 +13,8 @@ include_tools:
   - WT4
   - WT2
   - ST2
+# App variants (src/prompt-library/app-variants/): a second app prompt for a tool, with an
+# output built for a Draft Desk screen. Listed after their base tool. The base tool's own
+# app prompt is unchanged.
+include_variants:
+  - wt4-sentence-review.md

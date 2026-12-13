@@ -8,6 +8,7 @@
   "use strict";
 
   const C = window.DraftDeskCore;
+  const S = window.DraftDeskSentences;
   const F = window.DraftDeskFormat;
   const P = window.DRAFT_DESK_PROMPTS;
   const STORE_KEY = "draftDesk.v1";
@@ -29,7 +30,7 @@
       currentPieceId: piece.id,
       pieces: [piece],
       settings: { englishVariety: "UK English", level: "", subject: "", taskType: "", eal: false, focus: "", brief: "", returnMode: "feedback", returnModeTouched: false },
-      ui: { tool: "", scope: "selection", view: "both", tab: "ask", split: 55 },
+      ui: { tool: "", scope: "selection", view: "both", tab: "ask", split: 55, reviewMode: "sentences", reviewId: "" },
     };
   }
 
@@ -371,7 +372,15 @@
     if (!prev) $("dd-revision").checked = false;
     const ul = $("dd-warnings");
     ul.innerHTML = "";
-    for (const w of C.sendWarnings({ tool: t, scope: state.ui.scope, words })) {
+    const warnings = C.sendWarnings({ tool: t, scope: state.ui.scope, words });
+    if (t.sentence_numbers && words) {
+      const n = S.splitDraftSentences(text).length;
+      warnings.push({
+        level: "info",
+        text: `Draft Desk will number your ${C.formatNumber(n)} sentence${n === 1 ? "" : "s"} ([S1], [S2] …) so it can match the tutor's notes to them. Paste the reply under 2 Feedback, then correct each sentence on the Review and correct screen.`,
+      });
+    }
+    for (const w of warnings) {
       const li = document.createElement("li");
       li.className = "dd-w-" + w.level;
       li.textContent = w.text;
@@ -427,6 +436,13 @@
     }
     const prev = $("dd-revision").checked ? lastSentWithTool(t.code) : null;
     const values = C.buildFillValues({ settings: state.settings, scope: state.ui.scope, text, previousText: prev ? prev.text : "" });
+    // Sentence review tools get the writing with [S1], [S2] ... markers, and the step keeps
+    // where each sentence was, so the review screen can match the reply and write back.
+    let sentences = null;
+    if (t.sentence_numbers) {
+      sentences = S.splitDraftSentences(text);
+      values.STUDENT_TEXT = S.numberSentences(text, sentences);
+    }
     let prompt;
     try {
       prompt = C.fillTemplate(t.template, values, P.fill_ins);
@@ -450,6 +466,10 @@
       previousText: prev ? prev.text : "",
       settings: Object.assign({}, state.settings, { returnModeTouched: undefined }),
     };
+    if (sentences) {
+      step.sentences = sentences;
+      step.offset = state.ui.scope === "whole" ? 0 : editor ? editor.getSelection().from : 0;
+    }
     piece().steps.push(step);
     touch();
     saveNow();
@@ -580,6 +600,9 @@
     const sent = sentSteps().find((s) => s.id === forId);
     const compareWith = (sent ? sent.text + "\n" : "") + editorText();
     const check = C.rewriteCheck(compareWith, raw);
+    const sentTool = sent ? toolByCode(sent.toolCode) : null;
+    const wantsReview = (sentTool && sentTool.review_screen === "sentences") || S.looksLikeSentenceReview(raw, P && P.markers);
+    const review = wantsReview && parsed.kind !== "summary" ? S.parseSentenceReview(raw, P && P.markers) : null;
     const step = {
       type: "feedback",
       id: "f" + Date.now().toString(36),
@@ -591,13 +614,33 @@
       text: parsed.kind === "summary" ? parsed.body : raw.trim(),
       rewriteFlag: check.flagged ? check.matches.length : 0,
     };
+    if (review && review.found) {
+      step.kind = "sentence_review";
+      step.review = {};
+    } else if (review) {
+      step.reviewUnread = true; // shown as plain notes
+    }
     snapshot("when feedback was pasted", true);
     for (const f of piece().steps.filter((x) => x.type === "feedback")) fbOpen.set(f.id, false); // older replies fold away
     piece().steps.push(step);
     touch();
     saveNow();
     $("dd-paste-text").value = "";
-    pasteStatus(parsed.kind === "summary" ? "Summary saved. It is shown below as the AI's own account." : "Feedback saved. It is shown below and beside your draft.");
+    if (step.kind === "sentence_review") {
+      pasteStatus("Sentence review saved. Correct each sentence on the Review and correct screen.");
+      state.ui.reviewId = step.id;
+      state.ui.reviewMode = "sentences";
+      renderAll();
+      setView("review");
+      return;
+    }
+    pasteStatus(
+      parsed.kind === "summary"
+        ? "Summary saved. It is shown below as the AI's own account."
+        : step.reviewUnread
+          ? "Saved, but Draft Desk could not read it as a sentence review, so it is shown as notes below."
+          : "Feedback saved. It is shown below and beside your draft."
+    );
     renderAll();
   }
 
@@ -641,7 +684,7 @@
       card.className = "dd-fb" + (f.kind === "summary" ? " dd-fb-summary" : "");
       card.open = fbOpen.has(f.id) ? fbOpen.get(f.id) : index === 0;
       card.addEventListener("toggle", () => fbOpen.set(f.id, card.open));
-      const label = f.kind === "summary" ? "AI summary of the conversation" : "AI tutor feedback";
+      const label = f.kind === "summary" ? "AI summary of the conversation" : f.kind === "sentence_review" ? "AI sentence review" : "AI tutor feedback";
       const preview = C.feedbackPreview(f.text);
       const head =
         `<summary class="dd-fb-head"><span class="dd-fb-label">${label}</span>` +
@@ -653,12 +696,32 @@
       if (f.kind === "summary") {
         notes += '<p class="dd-note">This is the AI\'s own account of your conversation. It may leave things out or sound more certain than it should.</p>';
       }
+      if (f.kind === "sentence_review") {
+        const t = reviewTally(f);
+        notes +=
+          `<p class="dd-note">${t.cards} sentence${t.cards === 1 ? "" : "s"} with mistakes: ${t.fixed || 0} fixed, ${t.unsure || 0} not sure, ${t.skipped || 0} skipped. ` +
+          `<button type="button" class="dd-btn dd-btn-small" data-open-review>Open the review screen</button></p>`;
+      }
+      if (f.reviewUnread) {
+        notes +=
+          '<p class="dd-note dd-note-warn">Draft Desk could not read this as a sentence review, so it is shown as notes. ' +
+          "If the tutor's reply has a line starting === DRAFT DESK SENTENCE REVIEW ===, copy the whole reply from that line to the end line and paste it again.</p>";
+      }
       if (f.rewriteFlag) {
         notes +=
           `<p class="dd-note dd-note-warn">This reply seems to include reworded versions of ${f.rewriteFlag === 1 ? "one of your sentences" : f.rewriteFlag + " of your sentences"}. ` +
           "Use the feedback to decide what to change, and make the changes in your own words.</p>";
       }
-      card.innerHTML = head + notes + `<div class="dd-fb-body">${C.renderFeedbackHtml(f.text)}</div>`;
+      const body = `<div class="dd-fb-body">${C.renderFeedbackHtml(f.text)}</div>`;
+      card.innerHTML =
+        head + notes + (f.kind === "sentence_review" ? `<details class="dd-fb-raw"><summary class="dd-small">Show the reply as pasted</summary>${body}</details>` : body);
+      const openBtn = card.querySelector("[data-open-review]");
+      if (openBtn)
+        openBtn.addEventListener("click", () => {
+          state.ui.reviewId = f.id;
+          state.ui.reviewMode = "sentences";
+          setView("review");
+        });
       const actions = document.createElement("div");
       actions.className = "dd-fb-actions";
       const del = document.createElement("button");
@@ -697,15 +760,30 @@
         title = `Sent ${s.scope === "whole" ? "the whole piece" : "a passage"} to ${s.toolCode} ${s.toolTitle}`;
         detail = `${C.formatNumber(s.words)} words${s.previousText ? ", with the previous version" : ""}. ${C.settingsLine(s.settings)}. Prompt v${s.promptVersion}.`;
       } else if (s.type === "feedback") {
-        title = s.kind === "summary" ? "Pasted the AI's conversation summary" : "Pasted the AI tutor's feedback";
+        title = s.kind === "summary" ? "Pasted the AI's conversation summary" : s.kind === "sentence_review" ? "Pasted the AI's sentence review" : "Pasted the AI tutor's feedback";
         detail = s.toolCode ? `From ${s.toolCode}.` : "";
+        if (s.kind === "sentence_review") {
+          const t = reviewTally(s);
+          detail += ` ${t.fixed || 0} of ${t.cards} sentences fixed by the student, ${t.unsure || 0} not sure, ${t.skipped || 0} skipped.`;
+        }
         if (s.rewriteFlag) detail += " Rewrite note shown.";
+      } else if (s.type === "rewrite") {
+        title = s.status === "rewritten" ? "Rewrote a paragraph beside the original" : s.status === "kept" ? "Kept a paragraph as it was" : "Marked a paragraph rewrite as not sure";
+        detail = s.status === "rewritten" ? `${C.formatNumber(C.countWords(s.original))} words before, ${C.formatNumber(C.countWords(s.revised))} after.` : "";
       } else {
         title = `Draft version saved${s.note ? " " + s.note : ""}`;
         detail = `${C.formatNumber(C.countWords(s.text))} words.`;
       }
       li.innerHTML =
         `<div class="dd-h-title">${C.escapeHtml(title)}</div><div class="dd-small">${C.escapeHtml(C.fmtDate(s.time))}. ${C.escapeHtml(detail)}</div>`;
+      if (s.type === "rewrite") {
+        const d = document.createElement("details");
+        d.innerHTML = '<summary>Show before and after</summary><pre class="dd-pre"></pre><pre class="dd-pre"></pre>';
+        const pres = d.querySelectorAll("pre");
+        pres[0].textContent = "Before: " + s.original;
+        pres[1].textContent = s.status === "rewritten" ? "After: " + s.revised : "Draft unchanged.";
+        li.appendChild(d);
+      }
       if (s.text) {
         const d = document.createElement("details");
         d.innerHTML = `<summary>${s.type === "feedback" ? "Show feedback" : "Show text"}</summary><pre class="dd-pre"></pre>`;
@@ -714,6 +792,385 @@
       }
       host.appendChild(li);
     }
+  }
+
+  // ---------------------------------------------------------------- review and correct
+  // Two ways to correct the draft on one full-width screen. Only the student's own typing
+  // goes into the draft: the AI's words are shown beside it and never inserted.
+  //  - Sentence by sentence: for a sentence review reply (WT4-S), one card per sentence with
+  //    its mistakes and a box for the student's corrected sentence.
+  //  - Rewrite paragraphs beside the original: the original paragraph, read-only, next to an
+  //    editable copy. Works without AI feedback; shows the tutor's notes when a review is loaded.
+
+  const STATUS_LABEL = { fixed: "Fixed", skipped: "Skipped", unsure: "Not sure", open: "To do", rewritten: "Rewritten", kept: "Kept" };
+  let reviewSnapshotTaken = false;
+
+  function reviewSteps() {
+    return piece().steps.filter((s) => s.type === "feedback" && s.kind === "sentence_review");
+  }
+
+  function currentReviewStep() {
+    const list = reviewSteps();
+    return list.find((s) => s.id === state.ui.reviewId) || list[list.length - 1] || null;
+  }
+
+  /* Parse a saved sentence review and match it to the sentences that were sent. */
+  function reviewModel(f) {
+    const parsed = S.parseSentenceReview(f.text, P && P.markers);
+    const sent = piece().steps.find((s) => s.id === f.forSentId && s.type === "sent");
+    const matched = S.matchReview(parsed, sent && sent.sentences);
+    return { parsed, sent, cards: matched.cards, unmatched: matched.unmatched };
+  }
+
+  function reviewTally(f) {
+    const model = reviewModel(f);
+    const t = S.tally(model.cards.map((c) => ((f.review || {})[c.n] || {}).status));
+    t.cards = model.cards.length;
+    return t;
+  }
+
+  function renderReviewCount() {
+    let open = 0;
+    for (const f of reviewSteps()) {
+      const t = reviewTally(f);
+      open += (t.open || 0) + (t.unsure || 0);
+    }
+    $("dd-review-count").textContent = open ? String(open) : "";
+  }
+
+  function renderReview() {
+    const mode = state.ui.reviewMode === "paragraphs" ? "paragraphs" : "sentences";
+    document.querySelectorAll("button[data-review-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.reviewMode === mode)));
+    const scrollTop = $("dd-review-pane").scrollTop;
+    if (mode === "sentences") renderSentenceReview();
+    else renderParagraphRewrite();
+    $("dd-review-pane").scrollTop = scrollTop;
+  }
+
+  function el(tag, cls, html) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html !== undefined) e.innerHTML = html;
+    return e;
+  }
+
+  function markedHtml(text, mistakes) {
+    return S.highlightSegments(text, mistakes)
+      .map((seg) => (seg.mark ? `<mark>${C.escapeHtml(seg.text)}<sup>${seg.mark}</sup></mark>` : C.escapeHtml(seg.text)))
+      .join("");
+  }
+
+  function mistakesHtml(mistakes) {
+    return (
+      '<ol class="dd-rv-mistakes">' +
+      mistakes
+        .map(
+          (m) =>
+            "<li>" +
+            (m.type ? `<span class="dd-rv-type">${C.escapeHtml(m.type)}</span>` : "") +
+            (m.words ? `<span class="dd-rv-words">“${C.escapeHtml(m.words)}”</span> ` : "") +
+            C.escapeHtml(m.hint || "") +
+            "</li>"
+        )
+        .join("") +
+      "</ol>"
+    );
+  }
+
+  function reviewTop(model, f) {
+    const box = el("div", "dd-rv-top");
+    const list = reviewSteps();
+    if (list.length > 1) {
+      const p = el("p");
+      p.innerHTML = '<label class="dd-small">Review <select></select></label>';
+      const sel = p.querySelector("select");
+      for (const r of list.slice().reverse()) {
+        const o = document.createElement("option");
+        o.value = r.id;
+        o.textContent = `${r.toolCode || "Sentence review"} at ${C.fmtDate(r.time)}`;
+        sel.appendChild(o);
+      }
+      sel.value = f.id;
+      sel.addEventListener("change", () => {
+        state.ui.reviewId = sel.value;
+        saveSoon();
+        renderReview();
+      });
+      box.appendChild(p);
+    }
+    const r = model.parsed;
+    let html = "";
+    if (r.firstFocus) html += `<p><strong>First focus:</strong> ${C.escapeHtml(r.firstFocus)}</p>`;
+    if (r.patterns.length) html += `<p><strong>Patterns:</strong> ${r.patterns.map((x) => `${C.escapeHtml(x.type)} ${x.count}`).join(", ")}</p>`;
+    if (r.meaning) html += `<p><strong>Most affects meaning:</strong> ${C.escapeHtml(r.meaning)}</p>`;
+    if (!model.sent)
+      html +=
+        '<p class="dd-small">This reply is not linked to a prompt sent from Draft Desk, so the sentences come from the tutor\'s own copies. Check each one against your draft.</p>';
+    box.insertAdjacentHTML("beforeend", html || '<p class="dd-small">AI sentence review.</p>');
+    return box;
+  }
+
+  function renderSentenceReview() {
+    const body = $("dd-review-body");
+    body.innerHTML = "";
+    const f = currentReviewStep();
+    $("dd-review-lead").textContent =
+      "Each card shows one of your sentences, with the mistakes the tutor found. Type your corrected sentence in the box and choose Mark fixed: Draft Desk puts your sentence into your draft. The tutor's words never go into your draft.";
+    if (!f) {
+      $("dd-review-progress").textContent = "";
+      body.appendChild(
+        el(
+          "p",
+          "dd-empty",
+          "No sentence review yet. In <strong>1 Ask the tutor</strong>, choose <strong>WT4-S Find My Mistakes, sentence by sentence</strong>, send a passage, and paste the reply under <strong>2 Feedback</strong>. You can rewrite paragraphs beside the originals without one: choose <strong>Rewrite paragraphs beside the original</strong> above."
+        )
+      );
+      return;
+    }
+    const model = reviewModel(f);
+    f.review = f.review || {};
+    const t = S.tally(model.cards.map((c) => (f.review[c.n] || {}).status));
+    $("dd-review-progress").textContent = model.cards.length
+      ? `${t.fixed || 0} of ${model.cards.length} sentences fixed · ${t.unsure || 0} not sure · ${t.skipped || 0} skipped`
+      : "";
+    body.appendChild(reviewTop(model, f));
+    if (!model.cards.length && !model.unmatched.length) {
+      body.appendChild(el("p", "dd-empty", model.parsed.noMistakes ? "The tutor found no mistakes in what you sent." : "The tutor's reply listed no sentences with mistakes."));
+    }
+    model.cards.forEach((card) => body.appendChild(sentenceCard(f, model, card)));
+    if (model.unmatched.length) {
+      const box = el("div", "dd-rv-top");
+      box.innerHTML =
+        "<p><strong>Notes Draft Desk could not match to one of your sentences</strong></p>" +
+        model.unmatched
+          .map((it) => `<p class="dd-small">S${it.n}${it.sentence ? `: “${C.escapeHtml(it.sentence)}”` : ""}</p>` + mistakesHtml(it.mistakes))
+          .join("");
+      body.appendChild(box);
+    }
+  }
+
+  function sentenceCard(f, model, card) {
+    const entry = f.review[card.n] || {};
+    const status = entry.status || "open";
+    const art = el("article", "dd-rv-card");
+    art.dataset.status = status;
+    art.dataset.n = String(card.n);
+    const left = el("div");
+    left.innerHTML =
+      `<h2>Sentence ${card.n} <span class="dd-rv-pill">${STATUS_LABEL[status]}</span></h2>` +
+      `<p class="dd-rv-label">Your sentence as you sent it</p>` +
+      `<p class="dd-rv-original">${markedHtml(card.original, card.mistakes)}</p>` +
+      (card.echoDiffers ? '<p class="dd-note dd-note-warn">The tutor\'s copy of this sentence was not exactly your words. Draft Desk shows your own sentence.</p>' : "") +
+      mistakesHtml(card.mistakes) +
+      card.notes.map((n) => `<p class="dd-small">${C.escapeHtml(n)}</p>`).join("");
+    const right = el("div", "dd-rv-edit");
+    const taId = `dd-rv-ta-${f.id}-${card.n}`;
+    right.innerHTML =
+      `<label for="${taId}">Your corrected sentence</label>` +
+      `<textarea id="${taId}" rows="3" spellcheck="true"></textarea>` +
+      '<div class="dd-rv-actions">' +
+      '<button type="button" class="dd-btn dd-btn-primary dd-btn-small" data-act="fixed">Mark fixed</button>' +
+      '<button type="button" class="dd-btn dd-btn-small" data-act="unsure">Not sure</button>' +
+      '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-act="skipped">Skip</button>' +
+      (status === "unsure" ? '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-act="ask">Copy a question for the tutor</button>' : "") +
+      (status !== "open" ? '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-act="open">Reopen</button>' : "") +
+      "</div>" +
+      '<p class="dd-rv-msg" role="status" aria-live="polite"></p>';
+    const ta = right.querySelector("textarea");
+    ta.value = entry.draft !== undefined ? entry.draft : entry.revised !== undefined ? entry.revised : card.original;
+    ta.addEventListener("input", () => {
+      f.review[card.n] = Object.assign({}, f.review[card.n] || {}, { draft: ta.value });
+      saveSoon();
+    });
+    const msg = right.querySelector(".dd-rv-msg");
+    if (status === "fixed" && entry.applied === false) {
+      msg.textContent = "Draft Desk could not find this sentence in your draft, so it did not change it. Copy your sentence and put it in yourself.";
+      msg.classList.add("dd-bad");
+    }
+    right.querySelector(".dd-rv-actions").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-act]");
+      if (b) sentenceAction(f, model, card, b.dataset.act, ta, msg);
+    });
+    art.append(left, right);
+    return art;
+  }
+
+  function writeBack(candidates, expected, newText) {
+    const loc = S.locateText(editorText(), candidates, expected);
+    if (!loc) return false;
+    if (!reviewSnapshotTaken) {
+      snapshot("before corrections on the review screen", true);
+      reviewSnapshotTaken = true;
+    }
+    const active = document.activeElement;
+    editor.applyChange({ from: loc.from, to: loc.to, insert: newText, selFrom: loc.from, selTo: loc.from + newText.length });
+    if (active && active.focus) active.focus();
+    return true;
+  }
+
+  function sentenceAction(f, model, card, act, ta, msg) {
+    const entry = Object.assign({}, f.review[card.n] || {});
+    msg.classList.remove("dd-bad");
+    if (act === "ask") {
+      const q = `About sentence S${card.n}: I'm not sure how to fix it. My current version is: "${ta.value.trim()}". Can you give me a stronger hint, without writing the sentence for me?`;
+      clipboardWrite(q).then((ok) => (msg.textContent = ok ? "Copied. Paste it into the same AI chat." : "Your browser blocked copying."));
+      return;
+    }
+    if (act === "open") {
+      entry.status = "open";
+    } else if (act === "fixed") {
+      const newText = ta.value.replace(/\s+/g, " ").trim();
+      if (!newText) {
+        msg.textContent = "Type your corrected sentence first.";
+        msg.classList.add("dd-bad");
+        return;
+      }
+      if (newText === card.original.replace(/\s+/g, " ").trim() && !entry.applied) {
+        msg.textContent = "You have not changed this sentence yet. Correct it in the box, or choose Not sure or Skip.";
+        msg.classList.add("dd-bad");
+        return;
+      }
+      const expected = card.start >= 0 ? (model.sent ? model.sent.offset || 0 : 0) + card.start : 0;
+      const candidates = entry.applied && entry.revised ? [entry.revised, card.original] : [card.original];
+      const applied = newText === entry.revised && entry.applied ? true : writeBack(candidates, expected, newText);
+      Object.assign(entry, { status: "fixed", original: card.original, revised: newText, applied, time: new Date().toISOString() });
+      delete entry.draft;
+    } else {
+      Object.assign(entry, { status: act, original: card.original, time: new Date().toISOString() });
+      if (!entry.applied) entry.revised = undefined;
+      entry.draft = ta.value;
+    }
+    f.review[card.n] = entry;
+    touch();
+    saveNow();
+    renderReview();
+    renderReviewCount();
+    renderFeedbackList();
+    renderHistory();
+    // Move on to the next sentence still to do.
+    const next = [...document.querySelectorAll('.dd-rv-card[data-status="open"] textarea')].find(
+      (x) => Number(x.closest(".dd-rv-card").dataset.n) > card.n
+    );
+    if (next && act !== "open") next.focus();
+    else {
+      const same = document.querySelector(`.dd-rv-card[data-n="${card.n}"] .dd-rv-msg`);
+      if (same && !same.textContent) same.textContent = act === "fixed" ? (entry.applied ? "Put into your draft." : "") : `Marked ${STATUS_LABEL[entry.status].toLowerCase()}.`;
+    }
+  }
+
+  // Paragraphs: the copies the student is working on are kept with the piece, keyed by the
+  // original paragraph text, so they survive a reload.
+  function rewriteStore() {
+    const p = piece();
+    if (!p.rewrite || typeof p.rewrite !== "object") p.rewrite = { copies: {}, status: {} };
+    p.rewrite.copies = p.rewrite.copies || {};
+    p.rewrite.status = p.rewrite.status || {};
+    return p.rewrite;
+  }
+
+  function renderParagraphRewrite() {
+    const body = $("dd-review-body");
+    body.innerHTML = "";
+    $("dd-review-lead").textContent =
+      "Each paragraph of your draft is on the left, as it is now. Rewrite the copy on the right while you look at the original, then choose Use my rewrite to put it into your draft. Nothing changes until you do.";
+    const store = rewriteStore();
+    const paras = S.splitParagraphs(editorText());
+    const f = currentReviewStep();
+    const model = f ? reviewModel(f) : null;
+    const t = S.tally(paras.map((p) => store.status[p.text]));
+    $("dd-review-progress").textContent = paras.length
+      ? `${paras.length} paragraph${paras.length === 1 ? "" : "s"} · ${t.rewritten || 0} rewritten · ${t.kept || 0} kept · ${t.unsure || 0} not sure`
+      : "";
+    if (model && model.cards.length) {
+      body.appendChild(
+        el("div", "dd-rv-top", `<p class="dd-small">Showing the mistakes from the sentence review of ${C.escapeHtml(C.fmtDate(f.time))} beside the paragraphs they are in.</p>`)
+      );
+    }
+    if (!paras.length) {
+      body.appendChild(el("p", "dd-empty", "Your draft has no paragraphs yet. Write in the draft first, with a blank line between paragraphs."));
+      return;
+    }
+    paras.forEach((para) => body.appendChild(paragraphCard(para, model, store)));
+  }
+
+  function paragraphCard(para, model, store) {
+    const status = store.status[para.text] || "open";
+    const mistakes = [];
+    if (model) for (const c of model.cards) if (para.text.includes(c.original) && (((currentReviewStep() || {}).review || {})[c.n] || {}).status !== "fixed") mistakes.push(...c.mistakes);
+    const art = el("article", "dd-rv-card");
+    art.dataset.status = status;
+    const left = el("div");
+    left.innerHTML =
+      `<h2>Paragraph ${para.n} <span class="dd-rv-pill">${STATUS_LABEL[status]}</span></h2>` +
+      '<p class="dd-rv-label">Original (read only)</p>' +
+      `<p class="dd-rv-original">${mistakes.length ? markedHtml(para.text, mistakes) : C.escapeHtml(para.text)}</p>` +
+      (mistakes.length ? mistakesHtml(mistakes) : "");
+    const right = el("div", "dd-rv-edit");
+    const taId = `dd-rw-ta-${para.n}`;
+    right.innerHTML =
+      `<label for="${taId}">Your rewrite</label>` +
+      `<textarea id="${taId}" rows="${Math.min(14, Math.max(4, Math.ceil(para.text.length / 70) + 1))}" spellcheck="true"></textarea>` +
+      '<div class="dd-rv-actions">' +
+      '<button type="button" class="dd-btn dd-btn-primary dd-btn-small" data-act="rewritten">Use my rewrite</button>' +
+      '<button type="button" class="dd-btn dd-btn-small" data-act="unsure">Not sure</button>' +
+      '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-act="kept">Keep the original</button>' +
+      '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-act="reset">Start the copy again</button>' +
+      "</div>" +
+      '<p class="dd-rv-msg" role="status" aria-live="polite"></p>';
+    const ta = right.querySelector("textarea");
+    ta.value = store.copies[para.text] !== undefined ? store.copies[para.text] : para.text;
+    ta.addEventListener("input", () => {
+      store.copies[para.text] = ta.value;
+      saveSoon();
+    });
+    const msg = right.querySelector(".dd-rv-msg");
+    right.querySelector(".dd-rv-actions").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-act]");
+      if (b) paragraphAction(para, b.dataset.act, ta, msg, store);
+    });
+    art.append(left, right);
+    return art;
+  }
+
+  function paragraphAction(para, act, ta, msg, store) {
+    msg.classList.remove("dd-bad");
+    if (act === "reset") {
+      ta.value = para.text;
+      delete store.copies[para.text];
+      saveSoon();
+      msg.textContent = "The copy matches the original again.";
+      return;
+    }
+    const now = new Date().toISOString();
+    const log = { type: "rewrite", id: "r" + Date.now().toString(36), time: now, status: act, original: para.text, revised: "" };
+    if (act === "rewritten") {
+      const newText = ta.value.replace(/\s+$/, "").replace(/^\s+/, "");
+      if (!newText.trim()) {
+        msg.textContent = "Your rewrite is empty. Write it in the box, or choose Keep the original.";
+        msg.classList.add("dd-bad");
+        return;
+      }
+      if (newText === para.text) {
+        msg.textContent = "Your copy is the same as the original. Change it first, or choose Keep the original.";
+        msg.classList.add("dd-bad");
+        return;
+      }
+      if (!writeBack([para.text], para.start, newText)) {
+        msg.textContent = "Draft Desk could not find this paragraph in your draft. Reload the screen and try again.";
+        msg.classList.add("dd-bad");
+        return;
+      }
+      log.revised = newText;
+      delete store.copies[para.text];
+      store.status[newText] = "rewritten";
+    } else {
+      store.status[para.text] = act;
+    }
+    piece().steps.push(log);
+    touch();
+    saveNow();
+    renderReview();
+    renderHistory();
   }
 
   // ---------------------------------------------------------------- export / backup
@@ -822,10 +1279,10 @@
   function setView(view) {
     state.ui.view = view;
     $("dd-main").dataset.view = view;
-    document.querySelectorAll("[data-view]").forEach((b) => {
-      if (b.tagName === "BUTTON") b.setAttribute("aria-pressed", String(b.dataset.view === view));
-    });
+    document.querySelectorAll(".dd-top [data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+    $("dd-review-pane").hidden = view !== "review";
     if (view === "feedback") setTab("feedback");
+    if (view === "review") renderReview();
     saveSoon();
   }
 
@@ -841,6 +1298,8 @@
   }
 
   function renderAll() {
+    renderReviewCount();
+    if (state.ui.view === "review") renderReview();
     renderFeedbackList();
     renderHistory();
     renderPasteFor();
@@ -871,6 +1330,13 @@
     });
     document.querySelectorAll("button[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
     for (const name of ["ask", "feedback", "history"]) $("dd-tab-" + name).addEventListener("click", () => setTab(name));
+    document.querySelectorAll("button[data-review-mode]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.ui.reviewMode = b.dataset.reviewMode;
+        saveSoon();
+        renderReview();
+      })
+    );
     $("dd-panel-ask").parentElement.querySelector(".dd-tabs").addEventListener("keydown", (e) => {
       const order = ["ask", "feedback", "history"];
       const i = order.indexOf(state.ui.tab);

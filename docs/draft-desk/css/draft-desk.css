@@ -46,6 +46,7 @@ code { background: var(--soft); padding: 0 4px; border-radius: 4px; font-size: 0
 .dd-piece select { max-width: 200px; }
 .dd-piece input { flex: 1; min-width: 120px; }
 .dd-view { display: flex; gap: 4px; }
+.dd-top .dd-btn { white-space: nowrap; }
 .dd-top-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .dd-saved { font-size: 0.82rem; color: var(--muted); max-width: 320px; }
 .dd-saved.dd-bad { color: #9b2c1c; font-weight: 600; }
@@ -105,6 +106,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
 .dd-main[data-view="draft"] { grid-template-columns: minmax(0, 1fr); }
 .dd-main[data-view="draft"] .dd-side { display: none; }
 .dd-main[data-view="draft"] .dd-editor { max-width: 860px; width: 100%; margin: 0 auto; }
+
+/* Review and correct: one full-width screen; the draft and tutor panels are hidden. */
+.dd-review { display: none; }
+.dd-main[data-view="review"] { grid-template-columns: minmax(0, 1fr); }
+.dd-main[data-view="review"] .dd-draft, .dd-main[data-view="review"] .dd-side, .dd-main[data-view="review"] .dd-splitter { display: none; }
+.dd-main[data-view="review"] .dd-review { display: flex; flex-direction: column; min-height: 0; overflow: auto; padding: 10px 18px 30px; }
 
 .dd-pane { min-height: 0; display: flex; flex-direction: column; }
 .dd-draft { background: var(--paper); }
@@ -279,3 +286,36 @@ summary.dd-fb-head::before { content: "\25B8"; color: #4b3f87; font-size: 0.85re
 .dd-ctx-info { font-size: 0.78rem; color: var(--muted); padding: 4px 10px 2px; border-top: 1px solid var(--line); margin-top: 4px; }
 
 @media (max-width: 900px) { .dd-tb-hint { display: none; } }
+
+/* Review and correct */
+.dd-review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.dd-review-progress { margin-right: auto; }
+.dd-review-lead { margin: 6px 0 10px; max-width: 90ch; }
+.dd-review-body { display: grid; gap: 12px; }
+.dd-rv-top { background: var(--ai); border: 1px solid var(--ai-line); border-left: 5px solid #8a7bc8; border-radius: var(--radius); padding: 8px 14px; font-size: 0.93rem; }
+.dd-rv-top p { margin: 4px 0; }
+.dd-rv-top select { font-size: 0.85rem; }
+.dd-rv-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--line-strong); border-radius: var(--radius); padding: 10px 14px;
+}
+.dd-rv-card[data-status="fixed"], .dd-rv-card[data-status="rewritten"] { border-left-color: #2f7d4f; }
+.dd-rv-card[data-status="skipped"], .dd-rv-card[data-status="kept"] { border-left-color: #9aa3b2; }
+.dd-rv-card[data-status="unsure"] { border-left-color: #c98a1b; }
+.dd-rv-card h2 { font-size: 0.85rem; margin: 0 0 4px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.dd-rv-pill { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border-radius: 999px; padding: 0 8px; background: var(--soft); color: var(--accent); }
+.dd-rv-original { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-size: 1.02rem; line-height: 1.7; white-space: pre-wrap; margin: 0 0 6px; }
+.dd-rv-original mark { background: #fbe3d8; border-bottom: 2px solid var(--accent2); padding: 0 1px; border-radius: 2px; }
+.dd-rv-original mark sup { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.68em; font-weight: 700; color: var(--accent2); margin-left: 1px; }
+.dd-rv-mistakes { margin: 4px 0 0; padding-left: 22px; font-size: 0.9rem; background: var(--ai); border-radius: 8px; padding: 6px 10px 6px 28px; }
+.dd-rv-mistakes li { margin: 3px 0; }
+.dd-rv-type { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #4b3f87; margin-right: 4px; }
+.dd-rv-words { font-weight: 650; }
+.dd-rv-edit { display: flex; flex-direction: column; gap: 6px; }
+.dd-rv-edit label { font-size: 0.85rem; font-weight: 650; }
+.dd-rv-edit textarea { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-size: 1.02rem; line-height: 1.6; min-height: 5.5em; }
+.dd-rv-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.dd-rv-msg { min-height: 1.2em; font-size: 0.86rem; margin: 0; color: #1f5b3a; }
+.dd-rv-msg.dd-bad { color: #9b2c1c; }
+.dd-rv-label { font-size: 0.78rem; color: var(--muted); margin: 0 0 2px; }
+@media (max-width: 900px) { .dd-rv-card { grid-template-columns: minmax(0, 1fr); } }

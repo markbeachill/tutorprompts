@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 const require = createRequire(import.meta.url);
 const C = require("../../docs/draft-desk/js/core.js");
 const F = require("../../docs/draft-desk/js/format.js");
+const S = require("../../docs/draft-desk/js/sentences.js");
 const sandbox = { window: {} };
 vm.runInNewContext(readFileSync(new URL("../../docs/prompt-libraries/app/app_prompts.js", import.meta.url), "utf8"), sandbox);
 const P = JSON.parse(JSON.stringify(sandbox.window.DRAFT_DESK_PROMPTS));
@@ -121,6 +122,101 @@ test("formatting toolbar changes", () => {
   assert.equal(run("> **hi** and *x*", 0, 0, "clearFormatting"), "hi and x");
   const c = F.toggleLines("Title", 2, 2, "h2");
   assert.equal(c.selFrom, c.selTo, "no selection stays a cursor");
+});
+
+test("WT4-S is an extra app prompt; WT4 is unchanged", () => {
+  const wt4 = P.tools.find((t) => t.code === "WT4");
+  const wt4s = P.tools.find((t) => t.code === "WT4-S");
+  assert.ok(wt4 && wt4s);
+  assert.ok(!wt4.review_screen && !wt4.sentence_numbers, "WT4 keeps its normal feedback");
+  assert.equal(wt4s.base_code, "WT4");
+  assert.equal(wt4s.review_screen, "sentences");
+  assert.equal(P.tools.indexOf(wt4s), P.tools.indexOf(wt4) + 1, "listed straight after WT4");
+  assert.ok(!wt4.template.includes(P.markers.review_start));
+  assert.equal(wt4s.template.split(P.markers.review_start).length, 2, "review start marker once");
+  assert.ok(wt4s.template.includes("<!-- FILE: find-mistakes.md -->"), "the WT4 block is included word for word");
+  assert.ok(wt4s.template.indexOf("<!-- FILE: find-mistakes.md -->") < wt4s.template.indexOf("<!-- FILE: wt4-sentence-review.md -->"));
+  assert.equal(C.sendWarnings({ tool: wt4s, scope: "selection", words: 900 })[0].text.includes("WT4 checks every paragraph"), true);
+});
+
+const fixtureText = readFileSync(new URL("./fixtures/wt4s-student.md", import.meta.url), "utf8");
+const fixtureReply = readFileSync(new URL("./fixtures/wt4s-reply.md", import.meta.url), "utf8");
+
+test("sentence numbering keeps offsets and skips abbreviations", () => {
+  const ss = S.splitDraftSentences(fixtureText);
+  assert.equal(ss.length, 7);
+  for (const s of ss) assert.equal(fixtureText.slice(s.start, s.end), s.text);
+  assert.equal(ss[0].text, "Screen time", "a heading is its own unit, without the #");
+  assert.ok(ss[2].text.includes("e.g. when children"), "e.g. does not end a sentence");
+  assert.ok(ss[5].text.startsWith("Dr. Patel"), "Dr. does not end a sentence");
+  const numbered = S.numberSentences(fixtureText, ss);
+  assert.ok(numbered.includes("## [S1] Screen time\n\n[S2] This study show"));
+  assert.equal(numbered.replace(/\[S\d+\] /g, ""), fixtureText, "only the markers are added");
+  const values = C.buildFillValues({ settings: {}, scope: "selection", text: fixtureText });
+  values.STUDENT_TEXT = numbered;
+  const out = C.fillTemplate(P.tools.find((t) => t.code === "WT4-S").template, values, P.fill_ins);
+  assert.ok(out.includes(P.markers.writing_start + "\n## [S1] Screen time"));
+});
+
+test("sentence review reply is read and matched to the sentences sent", () => {
+  const r = S.parseSentenceReview(fixtureReply, P.markers);
+  assert.ok(r.found && r.hasStart && r.hasEnd);
+  assert.deepEqual(r.items.map((i) => i.n), [2, 4, 5]);
+  assert.equal(r.items[1].mistakes[0].words, "Smith 2020", "bold labels are read");
+  assert.equal(r.items[2].mistakes[1].hint, "A letter is missing near the end of this word. Say it slowly and listen for each sound.", "wrapped hint lines join");
+  assert.equal(r.patterns[0].type, "grammar");
+  assert.equal(r.patterns[0].count, 3);
+  assert.ok(r.firstFocus.startsWith("Most of the mistakes"));
+  const m = S.matchReview(r, S.splitDraftSentences(fixtureText));
+  assert.deepEqual(m.cards.map((c) => [c.n, c.matchedBy, c.echoDiffers]), [[2, "number", false], [4, "number", false], [5, "number", false]]);
+  assert.equal(C.parseReply(fixtureReply, P.markers).kind, "feedback", "not mistaken for a summary");
+  assert.equal(C.rewriteCheck(fixtureText, fixtureReply).flagged, false, "the tutor's exact copies of sentences are quotes");
+});
+
+test("sentence review matching is tolerant", () => {
+  const ss = S.splitDraftSentences(fixtureText);
+  // Wrong number, but the tutor's copy of the sentence identifies it.
+  const wrongNumber = "S9\nSentence: Smith 2020 argues that adverts is designed to be memorable.\nWords: adverts is\nType: grammar\nHint: Check the verb.";
+  const a = S.matchReview(S.parseSentenceReview(wrongNumber, P.markers), ss);
+  assert.equal(a.cards[0].n, 4);
+  assert.equal(a.cards[0].matchedBy, "text");
+  // The tutor "corrected" its copy: Draft Desk keeps the student's words and says so.
+  const corrected = "[S2] This study shows how advertising affects young audiences.\n- Words: show\n- Type: grammar\n- Hint: Check the verb.";
+  const b = S.matchReview(S.parseSentenceReview(corrected, P.markers), ss);
+  assert.equal(b.cards[0].original, ss[1].text);
+  assert.equal(b.cards[0].echoDiffers, true);
+  // Unknown number and no copy: kept aside, not guessed.
+  const c = S.matchReview(S.parseSentenceReview("S40\nWords: x\nType: grammar\nHint: y", P.markers), ss);
+  assert.equal(c.cards.length, 0);
+  assert.equal(c.unmatched.length, 1);
+  // Not a sentence review at all: found is false, so Draft Desk shows plain notes.
+  assert.equal(S.parseSentenceReview("## Paragraph 1\nThis study **(1) show** how...", P.markers).found, false);
+  // No mistakes.
+  const none = S.parseSentenceReview(`${P.markers.review_start}\nTool: WT4-S\nNo mistakes found.\n${P.markers.review_end}`, P.markers);
+  assert.ok(none.found && none.noMistakes && !none.items.length);
+});
+
+test("highlights, write-back location and paragraphs", () => {
+  const seg = S.highlightSegments("This study show how advertising effect young audiences.", [{ words: "show" }, { words: "effect" }, { words: "missing" }]);
+  assert.deepEqual(seg.filter((x) => x.mark).map((x) => [x.text, x.mark]), [["show", 1], ["effect", 2]]);
+  assert.deepEqual(S.highlightSegments("Without it, it fails.", [{ words: "it" }]).find((x) => x.mark).text, "it");
+  const draft = "It matters. Something else. It matters.";
+  assert.deepEqual(S.locateText(draft, ["It matters."], 30), { from: 28, to: 39, text: "It matters." }, "nearest occurrence wins");
+  assert.equal(S.locateText(draft, ["Gone."], 0), null);
+  const paras = S.splitParagraphs(fixtureText);
+  assert.equal(paras.length, 2, "the heading is left out");
+  for (const p of paras) assert.equal(fixtureText.slice(p.start, p.end), p.text);
+});
+
+test("AI-use record lists sentence decisions and paragraph rewrites", () => {
+  const piece = { title: "Essay", created: "2026-12-12T10:00:00Z", text: "Final.", steps: [
+    { type: "feedback", time: "2026-12-12T10:10:00Z", kind: "sentence_review", toolCode: "WT4-S", text: fixtureReply,
+      review: { 2: { status: "fixed", original: "This study show how.", revised: "This study shows how.", applied: true }, 4: { status: "unsure", original: "Smith 2020 argues." }, 5: { status: "open" } } },
+    { type: "rewrite", time: "2026-12-12T10:20:00Z", status: "rewritten", original: "Old para.", revised: "New para." },
+  ] };
+  const md = C.buildRecordMarkdown(piece, { now: "2026-12-12T11:00:00Z" });
+  for (const s of ["AI sentence review from WT4-S", "- Sentence 2: fixed", "After, typed by the student: This study shows how.", "- Sentence 4: not sure", "paragraph rewritten beside the original", "> New para.", "Paragraphs rewritten beside the original: 1"]) assert.ok(md.includes(s), s);
+  assert.ok(!md.includes("Sentence 5:"), "sentences still to do are not listed");
 });
 
 console.log(`\n${passed} Draft Desk tests passed.`);
