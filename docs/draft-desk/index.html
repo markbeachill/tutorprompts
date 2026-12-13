@@ -14,21 +14,34 @@
 <h1>Write, ask the tutor, revise with the feedback beside you.</h1>
 <p class="lead">Draft Desk is a writing desk for laptops and desktops. You write in its editor, choose one tutor tool, and copy a ready-made prompt with your writing into the AI chat you already use. When you paste the tutor's feedback back, it sits next to your draft while you make your own changes. Every step is saved, so you also build an honest record of how you used AI.</p>
 <p><a class="button" href="app.html">Open Draft Desk</a></p>
-<p class="small-note">This is an early pilot with four tools. It runs entirely in your browser, or as a <a href="#desktop">desktop app</a>: there is no account, nothing is sent to us, and Draft Desk never talks to an AI itself.</p>
+<p class="small-note">This is an early pilot with four tools. It runs entirely in your browser, or as a <a href="#desktop">desktop app</a>: there is no account and nothing is sent to us. By default Draft Desk never talks to an AI itself: you copy the prompt into your own chat. You can choose to <a href="#how-you-use-ai">let it send prompts for you</a>.</p>
 </header>
 
 <section>
 <h2>How a session works</h2>
 <ol>
-<li><strong>Write.</strong> Write or paste your work into the editor. The toolbar and right-click menu add headings, bold, italic, lists and quotes. Draft Desk keeps your work and remembers it next time.</li>
-<li><strong>Choose a tool.</strong> Pick one of the tutor tools below.</li>
-<li><strong>Set your options.</strong> For example UK or US English, your level and subject, EAL support, what you are worried about, and the assignment brief. These change the prompt. Draft Desk remembers them.</li>
+<li><strong>Start a draft.</strong> On the Drafts page, choose <strong>New draft</strong> and paste the work you are doing, or open a text or Markdown file.</li>
+<li><strong>Write.</strong> The Draft tab has headings, bold, italic, lists and quotes, and lets you choose the font, text size, line spacing and page width that are easiest for you to read. Draft Desk keeps your work and reopens it next time.</li>
+<li><strong>Ask AI tutor.</strong> A few steps beside your draft: pick one of the tutor tools below.</li>
+<li><strong>Set your options.</strong> For example UK or US English, your level and subject, EAL support, what you are worried about, and the assignment brief. These change the prompt. They are kept for each draft on its <strong>Options</strong> tab.</li>
 <li><strong>Choose what to send.</strong> Highlight a passage, or send the whole piece.</li>
 <li><strong>Copy the prompt.</strong> Draft Desk builds one prompt from the tool, your options and your writing. Paste it into your AI chat, or save it as a file and attach it if the chat says the message is too long.</li>
 <li><strong>Work with the tutor.</strong> The tutor diagnoses, explains and gives made-up examples. It does not rewrite your work.</li>
-<li><strong>Bring the feedback back.</strong> Copy the tutor's feedback, or type <code>summary</code> in the chat for a short summary of the whole conversation, and paste it into Draft Desk.</li>
-<li><strong>Revise.</strong> The feedback appears beside your draft, or on its own. You make the changes, in your own words.</li>
+<li><strong>Bring the feedback back.</strong> Copy the tutor's feedback, or type <code>summary</code> in the chat for a short summary of the whole conversation, and paste it into Draft Desk's <strong>Paste reply</strong> tab.</li>
+<li><strong>Revise.</strong> The Feedback tab shows the feedback beside your draft, in its own style or matched to your draft's. You make the changes, in your own words.</li>
 </ol>
+</section>
+
+<section id="how-you-use-ai">
+<h2>How you use AI</h2>
+<p>Choose one of three ways in <strong>Settings</strong>, <strong>How you use AI</strong>:</p>
+<ul>
+<li><strong>Copy and paste</strong> (the default and recommended way). Pick your chat app (ChatGPT, Claude, Gemini, Microsoft Copilot, Le Chat, or your own link). <strong>Copy and open</strong> copies the prompt and opens a new chat; you paste the reply back. Draft Desk sends nothing.</li>
+<li><strong>Sign in with an AI service.</strong> Sign in with OpenRouter, which has free and paid models, or (in the desktop app) continue with your ChatGPT Plus or Pro plan. Draft Desk sends the prompt for you and the reply appears under Feedback, where you can reply to the tutor or ask for a summary.</li>
+<li><strong>Use an API key.</strong> Your own key for OpenAI, Anthropic, Google or OpenRouter, or a model on your own computer with Ollama (no key, no cost, and your writing stays on your computer). Keys are kept on your computer, never in backups.</li>
+</ul>
+<p>With sign-in or an API key, your writing goes to that AI service under its terms, and any cost is charged to your account there. These options are meant for adults, or for younger students with a parent's or guardian's agreement. If a request fails, you can always copy the prompt into a chat instead. Whichever way you choose, the reply stays beside your draft: Draft Desk never puts AI text into your writing.</p>
+<p class="small-note">Ollama on the website needs one setting: Ollama must allow this site (set <code>OLLAMA_ORIGINS</code> to <code>https://markbeachill.github.io</code> and restart Ollama). The desktop app needs no setting.</p>
 </section>
 
 <section>

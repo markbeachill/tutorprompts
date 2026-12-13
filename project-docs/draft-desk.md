@@ -2,7 +2,7 @@
 
 Draft Desk is a static web app on the public site (`docs/draft-desk/`) for laptops and desktops. A student writes in its editor, chooses one tutor tool, sets options, copies one prompt (tool + options + their writing) into their own AI chat, and pastes the AI's feedback or a conversation summary back into a panel beside the draft. Every step is saved in the browser and can be exported as an AI-use record.
 
-It never calls an AI, has no server or account, and never writes AI text into the draft. The same files also ship as a **desktop app** (Electron) for Windows, Mac and Linux: see "Desktop app" below.
+By default it never calls an AI: the student copies the prompt into their own chat. In Settings, **How you use AI**, the student can instead sign in to an AI service or add their own API key, and Draft Desk sends the prompt and puts the reply under Feedback (see "How you use AI" below). It has no server or account of its own, and never writes AI text into the draft. The same files also ship as a **desktop app** (Electron) for Windows, Mac and Linux: see "Desktop app" below.
 
 The pilot covers four tools: **WT3** Single Paragraph Analysis (a selection, one full review), **WT4** Find My Mistakes (a paragraph or section, a complete mistake check; its numbered copy of the student's paragraph is allowed by the paste-back rules and ignored by the rewrite check), **WT2** Clarity Clinic (a selection, several turns, ends with a summary) and **ST2** Whole-Work Structure Review (the whole piece, tiered). An experimental fifth prompt, **WT4-S** Find My Mistakes, sentence by sentence, is an *app variant* of WT4 that feeds the **Review and correct** screen (see below). WT4 itself is unchanged.
 
@@ -29,12 +29,18 @@ docs/prompt-libraries/app/app_prompts.js          GENERATED: manifest + template
 docs/draft-desk/index.html                        Hand-written intro page (site nav is normalised by build_site_pages.py)
 docs/draft-desk/app.html                          The app (own full-screen layout; deliberately not normalised)
 docs/draft-desk/css/draft-desk.css
+docs/draft-desk/js/ai.js                          Pure provider layer: chat-app links, providers and model ids, request
+                                                  builders, reply readers, model lists, host allow-list, PKCE helpers
+docs/draft-desk/js/connect.js                     "How you use AI" settings UI, key storage, transport (fetch or desktop
+                                                  bridge), OpenRouter web sign-in
 docs/draft-desk/js/core.js                        Pure logic: filling, length warnings, summary parsing, rewrite check, record export
 docs/draft-desk/js/sentences.js                   Pure logic for Review and correct: sentence numbering, reading a sentence review,
                                                   matching it to the sentences sent, highlights, finding text again, paragraphs
 docs/draft-desk/js/editor.js                      Editor wrapper: CodeMirror 6, falls back to a textarea
 docs/draft-desk/js/format.js                      Pure formatting changes for the toolbar, shortcuts and right-click menu
 docs/draft-desk/js/app.js                         UI, local storage, history
+docs/draft-desk/js/layout.js                      Pure: draft layout choices (font, size, spacing, width) and their CSS variables
+docs/draft-desk/js/docx.js                        Pure: Markdown draft to a simple Word .docx (stored zip, no library)
 docs/draft-desk/vendor/codemirror-editor.js       VENDORED BUILD of src/draft-desk/editor/ (do not edit)
 
 src/draft-desk/editor/                            entry.js + package.json for the CodeMirror bundle
@@ -44,7 +50,10 @@ src/draft-desk/fixtures/wt4s-student.md, wt4s-reply.md
 
 desktop/package.json                              Electron app + electron-builder config (version = desktop app version)
 desktop/main.js                                   Window, app:// file server, link handling, Shift+right-click spelling menu
-desktop/preload.js                                Sets window.draftDeskDesktop (no Node or file access for the page)
+desktop/preload.js                                Sets window.draftDeskDesktop (no Node or file access for the page), with
+                                                  the AI bridge calls under .ai
+desktop/ai-bridge.js                              Main process: AI calls to listed hosts only, encrypted keys, OpenRouter and
+                                                  ChatGPT sign-in through a loopback listener
 desktop/scripts/copy-web.mjs                      Copies the web files from docs/ into desktop/web/ (ignored by git)
 desktop/scripts/check-web.mjs                     Checks every script/stylesheet app.html needs is in desktop/web/
 desktop/scripts/make-icon.py                      Redraws desktop/build/icon.png (stdlib only)
@@ -89,15 +98,21 @@ The tutor replies in labelled plain text between `=== DRAFT DESK SENTENCE REVIEW
 
 **Matching** (`matchReview`): by number first. If the tutor's `Sentence:` copy does not fit that number (similarity under 0.5), the sentence it best matches (0.6 or more) is used instead; items that fit nothing are shown at the end as notes Draft Desk could not match. If the tutor's copy differs from the student's sentence, the card says so and shows the student's own words. A reply pasted against "a prompt not sent from here" uses the tutor's copies as the sentences.
 
-## Layout (December 2026 redesign)
+## Layout (second redesign, 13 Dec 2026)
 
-Draft Desk is an editor first, laid out like ChordMusic:
+Draft Desk is an editor first, laid out like a word processor with a ribbon. Mark's decisions (13 Dec 2026) are below; "Pieces" are now called **Drafts** everywhere a student sees them (the code and saved data still say `pieces`).
 
-- **Top bar**: **‹ Pieces** (a sheet of tiles, one per piece: words, latest version, replies, last changed, first lines; **+ New piece**), the piece title (edit in place), a version badge (`v3`, `v3 · edited`, or "Not saved as a version yet"), the save status, **Save version** (Ctrl+S) and **Settings** (a sheet: tutor settings, AI-use record, draft download, backup and restore, delete piece).
-- **Tabs**: **Write** (the draft alone, centred), **Ask the tutor**, **Feedback** (with a count) and **Versions and history**. The last three sit beside the draft with the resizable divider. **Hide** folds the tabs and the formatting toolbar away to leave just the draft; **Show tabs** brings them back (`state.ui.folded`). **Rewrite beside the original** opens the paragraph review.
-- **Ask the tutor** is three steps: choose a tool, choose what to send (with the settings in one line and a **Change** link to Settings), copy the prompt.
-- **Each pane scrolls on its own** (draft, side panel, review). `.dd-main` has `grid-template-rows: minmax(0, 1fr)` and `overflow: hidden`; the CodeMirror scroller and each panel have `overflow: auto`. On narrow screens the page scrolls as one instead.
-- `state.ui.tab` is `write`, `ask`, `feedback`, `history` or `review`, and is also `#dd-main[data-tab]`, which drives the layout in CSS. There is no simple view for now (Mark, 13 Dec 2026).
+- **Top bar**: **‹ Drafts** (the Drafts page), the draft title (edit in place), the version badge, save status, **Save version** (Ctrl+S) and **Settings**.
+- **Tabs** (`TABS` in `app.js`): **File**, **Draft**, **Ask AI tutor**, **Paste reply**, **Feedback**, **Versions and history**, **Options**. Each tab has a view (`TAB_VIEW`, set as `#dd-main[data-view]`): `alone` (the draft alone, centred: File, Draft), `side` (draft beside a panel with the resizable divider: Ask, Feedback, History) or `page` (a full page without the draft: Paste reply, Options, the Drafts page). The draft stays visible in Ask so the student can select text.
+- **Ribbons** under File, Draft and Versions and history hold their buttons, Word-style, in captioned groups. File: new draft, Drafts, save version, download Markdown or **Word (.docx)**, backup, restore, AI-use record, delete draft, cut/copy/paste/select all. Draft: formatting, the layout controls, **Rewrite beside the original**, word count. History: save, compare, go back, history, record. **Collapse** hides the ribbon and keeps the tabs (`state.ui.bar = "tabs"`); **Hide** leaves just the draft, with **Show tabs** in the top bar (`"hidden"`).
+- **Layout** (`js/layout.js`, pure and tested): font (serif, sans, easy-read Verdana, monospace), size 80–200%, line spacing (compact to extra) and width (narrow, medium, wide, full width). Set per draft on the Draft ribbon or Options page; **Use for all new drafts** copies it to the Settings default; Settings has the default too. It only changes the screen (CSS variables on `#dd-main`), never the text or prompt.
+- **Ask AI tutor** is a four-step wizard beside the draft (tool, what to send, check options with a link to Options, send). `state.ui.askStep`.
+- **Paste reply** is a full page with a big box, "This is the reply to", **Clear** and **Save feedback**. After a paste or direct reply Draft Desk opens Feedback.
+- **Feedback** shows the draft beside the feedback, with a **Text style** toggle: Default (each keeps its own style), Like my draft (feedback in the draft's layout) or Like the feedback (draft in the feedback's style). Saved per draft as `options.fbMatch`.
+- **Options vs Settings.** **Options** (a page) is for this draft only: level, subject, task type, English and EAL (each can be "My default"), focus, brief, what you bring back, and how the draft looks. **Settings** (a sheet) is only what applies to all drafts: how you use AI, default English, default EAL, default layout. `tutorSettings()` merges the two into the settings a prompt gets. Older saved work is moved on load (`migratePiece`): the old shared settings are copied into every draft's Options, then removed from Settings, and the result is saved at once.
+- **Drafts page**: tiles or a list (`state.ui.draftsView`), **+ New draft** (title, a box to paste the text you are working on, or **Open a file** for .txt or .md; pasted text is saved as v0; level, subject and task type are copied from the current draft) and **Open a file** (a new draft from a file). The app reopens the last draft.
+- **Each pane scrolls on its own**. On narrow screens the tab row scrolls sideways and the page scrolls as one.
+- `state.ui.tab` is one of `TABS`, `drafts` or `review`, and is also `#dd-main[data-tab]`.
 
 ## Versions
 
@@ -166,6 +181,35 @@ The student brings back either the tutor's feedback reply or, after typing `summ
 
 **Resizing the panels.** When a tab sits beside the draft, a divider between the panels can be dragged (25% to 75% of the width), moved with the arrow keys when focused (Shift for bigger steps, Home and End for the limits, Enter or a double-click to reset to 55%). The width is saved with the other settings (`state.ui.split`). The divider is hidden on the Write tab, the review and narrow screens.
 
+## How you use AI
+
+Settings has a **How you use AI** section with three modes, stored in `state.settings.ai` (`mode`, `chatApp`, `chatUrl`, `apiProvider`, `signinProvider`, `models` per provider, `ollamaBase`). Keys are **not** in `state`, so never in backups: the web keeps them in `localStorage` under `draftDesk.keys.v1`; the desktop app keeps them in `ai-secrets.json` in its user-data folder, encrypted with Electron `safeStorage` where the system has a keychain.
+
+1. **Copy and paste** (default). A chat app list (ChatGPT, Claude, Gemini, Microsoft Copilot, Le Chat, a custom http(s) link, or none). **Copy and open** copies the prompt and opens the chat in a new tab (opened inside the click so pop-up blockers allow it). Nothing is sent from Draft Desk.
+2. **Sign in.**
+   - **OpenRouter** (web and desktop): OAuth PKCE (`openrouter.ai/auth`, then `POST /api/v1/auth/keys`), giving a user-controlled key. On the web the callback is `app.html` itself (`?code=`, verifier in `sessionStorage`); in the desktop app it is a loopback listener on `localhost` (any port). Default model `openrouter/free` (OpenRouter's free-models router); **Load the list** fetches all models, free ones first.
+   - **ChatGPT** (desktop app only): OpenAI's "Sign in with ChatGPT" route for open-source and locally hosted apps (developers.openai.com/siwc/token-sharing-open-source). Dynamic client registration (`client_id=dynamic_agent_client`, `ext_agent_host_id`, `agent_name_hint=Draft Desk`), PKCE, redirect to `http://127.0.0.1:1455/auth/callback` (another port if busy), scopes `openid profile email offline_access resource.invoke chatgpt.tokens.use.direct`, resource `https://api.openai.com/v1`. Inference is `POST /v1/responses` with `store: false, stream: true`; access tokens last an hour and are refreshed (rotating refresh token) in the main process, which never gives them to the page. Needs Plus or Pro. On the website it is shown as unavailable with the reason, because a static page cannot receive the loopback callback. Commercial or hosted use needs OpenAI's interest form instead.
+3. **API key**: OpenAI (Responses API), Anthropic (Messages API, `anthropic-version: 2026-10-21`, with `anthropic-dangerous-direct-browser-access: true` for browser calls), Google (Gemini `generateContent`, `x-goog-api-key`), OpenRouter (chat completions) and Ollama (`/api/chat`, default `http://localhost:11434`). All four cloud APIs allow browser calls (CORS). Ollama on the web only works if `OLLAMA_ORIGINS` allows the site (Settings says so; Safari blocks it). In the desktop app every call goes through `ai-bridge.js`, so CORS and `OLLAMA_ORIGINS` never apply; the bridge only forwards to the hosts in `ai.js` `ALLOWED_HOSTS`.
+
+Default models (checked against provider docs, December 2026; providers retire models often, so each list also takes a typed model name and **Load the list** asks the provider): OpenAI `gpt-6.2-sol` (also `gpt-6.3-astra`, `gpt-6.1-terra`, `gpt-6-luna`); Anthropic `claude-sonnet-5-5` (also `claude-opus-5-5`, `claude-haiku-5-5`); Google `gemini-3.8-flash` (also `gemini-4-argon`, `gemini-3.5-flash-lite`); OpenRouter `openrouter/free`; ChatGPT sign-in `gpt-6.2-sol`.
+
+**Sending.** In sign-in and API key modes, Ask step 3 shows **Send to …** (plus **Copy prompt instead** and **Save prompt as a file**). `sendDirect()` builds the prompt exactly as for copying (a `sent` step, a version), adds `via: { mode, provider, model }` and `turns: []`, sends it, and saves the reply with `saveFeedbackText()`, the same function a paste uses: same reader, rewrite check, sentence-review opening and versions. A failed call shows the provider's error in plain words and **Copy the prompt and open … instead**, which copies the same prompt (no second sent step).
+
+**Replying.** The newest direct reply of a conversation has a **Reply to the tutor** box and **Ask for a summary** (sends `summary`), so interactive tools such as WT2 work without a chat app. Follow-ups rebuild the first prompt from the sent step (`fillFor`, so prompts are not stored twice) and add `turns`; each reply is a new feedback card with `studentTurn` (what the student wrote) and `via`. History and the AI-use record say how each prompt reached the AI (`C.viaLine`).
+
+**Safeguarding.** Settings shows a note in sign-in and API key modes: the writing goes to that service under its terms, costs go to the student's account, and these modes are meant for adults or with a parent's or guardian's agreement. Nothing is blocked. Copy and paste stays the default and recommended mode.
+
+**Tests.** `test-core.mjs` checks every request builder against its documented endpoint and headers, the reply readers, the ChatGPT event stream, error wording, model lists, the host allow-list, PKCE and the record. Real provider calls, OpenRouter's and OpenAI's sign-in pages and the desktop keychain cannot be tested in CI: check them by hand with real accounts (card below).
+
+### Manual test card: How you use AI
+
+1. **Copy and open**, for each chat app: the prompt is on the clipboard and the chat opens in a new tab (desktop: in the default browser).
+2. **API key**, each provider with a real key: **Test** replies "ready"; **Load the list** fills the model list; WT3 on a paragraph returns feedback under Feedback; a WT4-S send opens the review screen; a wrong key gives a plain message and the copy fallback.
+3. **Sign in with OpenRouter** on the website and in the desktop app: returns signed in; `openrouter/free` answers; sign out forgets the key.
+4. **Continue with ChatGPT** (desktop, Plus or Pro account): the browser opens OpenAI's consent page; after it, Settings says signed in with plan use; WT2 answers; after an hour a send still works (token refresh); sign out.
+5. **Ollama**: desktop with Ollama running answers with no setting; website answers only after `OLLAMA_ORIGINS` is set.
+6. **Backups**: Back up everything, open the JSON, and check no key or token is in it.
+
 ## Saving
 
 Everything is in `localStorage` under `draftDesk.v1`: pieces (title, text, steps) and remembered settings. Steps are `sent` (tool, prompt version and sha256, settings, scope, words, text sent, previous text), `feedback` (kind, text, linked sent step, rewrite flag) `snapshot` (versions v0, v1 …: see Versions) and `rewrite` (paragraph decisions). Students can export a Markdown AI-use record per piece, download the draft, and back up / restore everything as JSON. Clearing browser data deletes it; the app and intro page say so.
@@ -198,7 +242,7 @@ What differs from the browser:
 
 - Work is stored in the app's own storage (same `draftDesk.v1` key and format), so backups move freely between the two. The app shows "Saved on this computer" and different storage wording (`IS_DESKTOP` in `app.js`).
 - Shift + right-click opens a native menu with spelling suggestions (en-GB, then en-US on Windows and Linux; the system language on Mac). Plain right-click is still Draft Desk's own menu.
-- Any link that leaves `app.html` (the About link, the download page) opens the matching page of the website in the student's browser. The app has no network code of its own.
+- Any link that leaves `app.html` (the About link, the download page, a chat app) opens in the student's browser. The app's only network code is `ai-bridge.js`, used only when the student chooses sign-in or an API key.
 - Only clipboard permissions are granted; everything else (camera, location, notifications) is refused. One copy runs at a time.
 
 Run and build locally (needs Node 22 and network for the first install):
