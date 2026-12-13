@@ -364,6 +364,13 @@
     return parts.join("; ");
   }
 
+  /* How a prompt reached the AI, for the history and the record. */
+  function viaLine(via) {
+    if (!via || !via.provider) return "copied into the student's own AI chat";
+    const names = { openai: "OpenAI", anthropic: "Anthropic", google: "Google", openrouter: "OpenRouter", ollama: "Ollama on the student's computer", chatgpt: "ChatGPT (signed in)" };
+    return `sent by Draft Desk to ${names[via.provider] || via.provider}${via.model ? " (" + via.model + ")" : ""}`;
+  }
+
   /* The AI-use record a student can keep or show a teacher. */
   function buildRecordMarkdown(piece, info = {}) {
     const steps = piece.steps || [];
@@ -377,14 +384,16 @@
     );
     L.push("");
     L.push(
-      "Draft Desk builds a tutor prompt from the student's chosen tool, settings and writing. The student pasted it into their own AI chat and pasted the AI's reply into a separate feedback panel. Draft Desk never writes AI text into the draft: every change to the draft was typed by the student."
+      sent.some((s) => s.via)
+        ? "Draft Desk builds a tutor prompt from the student's chosen tool, settings and writing. Some prompts were sent by Draft Desk to an AI service the student chose (named below), and the reply was put into a separate feedback panel; others were pasted into the student's own AI chat and the reply pasted back. Draft Desk never writes AI text into the draft: every change to the draft was typed by the student."
+        : "Draft Desk builds a tutor prompt from the student's chosen tool, settings and writing. The student pasted it into their own AI chat and pasted the AI's reply into a separate feedback panel. Draft Desk never writes AI text into the draft: every change to the draft was typed by the student."
     );
     L.push("");
     L.push("## Overview");
     L.push("");
     L.push(`- Piece started: ${fmtDate(piece.created)}`);
     L.push(`- Prompts sent to an AI: ${sent.length}`);
-    L.push(`- Feedback or summaries pasted back: ${fb.length}`);
+    L.push(`- Feedback or summaries received: ${fb.length}`);
     const rewrites = steps.filter((s) => s.type === "rewrite" && s.status === "rewritten").length;
     if (rewrites) L.push(`- Paragraphs rewritten beside the original: ${rewrites}`);
     L.push(`- Tools used: ${[...new Set(sent.map((s) => `${s.toolCode} ${s.toolTitle}`))].join(", ") || "none"}`);
@@ -402,6 +411,7 @@
         if (step.previousText) L.push("- Included the previous version, as a revision for the tutor to review");
         L.push(`- Settings: ${settingsLine(step.settings)}`);
         L.push(`- Prompt version: v${step.promptVersion || "?"}`);
+        L.push(`- How: ${viaLine(step.via)}`);
         if (typeof step.version === "number") L.push(`- Draft version when sent: v${step.version}`);
         L.push("");
         L.push("Text sent:");
@@ -416,6 +426,16 @@
               : "AI tutor feedback";
         L.push(`### ${fmtDate(step.time)}: ${label}${step.toolCode ? ` from ${step.toolCode}` : ""}`);
         L.push("");
+        if (step.via) {
+          L.push(`Received directly from ${viaLine(step.via).replace(/^sent by Draft Desk to /, "")}.`);
+          L.push("");
+        }
+        if (step.studentTurn) {
+          L.push("The student's reply to the tutor before this:");
+          L.push("");
+          L.push(quoteBlock(step.studentTurn));
+          L.push("");
+        }
         if (step.rewriteFlag) {
           L.push(
             `Draft Desk noted that this reply seemed to contain reworded versions of ${step.rewriteFlag} of the student's sentences.`
@@ -492,6 +512,7 @@
     escapeHtml,
     buildRecordMarkdown,
     settingsLine,
+    viaLine,
     fmtDate,
     slug,
     NOT_GIVEN,

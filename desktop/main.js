@@ -1,12 +1,14 @@
 // Draft Desk desktop app (Electron).
 // Loads the same web files as the website (copied into ./web by scripts/copy-web.mjs)
-// from a private app:// origin. The app never calls an AI and never sends the
-// student's writing anywhere: it has no network code of its own.
+// from a private app:// origin. By default the app never calls an AI: the student copies a
+// prompt into their own chat. If the student chooses "Sign in" or "API key" in Settings,
+// ai-bridge.js sends the prompt to that AI service only, and only to the hosts ai.js lists.
 "use strict";
 
 const { app, BrowserWindow, Menu, protocol, net, shell, session } = require("electron");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const aiBridge = require("./ai-bridge");
 
 const SITE = "https://markbeachill.github.io/tutorprompts/";
 const WEB_ROOT = path.join(__dirname, "web");
@@ -174,6 +176,7 @@ app.whenReady().then(() => {
   }
 
   serveWebFiles();
+  aiBridge.register(WEB_ROOT);
   buildAppMenu();
   createWindow();
 

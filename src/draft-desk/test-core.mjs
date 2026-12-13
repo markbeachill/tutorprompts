@@ -11,13 +11,19 @@ const C = require("../../docs/draft-desk/js/core.js");
 const F = require("../../docs/draft-desk/js/format.js");
 const S = require("../../docs/draft-desk/js/sentences.js");
 const D = require("../../docs/draft-desk/js/diff.js");
+const A = require("../../docs/draft-desk/js/ai.js");
 const sandbox = { window: {} };
 vm.runInNewContext(readFileSync(new URL("../../docs/prompt-libraries/app/app_prompts.js", import.meta.url), "utf8"), sandbox);
 const P = JSON.parse(JSON.stringify(sandbox.window.DRAFT_DESK_PROMPTS));
 const manifest = JSON.parse(readFileSync(new URL("../../docs/prompt-libraries/app/app_manifest.json", import.meta.url), "utf8"));
 
 let passed = 0;
-const test = (name, fn) => { fn(); passed++; console.log("ok -", name); };
+const pending = [];
+const test = (name, fn) => {
+  const r = fn();
+  if (r && typeof r.then === "function") pending.push(r.then(() => { passed++; console.log("ok -", name); }));
+  else { passed++; console.log("ok -", name); }
+};
 
 test("bundle and manifest agree", () => {
   assert.equal(P.tools.length, manifest.tools.length);
@@ -261,4 +267,132 @@ test("AI-use record names draft versions", () => {
   for (const s of ["draft saved as v0", "draft saved as v1", "Draft version when sent: v0"]) assert.ok(md.includes(s), s);
 });
 
+
+// ---------------------------------------------------------------- How you use AI (ai.js)
+const msgs = [{ role: "user", content: "PROMPT" }, { role: "assistant", content: "Q?" }, { role: "user", content: "A." }];
+
+test("copy and paste: chat links", () => {
+  assert.equal(A.chatLink({ chatApp: "chatgpt" }), "https://chatgpt.com/");
+  assert.equal(A.chatLink({ chatApp: "claude" }), "https://claude.ai/new");
+  assert.equal(A.chatLink({ chatApp: "none" }), "");
+  assert.equal(A.chatLink({ chatApp: "custom", chatUrl: "https://chat.example.org/x" }), "https://chat.example.org/x");
+  assert.equal(A.chatLink({ chatApp: "custom", chatUrl: "javascript:alert(1)" }), "", "only http(s) links open");
+  assert.equal(A.chatAppName({ chatApp: "custom", chatUrl: "https://chat.example.org/x" }), "chat.example.org");
+  assert.equal(A.chatLink({}), "https://chatgpt.com/", "ChatGPT is the default chat");
+});
+
+test("every provider builds a request to its documented endpoint", () => {
+  const cases = {
+    openai: "https://api.openai.com/v1/responses",
+    chatgpt: "https://api.openai.com/v1/responses",
+    anthropic: "https://api.anthropic.com/v1/messages",
+    google: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+    openrouter: "https://openrouter.ai/api/v1/chat/completions",
+    ollama: "http://localhost:11434/api/chat",
+  };
+  for (const [p, url] of Object.entries(cases)) {
+    const r = A.buildRequest(p, { messages: msgs, key: "K" });
+    assert.equal(r.url, url, p);
+    assert.equal(r.method, "POST", p);
+    assert.ok(A.hostAllowed(r.url), p + " host allowed");
+    JSON.parse(r.body);
+  }
+  const an = A.buildRequest("anthropic", { messages: msgs, key: "K" });
+  assert.equal(an.headers["x-api-key"], "K");
+  assert.equal(an.headers["anthropic-dangerous-direct-browser-access"], "true");
+  assert.equal(an.headers["anthropic-version"], A.ANTHROPIC_VERSION);
+  const anBody = JSON.parse(an.body);
+  assert.equal(anBody.model, "claude-sonnet-5-5");
+  assert.ok(anBody.max_tokens > 0);
+  assert.ok(!("temperature" in anBody), "no sampling settings: removed in the current API version");
+  const g = JSON.parse(A.buildRequest("google", { messages: msgs, key: "K" }).body);
+  assert.deepEqual(g.contents.map((c) => c.role), ["user", "model", "user"]);
+  const o = JSON.parse(A.buildRequest("openai", { messages: msgs, key: "K" }).body);
+  assert.equal(o.store, false);
+  assert.equal(o.input.length, 3);
+  const cg = A.buildRequest("chatgpt", { messages: msgs, key: "T" });
+  const cgBody = JSON.parse(cg.body);
+  assert.equal(cgBody.stream, true, "Sign in with ChatGPT needs stream: true");
+  assert.equal(cgBody.store, false, "Sign in with ChatGPT needs store: false");
+  assert.equal(cg.stream, "openai-sse");
+  assert.equal(A.buildRequest("ollama", { messages: msgs, base: "127.0.0.1:11434/" }).url, "http://127.0.0.1:11434/api/chat");
+  assert.throws(() => A.buildRequest("openai", { messages: [] }));
+});
+
+test("replies are read from each provider's shape", () => {
+  assert.equal(A.readResponse("openai", { output: [{ type: "reasoning" }, { type: "message", content: [{ type: "output_text", text: "Hello" }] }] }).text, "Hello");
+  assert.equal(A.readResponse("anthropic", { content: [{ type: "thinking", thinking: "x" }, { type: "text", text: "Hi" }], stop_reason: "end_turn" }).text, "Hi");
+  assert.equal(A.readResponse("anthropic", { content: [{ type: "text", text: "Hi" }], stop_reason: "max_tokens" }).stop, "incomplete");
+  assert.equal(A.readResponse("google", { candidates: [{ content: { parts: [{ text: "think", thought: true }, { text: "Hey" }] }, finishReason: "STOP" }] }).text, "Hey");
+  assert.equal(A.readResponse("openrouter", { choices: [{ message: { content: "Yo" }, finish_reason: "stop" }], model: "x/y:free" }).model, "x/y:free");
+  assert.equal(A.readResponse("ollama", { message: { content: "Local" } }).text, "Local");
+  assert.throws(() => A.readResponse("openai", { output: [] }), /no text/);
+  assert.throws(() => A.readResponse("google", { promptFeedback: { blockReason: "SAFETY" } }), /SAFETY/);
+});
+
+test("Sign in with ChatGPT stream is read", () => {
+  const sse = [
+    'event: response.created\ndata: {"type":"response.created"}',
+    'event: response.output_text.delta\ndata: {"type":"response.output_text.delta","delta":"Hel"}',
+    'event: response.output_text.delta\ndata: {"type":"response.output_text.delta","delta":"lo"}',
+    'event: response.completed\ndata: {"type":"response.completed","response":{}}',
+  ].join("\n\n");
+  assert.deepEqual(A.readOpenAiSse(sse), { text: "Hello", status: "completed", error: "" });
+  const failed = A.readOpenAiSse('data: {"type":"response.failed","response":{"error":{"code":"subscription_sharing_usage_limit_exceeded"}}}\n\n');
+  assert.equal(failed.status, "failed");
+  assert.match(A.errorText("chatgpt", 429, { error: { code: failed.error } }), /limit/);
+});
+
+test("errors are explained plainly", () => {
+  assert.match(A.errorText("anthropic", 401, { error: { type: "authentication_error", message: "invalid x-api-key" } }), /did not accept the key/);
+  assert.match(A.errorText("openrouter", 402, { error: { message: "Insufficient credits" } }), /no credit/);
+  assert.match(A.errorText("openai", 404, { error: { message: "model not found" } }), /model/);
+});
+
+test("model lists are read and free OpenRouter models come first", () => {
+  const or = A.readModelList("openrouter", { data: [{ id: "a/paid", name: "Paid", pricing: { prompt: "0.000001", completion: "0.000002" } }, { id: "b/free:free", name: "Free one", pricing: { prompt: "0", completion: "0" } }] });
+  assert.equal(or[0].id, "b/free:free");
+  assert.ok(or[0].free);
+  const cg = A.readModelList("chatgpt", { models: [{ slug: "gpt-6.2-sol", display_name: "GPT-6.2 Sol", visibility: "list" }, { slug: "hidden", visibility: "hide" }] });
+  assert.deepEqual(cg.map((m) => m.id), ["gpt-6.2-sol"]);
+  const gg = A.readModelList("google", { models: [{ name: "models/gemini-3.8-flash", supportedGenerationMethods: ["generateContent"] }, { name: "models/text-embedding", supportedGenerationMethods: ["embedContent"] }] });
+  assert.deepEqual(gg.map((m) => m.id), ["gemini-3.8-flash"]);
+  assert.deepEqual(A.readModelList("ollama", { models: [{ name: "llama3.3:latest" }] }).map((m) => m.id), ["llama3.3:latest"]);
+});
+
+test("the desktop app only forwards to listed AI hosts", () => {
+  assert.ok(!A.hostAllowed("https://example.com/v1"));
+  assert.ok(!A.hostAllowed("http://api.openai.com/v1/responses"), "cloud hosts need https");
+  assert.ok(!A.hostAllowed("http://192.168.1.5:11434/api/chat"));
+  assert.ok(A.hostAllowed("http://localhost:11434/api/tags"));
+});
+
+test("PKCE challenge is base64url SHA-256 of the verifier (S256)", async () => {
+  const { createHash } = await import("node:crypto");
+  for (const v of ["dBjftJeZ4CVP-mJ92K1qUrbBPSgyH1WQsnn3Px5WtMs", A.randomString(48)]) {
+    assert.equal(await A.pkceChallenge(v), createHash("sha256").update(v).digest("base64url"));
+  }
+  const url = new URL(A.openRouterAuthUrl("https://example.org/app.html", "CH", "ST"));
+  assert.equal(url.origin + url.pathname, "https://openrouter.ai/auth");
+  assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(url.searchParams.get("callback_url"), "https://example.org/app.html");
+  assert.equal(JSON.parse(A.openRouterKeyExchange("C", "V").body).code_verifier, "V");
+  assert.ok(A.randomString(32).length >= 43);
+});
+
+test("AI-use record says how each prompt reached the AI", () => {
+  const piece = {
+    title: "Direct", text: "One.", created: "2026-12-13T10:00:00Z", updated: "2026-12-13T10:05:00Z",
+    steps: [
+      { type: "sent", id: "s1", time: "2026-12-13T10:01:00Z", toolCode: "WT2", toolTitle: "Clarity Clinic", scope: "whole", words: 1, text: "One.", settings: {}, promptVersion: "1", via: { mode: "apikey", provider: "anthropic", model: "claude-sonnet-5-5" } },
+      { type: "feedback", id: "f1", time: "2026-12-13T10:02:00Z", kind: "feedback", forSentId: "s1", toolCode: "WT2", text: "What do you mean here?", via: { provider: "anthropic", model: "claude-sonnet-5-5" } },
+      { type: "feedback", id: "f2", time: "2026-12-13T10:03:00Z", kind: "feedback", forSentId: "s1", toolCode: "WT2", text: "Good.", studentTurn: "I mean the attendance fell.", via: { provider: "anthropic", model: "claude-sonnet-5-5" } },
+      { type: "sent", id: "s2", time: "2026-12-13T10:04:00Z", toolCode: "WT3", toolTitle: "Paragraph", scope: "whole", words: 1, text: "One.", settings: {}, promptVersion: "1" },
+    ],
+  };
+  const md = C.buildRecordMarkdown(piece, { promptVersion: "1" });
+  for (const s of ["sent by Draft Desk to Anthropic (claude-sonnet-5-5)", "copied into the student's own AI chat", "I mean the attendance fell.", "Received directly from Anthropic"]) assert.ok(md.includes(s), s);
+});
+
+await Promise.all(pending);
 console.log(`\n${passed} Draft Desk tests passed.`);
