@@ -71,7 +71,7 @@
     "review_start": "=== DRAFT DESK SENTENCE REVIEW ===",
     "review_end": "=== END DRAFT DESK SENTENCE REVIEW ==="
   },
-  "tool_count": 5,
+  "tool_count": 6,
   "tools": [
     {
       "code": "WT3",
@@ -106,14 +106,15 @@
       "family": "writing-tutor",
       "family_label": "Writing Tutor tools",
       "tool_mode": "full_review",
-      "description": "find writing mistakes sentence by sentence, then correct each sentence yourself on Draft Desk's review screen.",
+      "description": "the same mistake check as WT4, shown one sentence at a time in Draft Desk's editor so you make each correction yourself.",
       "recommended_scope": "selection",
       "base_code": "WT4",
+      "picker": "shown",
       "review_screen": "sentences",
       "sentence_numbers": true,
       "file": "wt4_s_find_my_mistakes_sentence_by_sentence_app.md",
-      "characters": 60187,
-      "sha256": "f17a14a1a55ddaf35e3447a866428924662ec99ad9c6ddcbaa71c6e025c3f4ca"
+      "characters": 60634,
+      "sha256": "bd3a34a9db972d063fb8e5318e1ce038e3d94ba76bc2f812e71c022e79527c0a"
     },
     {
       "code": "WT2",
@@ -140,6 +141,21 @@
       "file": "st2_whole_work_structure_review_app.md",
       "characters": 44537,
       "sha256": "db938a02cab05a09143ab7e22f773a48bfe746a9630e92039fe4232ba2c7340d"
+    },
+    {
+      "code": "WT5-E",
+      "id": "wt5-explain-mistake",
+      "title": "Explain this mistake",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "interactive",
+      "description": "a short lesson on one mistake from a sentence review, with practice; built by the Explain button in Draft Desk's sentence editor.",
+      "recommended_scope": "selection",
+      "base_code": "WT5",
+      "picker": "hidden",
+      "file": "wt5_e_explain_this_mistake_app.md",
+      "characters": 50827,
+      "sha256": "f443d3c13f755b4b4baed2b7b00d87f236c2e4a9e1dc794df61648135e786e83"
     }
   ]
 }

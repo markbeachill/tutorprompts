@@ -39,8 +39,9 @@ Status: idea (raised by Mark, 12 December 2026).
 Built as a pilot in December 2026 (current truth: `project-docs/draft-desk.md`, "Review and correct"). Ideas for afterwards:
 
 - **Test WT4-S in real chats.** Status: agreed next step. Run its manual test card in ChatGPT, Claude, Gemini and Copilot, including free plans. Keep any reply Draft Desk cannot read as a new fixture in `src/draft-desk/fixtures/`.
-- **Check a corrected sentence in Draft Desk.** Status: idea. Before Mark fixed, warn if the highlighted words are still unchanged, or if the new sentence matches text from the tutor's reply. Cheap, but must stay a gentle note, not a block.
+- **Check a corrected sentence in Draft Desk.** Status: idea. Before Save to my draft, note which highlighted words are still unchanged. Cheap, but must stay a gentle note, not a block.
 - **Send the corrections back for checking.** Status: idea. A "Check my corrections" button that builds a short WT4-S revision prompt with only the fixed sentences (before and after), so the tutor confirms each fix without re-reviewing everything.
+- **Explain prompts from the WT4 feedback too.** Status: idea. The Explain this mistake more button (WT5-E) could also be offered from ordinary WT4 feedback, by picking a row of its table.
 - **Sentence review for other tools.** Status: idea. The same format could carry WT6 (style) or WT2 notes per sentence. Only worth it once WT4-S is shown to work.
 - **Rewrite beside for a selection.** Status: idea (raised by Mark, 13 December 2026, with the translation-tool layout). Today the paragraph mode lists every paragraph of the draft. Options: start it from the right-click menu for one paragraph, or show a word-level comparison of the original and the rewrite before it is used.
 - **Compare versions side by side.** Status: idea. Use the same two-column layout to compare any two saved versions from the History tab.

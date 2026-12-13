@@ -128,6 +128,9 @@ test("WT4-S is an extra app prompt; WT4 is unchanged", () => {
   const wt4 = P.tools.find((t) => t.code === "WT4");
   const wt4s = P.tools.find((t) => t.code === "WT4-S");
   assert.ok(wt4 && wt4s);
+  const wt5e = P.tools.find((t) => t.code === "WT5-E");
+  assert.ok(wt5e && wt5e.picker === "hidden" && wt5e.base_code === "WT5", "explain prompt is hidden from the tool list");
+  assert.ok(!P.tools.some((t) => t.code === "WT5"), "WT5 itself is not a Draft Desk tool");
   assert.ok(!wt4.review_screen && !wt4.sentence_numbers, "WT4 keeps its normal feedback");
   assert.equal(wt4s.base_code, "WT4");
   assert.equal(wt4s.review_screen, "sentences");
@@ -140,6 +143,7 @@ test("WT4-S is an extra app prompt; WT4 is unchanged", () => {
 });
 
 const fixtureText = readFileSync(new URL("./fixtures/wt4s-student.md", import.meta.url), "utf8");
+const ss4 = (t) => S.splitDraftSentences(t)[3];
 const fixtureReply = readFileSync(new URL("./fixtures/wt4s-reply.md", import.meta.url), "utf8");
 
 test("sentence numbering keeps offsets and skips abbreviations", () => {
@@ -163,7 +167,8 @@ test("sentence review reply is read and matched to the sentences sent", () => {
   assert.ok(r.found && r.hasStart && r.hasEnd);
   assert.deepEqual(r.items.map((i) => i.n), [2, 4, 5]);
   assert.equal(r.items[1].mistakes[0].words, "Smith 2020", "bold labels are read");
-  assert.equal(r.items[2].mistakes[1].hint, "A letter is missing near the end of this word. Say it slowly and listen for each sound.", "wrapped hint lines join");
+  assert.equal(r.items[2].mistakes[1].note, "Most past-tense verbs end in -ed. Say the word slowly and listen for each sound.", "wrapped lines join");
+  assert.deepEqual(r.items[0].mistakes[0], { words: "show", type: "grammar", correction: "shows", explanation: '"This study" is one thing, so the verb needs the form that goes with one thing.', note: 'When the subject is one person or thing, present-tense verbs usually end in -s: "it shows", "the study shows".' }, "every WT4 column is read");
   assert.equal(r.patterns[0].type, "grammar");
   assert.equal(r.patterns[0].count, 3);
   assert.ok(r.firstFocus.startsWith("Most of the mistakes"));
@@ -171,6 +176,8 @@ test("sentence review reply is read and matched to the sentences sent", () => {
   assert.deepEqual(m.cards.map((c) => [c.n, c.matchedBy, c.echoDiffers]), [[2, "number", false], [4, "number", false], [5, "number", false]]);
   assert.equal(C.parseReply(fixtureReply, P.markers).kind, "feedback", "not mistaken for a summary");
   assert.equal(C.rewriteCheck(fixtureText, fixtureReply).flagged, false, "the tutor's exact copies of sentences are quotes");
+  const ctx = S.paragraphAround(fixtureText, ss4(fixtureText).start, ss4(fixtureText).end);
+  assert.ok(ctx.before.startsWith("This study show") && ctx.after === "", "paragraph context around S4");
 });
 
 test("sentence review matching is tolerant", () => {

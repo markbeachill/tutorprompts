@@ -77,7 +77,16 @@
 
   // ------------------------------------------------------------------ reading a reply
   const CHAT_UI_LINE = /^(Pasted text\s*\([^)]*\)(\.txt)?|Copy|Copied!?|Edit|Retry|Share|text|plaintext)$/i;
-  const LABEL = /^(first focus|tool|sentence|original|words?|mistake|problem|type|mistake type|hint|why|explanation|patterns?|most affects meaning)\s*:\s*(.*)$/i;
+  const LABEL =
+    /^(first focus|tool|sentence|original|words?|mistake in context|mistake|problem|type|mistake type|type of mistake|correction only|correction|hint|why|explanation|plain english grammar note|grammar note|note|patterns?|most affects meaning)\s*:\s*(.*)$/i;
+  // Label -> field of a mistake. Every WT4 table column has a field.
+  const MISTAKE_FIELD = {
+    words: "words", word: "words", "mistake in context": "words", mistake: "words", problem: "words",
+    type: "type", "mistake type": "type", "type of mistake": "type",
+    correction: "correction", "correction only": "correction",
+    explanation: "explanation", hint: "explanation", why: "explanation",
+    "grammar note": "note", "plain english grammar note": "note", note: "note",
+  };
   const BRACKET_HEADER = /^\[S\s?(\d{1,4})\]\s*[:.\-–—]?\s*(.*)$/i;
   const HEADER = /^(?:sentence\s+\[?S?|\[?S)\s?(\d{1,4})\]?\s*(?:[:.)\-–—]\s*(.*))?$/i;
 
@@ -114,10 +123,10 @@
         return;
       }
       if (!mistake || mistake[key]) {
-        mistake = { words: "", type: "", hint: "" };
+        mistake = { words: "", type: "", correction: "", explanation: "", note: "" };
         cur.mistakes.push(mistake);
       }
-      mistake[key] = key === "words" ? unquote(value) : value;
+      mistake[key] = key === "words" || key === "correction" ? unquote(value) : value;
       last = [mistake, key];
     };
     for (const raw of lines) {
@@ -156,9 +165,7 @@
             cur.sentence = unquote(value);
             last = [cur, "sentence"];
           } else result.otherLines.push(line);
-        } else if (key === "words" || key === "word" || key === "mistake" || key === "problem") addMistakeField("words", value);
-        else if (key === "type" || key === "mistake type") addMistakeField("type", value);
-        else addMistakeField("hint", value);
+        } else addMistakeField(MISTAKE_FIELD[key], value);
         continue;
       }
       if ((m = BRACKET_HEADER.exec(line) || HEADER.exec(line))) {
@@ -183,7 +190,7 @@
       } else if (cur) cur.notes.push(line);
       else if (result.hasStart || result.items.length) result.otherLines.push(line);
     }
-    for (const it of result.items) it.mistakes = it.mistakes.filter((x) => x.words || x.type || x.hint);
+    for (const it of result.items) it.mistakes = it.mistakes.filter((x) => x.words || x.type || x.correction || x.explanation || x.note);
     result.found = result.items.some((it) => it.mistakes.length) || (result.noMistakes && result.hasStart);
     return result;
   }
@@ -356,6 +363,18 @@
     return out;
   }
 
+  /* The paragraph around [from, to) in text: the block between blank lines.
+     Returns {start, end, before, after}. */
+  function paragraphAround(text, from, to) {
+    const src = String(text || "");
+    let start = src.lastIndexOf("\n\n", Math.max(0, from - 1));
+    start = start === -1 ? 0 : start + 2;
+    let end = src.indexOf("\n\n", to);
+    if (end === -1) end = src.length;
+    while (start < from && /\s/.test(src[start])) start++;
+    return { start, end, before: src.slice(start, from), after: src.slice(to, end).replace(/\s+$/, "") };
+  }
+
   /* Counts of statuses for a progress line. */
   function tally(statuses) {
     const t = { total: 0, open: 0 };
@@ -376,6 +395,7 @@
     highlightSegments,
     locateText,
     splitParagraphs,
+    paragraphAround,
     similarity,
     tally,
   };

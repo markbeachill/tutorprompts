@@ -319,3 +319,55 @@ summary.dd-fb-head::before { content: "\25B8"; color: #4b3f87; font-size: 0.85re
 .dd-rv-msg.dd-bad { color: #9b2c1c; }
 .dd-rv-label { font-size: 0.78rem; color: var(--muted); margin: 0 0 2px; }
 @media (max-width: 900px) { .dd-rv-card { grid-template-columns: minmax(0, 1fr); } }
+
+/* Sentence editor (Review and correct, sentence by sentence) */
+.dd-rv-top > summary { cursor: pointer; }
+.dd-ed-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dd-ed-pos { white-space: nowrap; }
+.dd-ed-chips { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.dd-ed-chip {
+  font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; min-width: 40px; padding: 2px 8px;
+  border-radius: 999px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink);
+}
+.dd-ed-chip[data-status="fixed"] { background: #e3f2e8; border-color: #2f7d4f; color: #1f5b3a; }
+.dd-ed-chip[data-status="unsure"] { background: #fff2d9; border-color: #c98a1b; }
+.dd-ed-chip[data-status="skipped"] { color: var(--muted); }
+.dd-ed-chip[aria-current="true"] { outline: 3px solid rgba(36, 90, 115, 0.45); outline-offset: 1px; }
+.dd-ed-chip.dd-unsaved::after { content: " •"; color: var(--accent2); }
+.dd-ed { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap: 16px; align-items: start; }
+.dd-ed-main { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--line-strong); border-radius: var(--radius); padding: 14px 18px; min-width: 0; }
+.dd-ed[data-status="fixed"] .dd-ed-main { border-left-color: #2f7d4f; }
+.dd-ed[data-status="unsure"] .dd-ed-main { border-left-color: #c98a1b; }
+.dd-ed[data-status="skipped"] .dd-ed-main { border-left-color: #9aa3b2; }
+.dd-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dd-ed-head h2 { font-size: 1rem; margin: 0; display: flex; align-items: center; gap: 8px; }
+.dd-ed-unsaved { font-size: 0.75rem; font-weight: 700; color: var(--accent2); }
+.dd-ed-label { font-size: 0.85rem; font-weight: 650; margin: 12px 0 4px; color: var(--muted); }
+.dd-ed-label label { color: var(--ink); }
+textarea.dd-ed-box, .dd-ed-ctx {
+  width: 100%; min-height: 9em; padding: 14px 16px; font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-size: 1.18rem; line-height: 1.75; border: 1px solid var(--line-strong); border-radius: 10px; background: #fffefa;
+}
+.dd-ed-ctx { white-space: pre-wrap; }
+.dd-ed-ro { color: #6b7280; }
+.dd-ed-inline { background: #eef5f7; box-shadow: 0 0 0 2px #9cc3d3; border-radius: 4px; padding: 1px 3px; outline: none; color: var(--ink); }
+.dd-ed-inline:focus { box-shadow: 0 0 0 3px var(--accent); background: #fff; }
+.dd-ed-actions { margin-top: 10px; align-items: center; }
+.dd-ed-gap { flex: 1; }
+.dd-ed-orig { margin-top: 14px; border-top: 1px dashed var(--line-strong); padding-top: 4px; }
+.dd-ed-orig .dd-rv-original { background: var(--bg); border-radius: 10px; padding: 10px 14px; color: #4b5563; font-size: 1.05rem; }
+.dd-ed-this { color: var(--ink); }
+.dd-ed-info { position: sticky; top: 0; background: var(--ai); border: 1px solid var(--ai-line); border-left: 5px solid #8a7bc8; border-radius: var(--radius); padding: 12px 16px; min-width: 0; }
+.dd-ed-info h2 { font-size: 1rem; margin: 0 0 8px; }
+.dd-mi { background: rgba(255, 255, 255, 0.75); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 0.93rem; }
+.dd-mi-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.dd-mi-num { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent2); color: #fff; font-size: 0.8rem; font-weight: 700; }
+.dd-mi-row { display: grid; grid-template-columns: 7.5em 1fr; gap: 8px; padding: 3px 0; border-top: 1px solid rgba(0, 0, 0, 0.05); }
+.dd-mi-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); padding-top: 2px; }
+.dd-mi-words span:last-child { font-weight: 650; }
+.dd-mi-corr span:last-child { font-weight: 700; color: #1f5b3a; }
+.dd-mi-explain { margin-top: 6px; }
+.dd-rv-corr { font-weight: 700; color: #1f5b3a; }
+.dd-ed-tip { margin: 4px 0 0; }
+@media (max-width: 1000px) { .dd-ed { grid-template-columns: minmax(0, 1fr); } .dd-ed-info { position: static; } }
+.dd-rv-top[open] .dd-rv-top-preview { display: none; }

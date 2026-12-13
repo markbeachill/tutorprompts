@@ -6,30 +6,42 @@ S2
 Sentence: This study show how advertising effect young audiences.
 Words: show
 Type: grammar
-Hint: "This study" is one thing. Which form of the verb goes with one thing?
+Correction: shows
+Explanation: "This study" is one thing, so the verb needs the form that goes with one thing.
+Grammar note: When the subject is one person or thing, present-tense verbs usually end in -s: "it shows", "the study shows".
 
 Words: effect
 Type: word choice
-Hint: This word is usually a noun. You need the word for the action here. Made-up example: The weather can change how we feel.
+Correction: affects
+Explanation: "Effect" is usually a noun (a thing). Here you need the action word.
+Grammar note: Affect is the doing word; effect is the result. Made-up example: The rain affects the match; the effect is a slower game.
 
 **S4**
 **Sentence:** Smith 2020 argues that adverts is designed to be memorable.
 **Words:** Smith 2020
 **Type:** visible technical referencing slip
-**Hint:** In this citation style the year normally sits inside brackets.
+**Correction:** Smith (2020)
+**Explanation:** In this citation style the year goes inside brackets.
+**Grammar note:** Author, then the year in brackets.
 
 **Words:** adverts is
 **Type:** grammar
-**Hint:** "Adverts" is plural. Check the verb that goes with it.
+**Correction:** adverts are
+**Explanation:** "Adverts" is plural, so it needs the plural verb.
+**Grammar note:** More than one thing takes "are", not "is".
 
 S5
 Sentence: The results was clear; children rememberd more adverts after a week.
 Words: results was
 Type: grammar
-Hint: The subject is plural. Check the verb.
+Correction: results were
+Explanation: The subject is plural, so the past-tense verb is "were".
+Grammar note: Use "was" for one thing and "were" for more than one.
 Words: rememberd
 Type: spelling
-Hint: A letter is missing near the end of this word. Say it slowly
+Correction: remembered
+Explanation: The past tense of "remember" adds -ed, so the word has an e before the d.
+Grammar note: Most past-tense verbs end in -ed. Say the word slowly
 and listen for each sound.
 
 Patterns:

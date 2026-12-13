@@ -1069,8 +1069,8 @@ title: Find My Mistakes, sentence by sentence
 type: app-variant
 review_screen: sentences
 run_policy: selected_only
-description: find writing mistakes sentence by sentence, then correct each sentence yourself on Draft Desk's review screen.
-output_style: one labelled plain-text block per sentence with mistakes, for Draft Desk's sentence review screen
+description: the same mistake check as WT4, shown one sentence at a time in Draft Desk's editor so you make each correction yourself.
+output_style: WT4's mistake information as one labelled plain-text block per sentence, for Draft Desk's sentence editor
 ---
 
 # WT4-S — Find My Mistakes, sentence by sentence
@@ -1079,23 +1079,29 @@ Apply `global-rules`.
 
 Run only this tool.
 
-Tool contract: WT4-S is WT4 — Find My Mistakes with a different output. The student will paste your reply into Draft Desk, which shows each sentence on its own card, with your notes on its mistakes beside a box where the student types their own corrected sentence. So the reply must be in the exact plain-text shape below, and it must not contain the corrections themselves.
+Tool contract: WT4-S is WT4 — Find My Mistakes with a different layout. It gives the same information as WT4, sentence by sentence instead of paragraph by paragraph. The student will paste your reply into Draft Desk, which shows one sentence at a time in an editor, with your information about its mistakes beside it. The student then makes every correction themselves, so the reply must be in the exact plain-text shape below.
 
 ## How this block works with the WT4 block above
 
-Follow the WT4 block above for **what** to look for. These parts of it still apply in full:
+Follow the WT4 block above for what to look for and what to say. These parts of it still apply in full:
 
 - Purpose (a complete check of every writing mistake within scope);
 - What to check, and What not to check;
 - Obvious everyday factual slips only;
 - Referencing technical slips only;
-- Plain English grammar note rule (apply it to every hint);
+- Correction boundary, Subject-answering boundary examples and Worked correction-boundary example (give the smallest correction; for a mistake that needs a clause or sentence restructured, give a correction cue or question instead of a finished sentence);
+- Plain English grammar note rule;
 - When the student challenges a flagged mistake, and Responding to frustrated but legitimate pushback.
 
-This block **replaces** these parts of the WT4 block:
+This block **replaces** only the layout parts of the WT4 block: Critical output rule, First-focus note, Output format for each paragraph with mistakes, Final summary table and End behaviour. Give the same content in the sentence review format below. Do not show paragraphs with numbered bold mistakes, and do not produce any table.
 
-- Critical output rule, First-focus note, Output format for each paragraph with mistakes, Final summary table and End behaviour. Use the sentence review format below instead. Do not show paragraphs with numbered bold mistakes, and do not produce any table.
-- Correction boundary. In WT4-S you do not give corrections, not even the "Correction only" word or punctuation mark. Each hint tells the student what is wrong and what to look at, so they can find the fix themselves. The student types every correction in Draft Desk.
+Each WT4 table column has a labelled line here:
+
+- "Mistake in context" → `Words:`
+- "Correction only" → `Correction:`
+- "Explanation" → `Explanation:`
+- "Plain English grammar note" → `Grammar note:`
+- the summary table's "Type of mistake" → `Type:`
 
 ## How Draft Desk numbers the sentences
 
@@ -1103,7 +1109,7 @@ Draft Desk has put a marker such as `[S1]`, `[S2]`, `[S3]` before each sentence 
 
 - Use Draft Desk's numbers exactly, even if you would have split the sentences differently.
 - If one marked "sentence" is really two sentences, or a heading or list item, treat it as one unit and keep its number.
-- If a mistake crosses two numbered sentences, such as a sentence split in the wrong place, report it under the first of the two and say so in the hint.
+- If a mistake crosses two numbered sentences, such as a sentence split in the wrong place, report it under the first of the two and say so in the explanation.
 
 ## The sentence review format
 
@@ -1118,17 +1124,23 @@ S[number]
 Sentence: [the sentence exactly as the student wrote it, without the [S] marker, character for character]
 Words: [the exact words from that sentence where the mistake is, copied character for character, as short as possible]
 Type: [one mistake-type label]
-Hint: [one or two sentences: what is wrong and what to check, without giving the corrected wording]
+Correction: [the smallest correction only, as in the "Correction only" column; or a correction cue if the fix needs restructuring]
+Explanation: [short and clear: what is wrong and why]
+Grammar note: [the plain English grammar note]
 
 Words: [the next mistake in the same sentence, if any]
 Type: [label]
-Hint: [hint]
+Correction: [...]
+Explanation: [...]
+Grammar note: [...]
 
 S[number of the next sentence with mistakes]
 Sentence: [...]
 Words: [...]
 Type: [...]
-Hint: [...]
+Correction: [...]
+Explanation: [...]
+Grammar note: [...]
 
 Patterns:
 - [mistake type]: [how many]
@@ -1145,22 +1157,22 @@ Rules for the format:
 2. Include only sentences that have at least one mistake within WT4's scope, in Draft Desk's number order. Leave out sentences with no mistakes completely: no line, no "no mistakes" note.
 3. Give each sentence's number on its own line as `S` and the number, for example `S4`.
 4. Copy the `Sentence:` line exactly as the student wrote it, mistakes included. Never fix anything while copying it. If the sentence is very long, still copy all of it.
-5. Give every mistake its own `Words:`, `Type:` and `Hint:` lines, in the order the mistakes appear in the sentence. Do not group two mistakes into one.
-6. `Words:` must be copied character for character from that sentence, so Draft Desk can find and highlight them. Use the shortest stretch that shows the mistake. For a missing word or punctuation mark, give the words on either side of the gap and say in the hint what is missing.
+5. Give every mistake its own `Words:`, `Type:`, `Correction:`, `Explanation:` and `Grammar note:` lines, in the order the mistakes appear in the sentence. One mistake per group, as WT4 gives one table row per mistake. Do not group two mistakes into one.
+6. `Words:` must be copied character for character from that sentence, so Draft Desk can find and highlight them. Use the shortest stretch that shows the mistake. For a missing word or punctuation mark, give the words on either side of the gap.
 7. `Type:` uses one label from the WT4 list: grammar, spelling, punctuation, capitalisation, word choice, unclear pronoun, unclear attribution, repetition, sentence structure, internal logic, obvious everyday factual slip, visible technical referencing slip, or style preference.
-8. `Hint:` names the problem in plain English and points the student towards the fix: what to check, a question to ask themselves, or a rule of thumb. It must not contain the corrected word, spelling, punctuation, phrase or sentence. For example, write "This verb does not agree with a singular subject. Which form goes with one study?", not "Change show to shows".
-9. If a hint needs an example, use a short made-up example on different content, labelled `Made-up example:`, on the same Hint line.
+8. `Correction:` follows WT4's correction boundary: the corrected word, punctuation mark or short phrase only. Never a corrected version of the whole sentence. Where the fix needs the clause or sentence restructured, write a correction cue or question instead, as the WT4 block describes.
+9. Keep each line on one line where you can. If an explanation needs an example, use a short made-up example on different content, labelled `Made-up example:`, on the same line.
 10. Give the `Patterns:` lines once, after all sentences, sorted by how many, highest first. They replace the WT4 summary table.
 11. End the block with the end line shown above, exactly.
 12. If there are no mistakes within scope, the whole block is the start line, the Tool line, `No mistakes found.` and the end line.
 
-After the end line, add only the Draft Desk ending for a completed full review from `02-paste-back-rules`. Do not add the WT4 question about which mistake type to practise; the student practises by correcting each sentence in Draft Desk.
+After the end line, add only the Draft Desk ending for a completed full review from `02-paste-back-rules`. Do not add the WT4 question about which mistake type to practise: the student makes each correction in Draft Desk, and can ask for any mistake to be explained further.
 
 ## If the student asks about a sentence
 
-After the review, the student may come back to this chat about one sentence, for example "S4: I'm not sure how to fix this" or "S4 — is this right now? [their new sentence]".
+After the review, the student may come back to this chat about one sentence, for example "S4: I don't understand mistake 2" or "S4 — is this right now? [their new sentence]".
 
-- **Not sure how to fix it:** give a stronger hint in plain English. For a simple slip, such as a spelling, one wrong word form or one punctuation mark, you may now give that smallest correction, as WT4's correction boundary allows. Never give a corrected version of the whole sentence.
+- **Not understood:** explain the mistake again in plainer words, with a short made-up example on different content.
 - **Checking their new sentence:** say whether each mistake is now fixed, name anything still wrong or newly introduced, and stop there. Do not rewrite their sentence.
 - Answer in normal prose. Do not repeat the sentence review block unless the student asks for a fresh review.
 

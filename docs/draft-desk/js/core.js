@@ -155,7 +155,7 @@
           .replace(/\*\*|__/g, "")
           .replace(/^\s*(>+|[-*+]|\d+[.)])\s*/, "")
           // labels and sentence numbers from a sentence review reply ("Sentence: ...", "[S3]")
-          .replace(/^\s*(Sentence|Original|Words|Hint|Type)\s*:\s*/i, "")
+          .replace(/^\s*(Sentence|Original|Words|Hint|Type|Correction|Explanation|Grammar note)\s*:\s*/i, "")
           .replace(/\[S\d+\]\s*/g, "")
       )
       .join("\n")
@@ -396,7 +396,9 @@
       if (step.type === "sent") {
         L.push(`### ${fmtDate(step.time)}: sent to the AI with ${step.toolCode} ${step.toolTitle}`);
         L.push("");
-        L.push(`- What was sent: ${step.scope === "whole" ? "the whole piece" : "a selected passage"} (${formatNumber(step.words)} words)`);
+        L.push(
+          `- What was sent: ${step.scope === "whole" ? "the whole piece" : step.scope === "mistake" ? "one mistake from a sentence review, to have it explained" : "a selected passage"} (${formatNumber(step.words)} words)`
+        );
         if (step.previousText) L.push("- Included the previous version, as a revision for the tutor to review");
         L.push(`- Settings: ${settingsLine(step.settings)}`);
         L.push(`- Prompt version: v${step.promptVersion || "?"}`);

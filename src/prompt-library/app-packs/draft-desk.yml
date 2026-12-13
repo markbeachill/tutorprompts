@@ -18,3 +18,4 @@ include_tools:
 # app prompt is unchanged.
 include_variants:
   - wt4-sentence-review.md
+  - wt5-explain-mistake.md

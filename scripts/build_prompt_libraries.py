@@ -1177,7 +1177,11 @@ def app_tool_spec(app: Dict[str, object], tool: ToolMeta, source_by_id: Dict[str
 # and boundaries still apply. Variants exist only in app packs: no library, menu or
 # tool-metadata entry.
 APP_VARIANT_KEYS = ("id", "variant_code", "base_tool", "title", "description", "review_screen")
-APP_REVIEW_SCREENS = {"sentences"}
+# sentences: replies open Draft Desk's sentence editor. none: an ordinary reply.
+APP_REVIEW_SCREENS = {"sentences", "none"}
+# picker: shown (in the tool list) or hidden (built by a Draft Desk button, such as
+# "Explain this mistake more" on the sentence editor).
+APP_PICKER_VALUES = {"shown", "hidden"}
 
 
 def read_app_variant(name: str, metadata: Dict[str, ToolMeta]) -> Dict[str, str]:
@@ -1191,6 +1195,9 @@ def read_app_variant(name: str, metadata: Dict[str, ToolMeta]) -> Dict[str, str]
         raise ValueError(f"{rel}: app variants must set type: app-variant")
     if fm["review_screen"] not in APP_REVIEW_SCREENS:
         raise ValueError(f"{rel}: unknown review_screen {fm['review_screen']!r}")
+    picker = fm.get("picker", "shown")
+    if picker not in APP_PICKER_VALUES:
+        raise ValueError(f"{rel}: picker must be shown or hidden")
     if re.search(r"^tool_code:", block, flags=re.MULTILINE):
         raise ValueError(f"{rel}: an app variant must not carry tool_code (it is not a tool block)")
     base_id = tool_id_from_selector(fm["base_tool"], metadata)
@@ -1205,6 +1212,7 @@ def read_app_variant(name: str, metadata: Dict[str, ToolMeta]) -> Dict[str, str]
         "description": fm["description"],
         "base_id": base_id,
         "review_screen": fm["review_screen"],
+        "picker": picker,
     }
 
 
@@ -1235,8 +1243,12 @@ def configured_app_specs(metadata: Dict[str, ToolMeta]) -> List[tuple[Dict[str, 
                 if variant["base_id"] == tool_id:
                     specs.append(app_tool_spec(app, metadata[tool_id], source_by_id, variant))
         for variant in variants:
+            # A hidden variant (built by a Draft Desk button) does not need its base tool
+            # in the tool list; a shown one is listed after its base tool.
             if variant["base_id"] not in tool_ids:
-                raise ValueError(f"{pack_file}: variant {variant['code']} needs its base tool in include_tools")
+                if variant["picker"] != "hidden":
+                    raise ValueError(f"{pack_file}: variant {variant['code']} needs its base tool in include_tools")
+                specs.append(app_tool_spec(app, metadata[variant["base_id"]], source_by_id, variant))
         result.append((app, specs))
     return result
 
@@ -1328,11 +1340,11 @@ def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
             if variant:
                 # Draft Desk numbers the sentences it sends ([S1], [S2] ...) and opens
                 # its sentence review screen for replies to this tool.
-                entry.update({
-                    "base_code": tool.code,
-                    "review_screen": str(variant["review_screen"]),  # type: ignore[index]
-                    "sentence_numbers": True,
-                })
+                entry["base_code"] = tool.code
+                entry["picker"] = str(variant["picker"])  # type: ignore[index]
+                if variant["review_screen"] == "sentences":  # type: ignore[index]
+                    entry["review_screen"] = "sentences"
+                    entry["sentence_numbers"] = True
             entry.update({
                 "file": latest.name,
                 "characters": len(text),
