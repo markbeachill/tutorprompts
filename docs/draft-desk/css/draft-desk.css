@@ -60,7 +60,8 @@ code { background: var(--soft); padding: 0 4px; border-radius: 4px; font-size: 0
 /* Tabs bar, which can be hidden ("Hide") to leave just the draft */
 .dd-tabs-bar { display: flex; align-items: flex-end; gap: 8px; padding: 6px 12px 0; background: var(--paper); border-bottom: 1px solid var(--line); }
 .dd-tabs-bar > .dd-btn { margin-bottom: 6px; }
-body.dd-folded .dd-tabs-bar, body.dd-folded .dd-toolbar, body.dd-folded .dd-editor-note { display: none; }
+body.dd-folded .dd-tabs-bar, body.dd-folded .dd-ribbon, body.dd-folded .dd-editor-note { display: none; }
+body.dd-noribbon .dd-ribbon, body[data-ribbon="no"] .dd-ribbon { display: none; }
 
 input[type="text"], select, textarea {
   font: inherit; color: inherit; background: var(--panel);
@@ -105,16 +106,27 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
 .dd-splitter:focus-visible { background: #8fb3d9; box-shadow: inset 0 0 0 2px #1f5fa8; }
 .dd-main.dd-resizing { cursor: col-resize; user-select: none; }
 
-/* Write: the draft alone, centred. */
-.dd-main[data-tab="write"] { grid-template-columns: minmax(0, 1fr); }
-.dd-main[data-tab="write"] .dd-side, .dd-main[data-tab="write"] .dd-splitter { display: none; }
-.dd-main[data-tab="write"] .dd-editor { max-width: 900px; width: 100%; margin: 0 auto; }
-.dd-main[data-tab="write"] .dd-toolbar { max-width: 864px; width: calc(100% - 36px); margin-left: auto; margin-right: auto; }
+/* File and Draft: the draft alone, centred, as wide as its layout asks. */
+.dd-main[data-view="alone"] { grid-template-columns: minmax(0, 1fr); }
+.dd-main[data-view="alone"] .dd-side, .dd-main[data-view="alone"] .dd-splitter { display: none; }
+.dd-main[data-view="alone"] .dd-editor { max-width: var(--dd-box, 900px); width: 100%; margin: 0 auto; padding-top: 10px; }
+.dd-main[data-view="alone"] .dd-editor-note { max-width: var(--dd-box, 900px); width: 100%; margin: 0 auto; }
+
+/* Paste reply, Options and Drafts: a full page, without the draft. */
+.dd-page { display: none; }
+.dd-main[data-view="page"] { grid-template-columns: minmax(0, 1fr); }
+.dd-main[data-view="page"] .dd-draft, .dd-main[data-view="page"] .dd-side, .dd-main[data-view="page"] .dd-splitter { display: none; }
+.dd-main[data-view="page"] .dd-page:not([hidden]) { display: block; min-height: 0; overflow: auto; padding: 18px 22px 40px; }
+.dd-page-inner { max-width: 980px; margin: 0 auto; }
+.dd-page-wide { max-width: 1300px; }
+.dd-page h1 { font-size: 1.3rem; margin: 0 0 6px; }
+#dd-paste-text { min-height: 45vh; font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-size: 1rem; line-height: 1.6; padding: 12px 14px; }
+.dd-main[data-view="side"] .dd-draft .dd-editor { padding-top: 10px; }
 
 /* Review: a report in place of the draft, with the Update button fixed at the top. */
 .dd-review { display: none; }
 .dd-main[data-tab="review"] { grid-template-columns: minmax(0, 1fr); }
-.dd-main[data-tab="review"] .dd-draft, .dd-main[data-tab="review"] .dd-side, .dd-main[data-tab="review"] .dd-splitter { display: none; }
+.dd-main[data-tab="review"] .dd-draft, .dd-main[data-tab="review"] .dd-side, .dd-main[data-tab="review"] .dd-splitter, .dd-main[data-tab="review"] .dd-page { display: none; }
 .dd-main[data-tab="review"] .dd-review { display: block; min-height: 0; overflow: auto; padding: 0 18px 30px; }
 
 .dd-pane { min-height: 0; display: flex; flex-direction: column; }
@@ -129,10 +141,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
 .dd-editor-note { margin: 0; padding: 6px 18px 10px; font-size: 0.8rem; color: var(--muted); }
 
 /* CodeMirror and fallback textarea */
-.dd-editor .cm-editor { height: 100%; font-size: 1.04rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.dd-editor .cm-editor { height: 100%; font-size: var(--dd-fs, 1.04rem); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .dd-editor .cm-editor.cm-focused { outline: 3px solid rgba(36, 90, 115, 0.25); }
-.dd-editor .cm-scroller { overflow: auto; font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; line-height: 1.75; padding: 18px 8px; }
-.dd-editor .cm-content { max-width: 74ch; margin: 0 auto; caret-color: var(--ink); }
+.dd-editor .cm-scroller { overflow: auto; font-family: var(--dd-font, Georgia, serif); line-height: var(--dd-lh, 1.75); padding: 18px 8px; }
+.dd-editor .cm-content { max-width: var(--dd-measure, 74ch); margin: 0 auto; caret-color: var(--ink); }
 .dd-editor .cm-placeholder { color: #8b949e; font-style: italic; }
 .cm-md-h { font-family: ui-sans-serif, system-ui, sans-serif; font-weight: 700; }
 .cm-md-h1 { font-size: 1.45em; }
@@ -145,14 +157,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
 .cm-md-list { color: var(--accent); font-weight: 700; }
 .dd-textarea {
   width: 100%; height: 100%; min-height: 360px; resize: none; padding: 18px 22px;
-  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-size: 1.04rem; line-height: 1.75;
+  font-family: var(--dd-font, Georgia, serif); font-size: var(--dd-fs, 1.04rem); line-height: var(--dd-lh, 1.75);
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
 }
 
 /* Tabs */
-.dd-tabs { display: flex; gap: 2px; }
+.dd-tabs { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
 .dd-tab {
-  font: inherit; font-size: 0.92rem; font-weight: 620; cursor: pointer; color: var(--muted);
+  font: inherit; font-size: 0.92rem; font-weight: 620; cursor: pointer; white-space: nowrap; flex: none; color: var(--muted);
   background: transparent; border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; padding: 7px 14px;
 }
 .dd-tab:hover { color: var(--ink); }
@@ -273,12 +285,8 @@ summary.dd-fb-head::before { content: "\25B8"; color: #4b3f87; font-size: 0.85re
   .dd-grid { grid-template-columns: 1fr; }
 }
 
-/* Formatting toolbar */
-.dd-toolbar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 3px;
-  margin: 0 18px 6px; padding: 4px 6px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-}
+/* Formatting toolbar (in the Draft ribbon) */
+.dd-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
 .dd-tb {
   font: inherit; font-size: 0.86rem; font-weight: 620; min-width: 32px; height: 30px; padding: 0 8px;
   color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 7px; cursor: pointer;
@@ -458,3 +466,61 @@ body.dd-sending #dd-send-status::before { content: ""; display: inline-block; wi
 .dd-fb-you p { margin: 2px 0 0; white-space: pre-wrap; }
 .dd-followup { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--ai-line); display: flex; flex-direction: column; gap: 4px; }
 .dd-followup textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 8px; resize: vertical; }
+
+/* Ribbons under the tabs (File, Draft, Versions and history), Word style */
+.dd-ribbon { background: var(--bg); border-bottom: 1px solid var(--line); }
+.dd-rb { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; padding: 6px 10px 4px; }
+.dd-rb-group { display: flex; flex-direction: column; justify-content: space-between; padding: 0 12px; border-right: 1px solid var(--line); }
+.dd-rb-group:last-child { border-right: 0; }
+.dd-rb-end { margin-left: auto; }
+.dd-rb-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 34px; }
+.dd-rb-cap { font-size: 0.72rem; color: var(--muted); text-align: center; padding-top: 2px; }
+.dd-rb-cap .dd-linkbtn { font-size: 0.72rem; margin-left: 4px; }
+.dd-rbb {
+  font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--ink); cursor: pointer;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; white-space: nowrap;
+}
+.dd-rbb:hover { background: var(--soft); border-color: var(--accent); }
+.dd-rbb-danger { color: #8a2b1d; }
+.dd-rbb.dd-file input { display: none; }
+.dd-layout { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.dd-lay { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.dd-lay select { font-size: 0.85rem; padding: 3px 6px; }
+.dd-lay-size { display: inline-flex; align-items: center; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.dd-lay-size output { min-width: 3.4em; text-align: center; color: var(--ink); font-weight: 700; font-size: 0.85rem; }
+.dd-layout-wide .dd-lay { font-size: 0.9rem; }
+.dd-h3 { font-size: 0.95rem; margin: 12px 0 6px; }
+
+/* Ask AI tutor: steps */
+.dd-stepper { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 0; margin: 0 0 12px; }
+.dd-stepper button {
+  font: inherit; font-size: 0.86rem; font-weight: 620; cursor: pointer; color: var(--muted);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 6px;
+}
+.dd-stepper button[aria-current="step"] { color: #fff; background: var(--accent); border-color: var(--accent); }
+.dd-stepper button[aria-current="step"] .dd-step { background: #fff; }
+.dd-stepper button.dd-done { color: var(--accent); border-color: var(--accent); }
+.dd-wiz { min-height: 220px; }
+.dd-wiz-nav { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.dd-wiz-nav .dd-small { flex: 1; text-align: center; }
+.dd-scope-cards { display: grid; gap: 8px; }
+.dd-scope-card { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; }
+.dd-scope-card:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+.dd-scope-card .dd-small { display: block; margin-left: 22px; }
+.dd-optsum { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 0.9rem; }
+.dd-optsum dt { font-weight: 700; color: var(--muted); }
+.dd-optsum dd { margin: 0; }
+
+/* Feedback: match the text style of draft and feedback */
+.dd-fb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.dd-main[data-tab="feedback"].dd-match-draft .dd-fb-body { font-family: var(--dd-font); font-size: var(--dd-fs); line-height: var(--dd-lh); }
+.dd-main[data-tab="feedback"].dd-match-feedback .dd-editor { --dd-font: var(--dd-fb-font); --dd-fs: var(--dd-fb-fs); --dd-lh: var(--dd-fb-lh); }
+
+/* Drafts page */
+.dd-newdraft { background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; padding: 12px 16px; margin-bottom: 16px; }
+.dd-newdraft h2 { font-size: 1.05rem; margin: 0 0 6px; }
+.dd-newdraft textarea { font-family: Georgia, serif; }
+.dd-piece-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.dd-piece-list .dd-piece-tile { min-height: 0; display: grid; grid-template-columns: minmax(180px, 1.2fr) auto auto minmax(0, 2fr); align-items: center; gap: 4px 16px; padding: 9px 14px; }
+.dd-piece-list .dd-piece-start { -webkit-line-clamp: 1; margin: 0; }
+@media (max-width: 900px) { .dd-piece-list .dd-piece-tile { grid-template-columns: 1fr; } }

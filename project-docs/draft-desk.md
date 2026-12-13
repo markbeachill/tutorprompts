@@ -39,6 +39,8 @@ docs/draft-desk/js/sentences.js                   Pure logic for Review and corr
 docs/draft-desk/js/editor.js                      Editor wrapper: CodeMirror 6, falls back to a textarea
 docs/draft-desk/js/format.js                      Pure formatting changes for the toolbar, shortcuts and right-click menu
 docs/draft-desk/js/app.js                         UI, local storage, history
+docs/draft-desk/js/layout.js                      Pure: draft layout choices (font, size, spacing, width) and their CSS variables
+docs/draft-desk/js/docx.js                        Pure: Markdown draft to a simple Word .docx (stored zip, no library)
 docs/draft-desk/vendor/codemirror-editor.js       VENDORED BUILD of src/draft-desk/editor/ (do not edit)
 
 src/draft-desk/editor/                            entry.js + package.json for the CodeMirror bundle
@@ -96,15 +98,21 @@ The tutor replies in labelled plain text between `=== DRAFT DESK SENTENCE REVIEW
 
 **Matching** (`matchReview`): by number first. If the tutor's `Sentence:` copy does not fit that number (similarity under 0.5), the sentence it best matches (0.6 or more) is used instead; items that fit nothing are shown at the end as notes Draft Desk could not match. If the tutor's copy differs from the student's sentence, the card says so and shows the student's own words. A reply pasted against "a prompt not sent from here" uses the tutor's copies as the sentences.
 
-## Layout (December 2026 redesign)
+## Layout (second redesign, 13 Dec 2026)
 
-Draft Desk is an editor first, laid out like ChordMusic:
+Draft Desk is an editor first, laid out like a word processor with a ribbon. Mark's decisions (13 Dec 2026) are below; "Pieces" are now called **Drafts** everywhere a student sees them (the code and saved data still say `pieces`).
 
-- **Top bar**: **‹ Pieces** (a sheet of tiles, one per piece: words, latest version, replies, last changed, first lines; **+ New piece**), the piece title (edit in place), a version badge (`v3`, `v3 · edited`, or "Not saved as a version yet"), the save status, **Save version** (Ctrl+S) and **Settings** (a sheet: tutor settings, AI-use record, draft download, backup and restore, delete piece).
-- **Tabs**: **Write** (the draft alone, centred), **Ask the tutor**, **Feedback** (with a count) and **Versions and history**. The last three sit beside the draft with the resizable divider. **Hide** folds the tabs and the formatting toolbar away to leave just the draft; **Show tabs** brings them back (`state.ui.folded`). **Rewrite beside the original** opens the paragraph review.
-- **Ask the tutor** is three steps: choose a tool, choose what to send (with the settings in one line and a **Change** link to Settings), copy the prompt.
-- **Each pane scrolls on its own** (draft, side panel, review). `.dd-main` has `grid-template-rows: minmax(0, 1fr)` and `overflow: hidden`; the CodeMirror scroller and each panel have `overflow: auto`. On narrow screens the page scrolls as one instead.
-- `state.ui.tab` is `write`, `ask`, `feedback`, `history` or `review`, and is also `#dd-main[data-tab]`, which drives the layout in CSS. There is no simple view for now (Mark, 13 Dec 2026).
+- **Top bar**: **‹ Drafts** (the Drafts page), the draft title (edit in place), the version badge, save status, **Save version** (Ctrl+S) and **Settings**.
+- **Tabs** (`TABS` in `app.js`): **File**, **Draft**, **Ask AI tutor**, **Paste reply**, **Feedback**, **Versions and history**, **Options**. Each tab has a view (`TAB_VIEW`, set as `#dd-main[data-view]`): `alone` (the draft alone, centred: File, Draft), `side` (draft beside a panel with the resizable divider: Ask, Feedback, History) or `page` (a full page without the draft: Paste reply, Options, the Drafts page). The draft stays visible in Ask so the student can select text.
+- **Ribbons** under File, Draft and Versions and history hold their buttons, Word-style, in captioned groups. File: new draft, Drafts, save version, download Markdown or **Word (.docx)**, backup, restore, AI-use record, delete draft, cut/copy/paste/select all. Draft: formatting, the layout controls, **Rewrite beside the original**, word count. History: save, compare, go back, history, record. **Collapse** hides the ribbon and keeps the tabs (`state.ui.bar = "tabs"`); **Hide** leaves just the draft, with **Show tabs** in the top bar (`"hidden"`).
+- **Layout** (`js/layout.js`, pure and tested): font (serif, sans, easy-read Verdana, monospace), size 80–200%, line spacing (compact to extra) and width (narrow, medium, wide, full width). Set per draft on the Draft ribbon or Options page; **Use for all new drafts** copies it to the Settings default; Settings has the default too. It only changes the screen (CSS variables on `#dd-main`), never the text or prompt.
+- **Ask AI tutor** is a four-step wizard beside the draft (tool, what to send, check options with a link to Options, send). `state.ui.askStep`.
+- **Paste reply** is a full page with a big box, "This is the reply to", **Clear** and **Save feedback**. After a paste or direct reply Draft Desk opens Feedback.
+- **Feedback** shows the draft beside the feedback, with a **Text style** toggle: Default (each keeps its own style), Like my draft (feedback in the draft's layout) or Like the feedback (draft in the feedback's style). Saved per draft as `options.fbMatch`.
+- **Options vs Settings.** **Options** (a page) is for this draft only: level, subject, task type, English and EAL (each can be "My default"), focus, brief, what you bring back, and how the draft looks. **Settings** (a sheet) is only what applies to all drafts: how you use AI, default English, default EAL, default layout. `tutorSettings()` merges the two into the settings a prompt gets. Older saved work is moved on load (`migratePiece`): the old shared settings are copied into every draft's Options, then removed from Settings, and the result is saved at once.
+- **Drafts page**: tiles or a list (`state.ui.draftsView`), **+ New draft** (title, a box to paste the text you are working on, or **Open a file** for .txt or .md; pasted text is saved as v0; level, subject and task type are copied from the current draft) and **Open a file** (a new draft from a file). The app reopens the last draft.
+- **Each pane scrolls on its own**. On narrow screens the tab row scrolls sideways and the page scrolls as one.
+- `state.ui.tab` is one of `TABS`, `drafts` or `review`, and is also `#dd-main[data-tab]`.
 
 ## Versions
 

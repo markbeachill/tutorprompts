@@ -14,6 +14,8 @@
   const S = window.DraftDeskSentences;
   const D = window.DraftDeskDiff;
   const F = window.DraftDeskFormat;
+  const L = window.DraftDeskLayout;
+  const X = window.DraftDeskDocx;
   const P = window.DRAFT_DESK_PROMPTS;
   const A = window.DraftDeskAI;
   const CN = window.DraftDeskConnect;
@@ -24,20 +26,46 @@
   const $ = (id) => document.getElementById(id);
 
   // ---------------------------------------------------------------- storage
+  // The per-draft options (Options tab). English and EAL are "" to use the Settings default.
+  const OPTION_KEYS = ["level", "subject", "taskType", "focus", "brief", "returnMode", "returnModeTouched"];
+  function defaultOptions() {
+    return { level: "", subject: "", taskType: "", focus: "", brief: "", returnMode: "feedback", returnModeTouched: false, englishVariety: "", eal: "", layout: {}, fbMatch: "default" };
+  }
+
   function newPiece(title) {
     const now = new Date().toISOString();
-    return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: title || "Untitled piece", created: now, updated: now, text: "", steps: [] };
+    return {
+      id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      title: title || "Untitled draft",
+      created: now,
+      updated: now,
+      text: "",
+      steps: [],
+      options: defaultOptions(),
+    };
+  }
+
+  /* Older saved work kept level, subject, brief and so on in shared settings. Copy them into
+     each draft that has no options yet, so nothing is lost. */
+  function migratePiece(p, shared) {
+    if (!p.options || typeof p.options !== "object") {
+      p.options = defaultOptions();
+      for (const k of OPTION_KEYS) if (shared && shared[k] !== undefined) p.options[k] = shared[k];
+    }
+    p.options = Object.assign(defaultOptions(), p.options);
+    if (!p.options.layout || typeof p.options.layout !== "object") p.options.layout = {};
   }
 
   function defaultState() {
-    const piece = newPiece("My first piece");
+    const piece = newPiece("My first draft");
     return {
       version: 1,
       currentPieceId: piece.id,
       pieces: [piece],
-      settings: { englishVariety: "UK English", level: "", subject: "", taskType: "", eal: false, focus: "", brief: "", returnMode: "feedback", returnModeTouched: false, ai: CN.defaults() },
+      // Settings apply to every draft. Per-draft choices live in piece.options.
+      settings: { englishVariety: "UK English", eal: false, layout: {}, ai: CN.defaults() },
       ui: {
-        tool: "", scope: "selection", tab: "write", returnTab: "feedback", folded: false, split: 55,
+        tool: "", scope: "selection", tab: "draft", returnTab: "feedback", bar: "full", split: 55, askStep: 1, draftsView: "tiles",
         reviewMode: "sentences", reviewId: "", reviewN: 0, reviewContext: false, reviewTopOpen: true, cmpA: "", cmpB: "now",
       },
     };
@@ -52,9 +80,16 @@
       const d = defaultState();
       s.settings = Object.assign(d.settings, s.settings || {});
       s.settings.ai = Object.assign(CN.defaults(), s.settings.ai || {});
+      if (!s.settings.layout || typeof s.settings.layout !== "object") s.settings.layout = {};
+      const oldFolded = s.ui && s.ui.folded;
       s.ui = Object.assign(d.ui, s.ui || {});
+      if (oldFolded && !(s.ui.bar && s.ui.bar !== "full")) s.ui.bar = "hidden";
+      delete s.ui.folded;
+      if (s.ui.tab === "write") s.ui.tab = "draft";
       if (!s.pieces.some((p) => p.id === s.currentPieceId)) s.currentPieceId = s.pieces[0].id;
-      if (!TABS.includes(s.ui.tab) && s.ui.tab !== "review") s.ui.tab = "write";
+      if (!TABS.includes(s.ui.tab) && !PAGES.includes(s.ui.tab)) s.ui.tab = "draft";
+      for (const p of s.pieces) migratePiece(p, s.settings);
+      for (const k of OPTION_KEYS) delete s.settings[k];
       s.pieces.forEach(numberVersions);
       return s;
     } catch (e) {
@@ -64,7 +99,12 @@
     }
   }
 
-  const TABS = ["write", "ask", "feedback", "history"];
+  // The tabs, in order. "drafts" (the home page) and "review" are pages without a tab.
+  const TABS = ["file", "draft", "ask", "paste", "feedback", "history", "options"];
+  const PAGES = ["drafts", "review"];
+  // What each tab shows: the draft alone, the draft with a panel beside it, or a full page.
+  const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "side", paste: "page", options: "page", drafts: "page", review: "review" };
+  const RIBBONS = { file: "dd-rb-file", draft: "dd-rb-draft", history: "dd-rb-history" };
 
   /* Versions are the "snapshot" steps, numbered v0, v1, v2 ... in order. Older saved work
      has snapshots without numbers; number them once, in order. */
@@ -210,9 +250,9 @@
       case "askSelection":
         state.ui.scope = "selection";
         document.querySelectorAll('input[name="dd-scope"]').forEach((r) => (r.checked = r.value === "selection"));
+        state.ui.askStep = 1;
         setTab("ask");
         updateScopeStatus();
-        $("dd-copy").focus();
         return true;
     }
     return false;
@@ -318,10 +358,13 @@
     renderVersionBadge();
   }
 
-  /* The piece chooser: one tile per piece, newest first. */
+  /* The Drafts page: every draft as a tile or a row, newest first. */
   function renderPieceGrid() {
     const host = $("dd-piece-grid");
     host.innerHTML = "";
+    const view = state.ui.draftsView === "list" ? "list" : "tiles";
+    host.className = view === "list" ? "dd-piece-list" : "dd-piece-grid";
+    document.querySelectorAll("[data-dview]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dview === view)));
     const sorted = [...state.pieces].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
     for (const p of sorted) {
       numberVersions(p);
@@ -332,13 +375,13 @@
       b.className = "dd-piece-tile";
       if (p.id === state.currentPieceId) b.setAttribute("aria-current", "true");
       b.innerHTML =
-        `<span class="dd-piece-name">${C.escapeHtml(p.title || "Untitled piece")}</span>` +
+        `<span class="dd-piece-name">${C.escapeHtml(p.title || "Untitled draft")}</span>` +
         `<span class="dd-small">${C.formatNumber(C.countWords(p.text))} words · ${vs.length ? "v" + vs[vs.length - 1].v : "no versions yet"} · ${fb} repl${fb === 1 ? "y" : "ies"}</span>` +
         `<span class="dd-small">Changed ${C.escapeHtml(C.fmtDate(p.updated || p.created))}</span>` +
-        (p.text.trim() ? `<span class="dd-piece-start">${C.escapeHtml(C.feedbackPreview(p.text, 120))}</span>` : "");
-      b.addEventListener("click", () => {
-        closeOverlay("dd-pieces");
-        if (p.id !== state.currentPieceId) switchPiece(p.id);
+        (p.text.trim() ? `<span class="dd-piece-start">${C.escapeHtml(C.feedbackPreview(p.text, view === "list" ? 160 : 120))}</span>` : "");
+      b.addEventListener("click", async () => {
+        if (p.id !== state.currentPieceId) await switchPiece(p.id);
+        setTab("draft");
       });
       host.appendChild(b);
     }
@@ -350,16 +393,52 @@
     saveNow();
     renderPieceTitle();
     await mountEditor();
-    if (state.ui.tab === "review") setTab("write");
+    writeOptionsToForm();
+    renderLayoutControls();
+    applyLayout();
+    if (state.ui.tab === "review") setTab("draft");
     renderAll();
   }
 
-  // ---------------------------------------------------------------- overlays (pieces, settings)
+  /* New draft: a title and, if the student wants, the text they are working on (saved as v0). */
+  function showNewDraftForm(text, title) {
+    if (state.ui.tab !== "drafts") setTab("drafts");
+    $("dd-newdraft").hidden = false;
+    $("dd-new-title").value = title || "";
+    $("dd-new-text").value = text || "";
+    $("dd-new-title").focus();
+  }
+
+  async function createDraft(title, text) {
+    const p = newPiece(title && title.trim() ? title.trim() : "Untitled draft");
+    // Start from this browser's usual level, subject and task, which students tend to keep.
+    const cur = piece();
+    if (cur && cur.options) for (const k of ["level", "subject", "taskType"]) p.options[k] = cur.options[k];
+    p.text = String(text || "").replace(/\r\n?/g, "\n");
+    state.pieces.push(p);
+    if (p.text.trim()) p.steps.push({ type: "snapshot", id: "v" + Date.now().toString(36), time: new Date().toISOString(), text: p.text, note: "when the draft was started", v: 0 });
+    $("dd-newdraft").hidden = true;
+    await switchPiece(p.id);
+    setTab("draft");
+    flash(p.text.trim() ? `New draft started with your text, saved as v0.` : "New draft started.");
+  }
+
+  function readTextFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return reject(new Error("No file."));
+      if (!/\.(txt|md|markdown)$/i.test(file.name) && !/^text\//.test(file.type)) return reject(new Error("Draft Desk can open .txt and .md files. For a Word file, copy the text and paste it in."));
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.onerror = () => reject(new Error("That file could not be read."));
+      r.readAsText(file);
+    });
+  }
+
+  // ---------------------------------------------------------------- overlays (settings)
   let overlayReturn = null;
 
   function openOverlay(id) {
     overlayReturn = document.activeElement;
-    if (id === "dd-pieces") renderPieceGrid();
     $(id).hidden = false;
     const first = $(id).querySelector("button, input, select, textarea");
     if (first) first.focus();
@@ -370,6 +449,99 @@
     $(id).hidden = true;
     if (overlayReturn && overlayReturn.focus) overlayReturn.focus();
     overlayReturn = null;
+  }
+
+  // ---------------------------------------------------------------- ribbon actions
+  function deleteDraft() {
+    if (!confirm(`Delete "${piece().title}" and its whole history from Draft Desk? This cannot be undone. Download a record or backup first if you need one.`)) return;
+    state.pieces = state.pieces.filter((p) => p.id !== state.currentPieceId);
+    if (!state.pieces.length) state.pieces.push(newPiece("Untitled draft"));
+    switchPiece(state.pieces[0].id).then(() => setTab("drafts"));
+  }
+
+  function exportDocx() {
+    const bytes = X.markdownToDocx(editorText(), piece().title);
+    const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${C.slug(piece().title)}.docx`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 500);
+    flash(`Downloaded ${a.download}.`);
+  }
+
+  function runAction(act) {
+    switch (act) {
+      case "newDraft":
+        return showNewDraftForm();
+      case "drafts":
+        return setTab("drafts");
+      case "saveVersion":
+        return snapshot("by hand");
+      case "downloadMd":
+        return exportDraft();
+      case "downloadDocx":
+        return exportDocx();
+      case "backup":
+        return backup();
+      case "record":
+        return exportRecord();
+      case "deleteDraft":
+        return deleteDraft();
+      case "compareLast": {
+        const last = latestVersion();
+        if (!last) return flash("No versions yet: choose Save version first.");
+        openCompare(last.v, "now");
+        return $("dd-compare").scrollIntoView({ block: "start" });
+      }
+      case "compareAny":
+      case "goBack":
+        if (state.ui.tab !== "history") setTab("history");
+        $("dd-compare").scrollIntoView({ block: "start" });
+        $("dd-cmp-a").focus();
+        if (act === "goBack") flash("Choose the version in the From box, then Go back to it.");
+        return;
+      case "showHistory":
+        if (state.ui.tab !== "history") setTab("history");
+        return $("dd-history-heading").scrollIntoView({ block: "start" });
+      case "layoutDefault":
+        state.settings.layout = Object.assign({}, pieceLayout());
+        piece().options.layout = {};
+        saveSoon();
+        renderLayoutControls();
+        applyLayout();
+        return flash("New drafts will use this look.");
+      case "layoutReset":
+        piece().options.layout = {};
+        saveSoon();
+        renderLayoutControls();
+        applyLayout();
+        return flash("This draft is back to your default look.");
+    }
+  }
+
+  // ---------------------------------------------------------------- ask: a step-by-step wizard beside the draft
+  function setAskStep(n) {
+    n = Math.min(4, Math.max(1, Number(n) || 1));
+    state.ui.askStep = n;
+    document.querySelectorAll("#dd-panel-ask .dd-wiz").forEach((w) => (w.hidden = Number(w.dataset.wiz) !== n));
+    document.querySelectorAll("#dd-stepper button").forEach((b) => {
+      const k = Number(b.dataset.step);
+      b.setAttribute("aria-current", k === n ? "step" : "false");
+      b.classList.toggle("dd-done", k < n);
+    });
+    $("dd-wiz-back").disabled = n === 1;
+    $("dd-wiz-next").hidden = n === 4;
+    const t = currentTool();
+    $("dd-wiz-where").textContent = t ? `${t.code} ${t.title}` : "";
+    if (n === 2) updateScopeStatus();
+    if (n === 3) renderOptionSummary();
+    if (n === 4) renderSendOptions();
+    saveSoon();
   }
 
   // ---------------------------------------------------------------- ask panel
@@ -405,10 +577,13 @@
     // Steer scope to what the tool is built for; the student can still change it.
     state.ui.scope = t.recommended_scope === "whole" ? "whole" : "selection";
     document.querySelectorAll('input[name="dd-scope"]').forEach((r) => (r.checked = r.value === state.ui.scope));
-    if (!state.settings.returnModeTouched) {
-      state.settings.returnMode = t.tool_mode === "interactive" ? "summary" : "feedback";
-      document.querySelectorAll('input[name="dd-return"]').forEach((r) => (r.checked = r.value === state.settings.returnMode));
+    const o = piece().options;
+    if (!o.returnModeTouched) {
+      o.returnMode = t.tool_mode === "interactive" ? "summary" : "feedback";
+      document.querySelectorAll('input[name="dd-return"]').forEach((r) => (r.checked = r.value === o.returnMode));
+      renderOptionSummary();
     }
+    $("dd-wiz-where").textContent = `${t.code} ${t.title}`;
     saveSoon();
     updateScopeStatus();
   }
@@ -455,44 +630,153 @@
     }
   }
 
-  function readSettingsFromForm() {
-    const s = state.settings;
-    s.englishVariety = $("dd-english").value;
-    s.level = $("dd-level").value;
-    s.subject = $("dd-subject").value;
-    s.taskType = $("dd-task").value;
-    s.eal = $("dd-eal").checked;
-    s.focus = $("dd-focus").value;
-    s.brief = $("dd-brief").value;
+  // ---------------------------------------------------------------- options (this draft) and settings (all drafts)
+  function readOptionsFromForm() {
+    const o = piece().options;
+    o.englishVariety = $("dd-english").value;
+    o.eal = $("dd-eal").value;
+    o.level = $("dd-level").value;
+    o.subject = $("dd-subject").value;
+    o.taskType = $("dd-task").value;
+    o.focus = $("dd-focus").value;
+    o.brief = $("dd-brief").value;
     const r = document.querySelector('input[name="dd-return"]:checked');
-    s.returnMode = r ? r.value : "feedback";
-    renderSettingsSummary();
+    o.returnMode = r ? r.value : "feedback";
+    touch();
+    renderOptionSummary();
     saveSoon();
   }
 
-  function writeSettingsToForm() {
-    const s = state.settings;
-    $("dd-english").value = s.englishVariety || "UK English";
-    $("dd-level").value = s.level || "";
-    $("dd-subject").value = s.subject || "";
-    $("dd-task").value = s.taskType || "";
-    $("dd-eal").checked = !!s.eal;
-    $("dd-focus").value = s.focus || "";
-    $("dd-brief").value = s.brief || "";
-    document.querySelectorAll('input[name="dd-return"]').forEach((r) => (r.checked = r.value === (s.returnMode || "feedback")));
+  function writeOptionsToForm() {
+    const o = piece().options;
+    $("dd-options-title").textContent = piece().title;
+    $("dd-english").value = o.englishVariety || "";
+    $("dd-eal").value = o.eal || "";
+    $("dd-level").value = o.level || "";
+    $("dd-subject").value = o.subject || "";
+    $("dd-task").value = o.taskType || "";
+    $("dd-focus").value = o.focus || "";
+    $("dd-brief").value = o.brief || "";
+    document.querySelectorAll('input[name="dd-return"]').forEach((r) => (r.checked = r.value === (o.returnMode || "feedback")));
     document.querySelectorAll('input[name="dd-scope"]').forEach((r) => (r.checked = r.value === state.ui.scope));
-    renderSettingsSummary();
+    const defEnglish = state.settings.englishVariety || "UK English";
+    $("dd-english").options[0].textContent = `My default (${defEnglish})`;
+    $("dd-eal").options[0].textContent = `My default (${state.settings.eal ? "on" : "off"})`;
+    renderOptionSummary();
   }
 
-  function renderSettingsSummary() {
-    const s = state.settings;
+  function readDefaultsFromForm() {
+    state.settings.englishVariety = $("dd-def-english").value;
+    state.settings.eal = $("dd-def-eal").checked;
+    writeOptionsToForm();
+    saveSoon();
+  }
+
+  function writeDefaultsToForm() {
+    $("dd-def-english").value = state.settings.englishVariety || "UK English";
+    $("dd-def-eal").checked = !!state.settings.eal;
+  }
+
+  /* The options as the Ask wizard's step 3 shows them. */
+  function renderOptionSummary() {
+    const s = tutorSettings();
+    const o = piece().options;
+    const rows = [
+      ["English", s.englishVariety + (o.englishVariety ? "" : " (your default)")],
+      ["EAL mode", (s.eal ? "On" : "Off") + (o.eal ? "" : " (your default)")],
+      ["Level", s.level || "Not given"],
+      ["Subject", s.subject || "Not given"],
+      ["Task", s.taskType || "Not given"],
+      ["Worried about", s.focus || "Not given"],
+      ["Brief", s.brief ? C.feedbackPreview(s.brief, 80) : "None"],
+      ["Bring back", s.returnMode === "summary" ? "A summary of the conversation" : "The tutor's feedback"],
+    ];
+    $("dd-optsum").innerHTML = rows.map(([k, v]) => `<dt>${C.escapeHtml(k)}</dt><dd>${C.escapeHtml(v)}</dd>`).join("");
     const bits = [s.englishVariety, s.level, s.subject, s.eal ? "EAL on" : ""].filter(Boolean);
     $("dd-settings-summary").textContent = bits.length ? "(" + bits.join(", ") + ")" : "";
   }
 
+  // ---------------------------------------------------------------- layout (how the draft looks)
+  function pieceLayout() {
+    return L.effective(state.settings.layout, piece().options.layout);
+  }
+
+  /* Font, size, spacing and width controls. Built in three places: the Draft ribbon and
+     Options (this draft) and Settings (the default for all drafts). */
+  function renderLayoutControls() {
+    document.querySelectorAll("[data-layout-host]").forEach((host) => {
+      const isDefault = host.dataset.layoutHost === "default";
+      const l = isDefault ? L.effective(state.settings.layout, {}) : pieceLayout();
+      const key = host.dataset.layoutHost;
+      host.innerHTML =
+        `<label class="dd-lay">Font <select data-lay="font">${L.FONTS.map((f) => `<option value="${f.id}"${f.id === l.font ? " selected" : ""}>${C.escapeHtml(f.label)}</option>`).join("")}</select></label>` +
+        `<span class="dd-lay">Size <span class="dd-lay-size"><button type="button" class="dd-tb" data-lay-size="-1" aria-label="Smaller text">A&minus;</button>` +
+        `<output aria-live="polite">${l.size}%</output><button type="button" class="dd-tb" data-lay-size="1" aria-label="Bigger text">A+</button></span></span>` +
+        `<label class="dd-lay">Line spacing <select data-lay="spacing">${L.SPACINGS.map((x) => `<option value="${x.id}"${x.id === l.spacing ? " selected" : ""}>${x.label}</option>`).join("")}</select></label>` +
+        `<label class="dd-lay">Width <select data-lay="width">${L.WIDTHS.map((x) => `<option value="${x.id}"${x.id === l.width ? " selected" : ""}>${x.label}</option>`).join("")}</select></label>`;
+      const target = () => (isDefault ? state.settings.layout : piece().options.layout);
+      host.querySelectorAll("select[data-lay]").forEach((sel) =>
+        sel.addEventListener("change", () => {
+          const v = sel.dataset.lay === "spacing" ? Number(sel.value) : sel.value;
+          target()[sel.dataset.lay] = v;
+          layoutChanged(key);
+        })
+      );
+      host.querySelectorAll("button[data-lay-size]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const cur = isDefault ? L.effective(state.settings.layout, {}) : pieceLayout();
+          target().size = L.step(cur.size, Number(b.dataset.laySize));
+          layoutChanged(key);
+        })
+      );
+    });
+  }
+
+  function layoutChanged(from) {
+    applyLayout();
+    saveSoon();
+    // Redraw the other controls; keep focus where the student is.
+    const active = document.activeElement;
+    const sel = active && active.dataset ? active.dataset.lay || active.dataset.laySize : null;
+    renderLayoutControls();
+    if (sel) {
+      const host = document.querySelector(`[data-layout-host="${from}"]`);
+      const again = host && host.querySelector(`[data-lay="${sel}"], [data-lay-size="${sel}"]`);
+      if (again) again.focus();
+    }
+  }
+
+  function applyLayout() {
+    const vars = L.cssVars(pieceLayout());
+    const fb = L.cssVars(L.FEEDBACK_STYLE);
+    const main = $("dd-main");
+    for (const [k, v] of Object.entries(vars)) main.style.setProperty(k, v);
+    for (const [k, v] of Object.entries(fb)) main.style.setProperty(k.replace("--dd-", "--dd-fb-"), v);
+    const m = piece().options.fbMatch || "default";
+    main.classList.toggle("dd-match-draft", m === "draft");
+    main.classList.toggle("dd-match-feedback", m === "feedback");
+    document.querySelectorAll("[data-match]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.match === m)));
+  }
+
+  /* The tutor settings for this draft: its Options over the Settings defaults. */
+  function tutorSettings() {
+    const o = piece().options;
+    const d = state.settings;
+    return {
+      englishVariety: o.englishVariety || d.englishVariety || "UK English",
+      eal: o.eal === "on" ? true : o.eal === "off" ? false : !!d.eal,
+      level: o.level,
+      subject: o.subject,
+      taskType: o.taskType,
+      focus: o.focus,
+      brief: o.brief,
+      returnMode: o.returnMode || "feedback",
+    };
+  }
+
   /* The tutor settings kept with a sent step (not the AI connection, which is kept as via). */
   function stepSettings() {
-    return Object.assign({}, state.settings, { returnModeTouched: undefined, ai: undefined });
+    return tutorSettings();
   }
 
   /* Fill a tool's template for some writing. Shared by buildPrompt and follow-up turns. */
@@ -520,7 +804,7 @@
     const sentences = t.sentence_numbers ? S.splitDraftSentences(text) : null;
     let prompt;
     try {
-      prompt = fillFor(t, { settings: state.settings, scope: state.ui.scope, text, previousText: prev ? prev.text : "", sentences });
+      prompt = fillFor(t, { settings: tutorSettings(), scope: state.ui.scope, text, previousText: prev ? prev.text : "", sentences });
     } catch (e) {
       sendStatus(e.message, true);
       return null;
@@ -949,13 +1233,15 @@
           : `Feedback ${got}. It is shown below and beside your draft.`
     );
     renderAll();
-    if (how !== "paste" && state.ui.tab !== "review") setTab("feedback");
+    if (state.ui.tab !== "review") setTab("feedback");
   }
 
   function pasteStatus(text, bad) {
-    const el = $("dd-paste-status");
-    el.textContent = text;
-    el.classList.toggle("dd-bad", !!bad);
+    for (const id of ["dd-paste-status", "dd-fb-status"]) {
+      const el = $(id);
+      el.textContent = text;
+      el.classList.toggle("dd-bad", !!bad);
+    }
   }
 
   // Which feedback cards are open. The newest is open by default and older ones are
@@ -1931,8 +2217,10 @@
           added++;
         }
         saveNow();
+        for (const p of state.pieces) migratePiece(p, data.settings);
+        saveNow();
         renderPieceGrid();
-        alert(`Restored ${added} piece${added === 1 ? "" : "s"} from the backup. Choose them from Pieces at the top.`);
+        alert(`Restored ${added} draft${added === 1 ? "" : "s"} from the backup. Find them under Drafts at the top.`);
       } catch (e) {
         alert("That file could not be restored: " + e.message);
       }
@@ -2002,56 +2290,77 @@
     });
   }
 
-  /* What is on screen: the draft alone (write), the draft with a panel beside it
-     (ask, feedback, history), or a review report in place of the draft (review). */
+  /* What is on screen. Each tab shows the draft alone (File, Draft), the draft with a panel
+     beside it (Ask AI tutor, Feedback, Versions), or a full page (Paste reply, Options,
+     Drafts). The review is a report in place of the draft. */
   function setTab(tab) {
-    if (!TABS.includes(tab) && tab !== "review") tab = "write";
+    if (!TABS.includes(tab) && !PAGES.includes(tab)) tab = "draft";
+    const prev = state.ui.tab;
     state.ui.tab = tab;
-    $("dd-main").dataset.tab = tab;
+    const main = $("dd-main");
+    main.dataset.tab = tab;
+    main.dataset.view = TAB_VIEW[tab];
     for (const name of TABS) {
       const t = $("dd-tab-" + name);
       const on = name === tab;
       t.setAttribute("aria-selected", String(on));
-      t.tabIndex = on || (tab === "review" && name === "write") ? 0 : -1;
-      if (name !== "write") $("dd-panel-" + name).hidden = !on;
+      t.tabIndex = on || (!TABS.includes(tab) && name === "draft") ? 0 : -1;
     }
+    for (const name of ["ask", "feedback", "history"]) $("dd-panel-" + name).hidden = name !== tab;
+    $("dd-paste-page").hidden = tab !== "paste";
+    $("dd-options-page").hidden = tab !== "options";
+    $("dd-drafts-page").hidden = tab !== "drafts";
     $("dd-review-pane").hidden = tab !== "review";
+    for (const [name, id] of Object.entries(RIBBONS)) $(id).hidden = name !== tab;
+    document.body.dataset.ribbon = RIBBONS[tab] ? "yes" : "no";
     if (tab === "review") renderReview();
     if (tab === "history") renderCompare();
+    if (tab === "drafts") renderPieceGrid();
+    if (tab === "options") writeOptionsToForm();
+    if (tab === "ask") setAskStep(state.ui.askStep || 1);
+    if (tab === "paste") renderPasteFor();
+    if (tab !== "drafts") $("dd-newdraft").hidden = true;
+    if ((tab === "draft" || tab === "file") && prev !== tab && editor && TAB_VIEW[prev] === "page") editor.focus();
     saveSoon();
   }
 
   function openReview(mode) {
     if (state.ui.tab !== "review") state.ui.returnTab = state.ui.tab;
     state.ui.reviewMode = mode === "paragraphs" ? "paragraphs" : "sentences";
-    if (state.ui.folded) {
-      state.ui.folded = false;
-      applyFold();
-    }
+    if (state.ui.bar === "hidden") setBar("full");
     updateMsg("");
     setTab("review");
     $("dd-review-pane").scrollTop = 0;
   }
 
   function leaveReview() {
-    const back = state.ui.returnTab && state.ui.returnTab !== "review" ? state.ui.returnTab : "feedback";
+    const back = state.ui.returnTab && TABS.includes(state.ui.returnTab) ? state.ui.returnTab : "feedback";
     setTab(back);
-    if (back === "write" && editor) editor.focus();
+    if (back === "draft" && editor) editor.focus();
   }
 
-  /* Hide the tabs and toolbar: just the draft. */
+  /* The tab bar: "full" (tabs and ribbon), "tabs" (ribbon collapsed) or "hidden" (just the draft). */
   function applyFold() {
-    document.body.classList.toggle("dd-folded", !!state.ui.folded);
-    $("dd-unfold").hidden = !state.ui.folded;
+    const bar = state.ui.bar || "full";
+    document.body.classList.toggle("dd-folded", bar === "hidden");
+    document.body.classList.toggle("dd-noribbon", bar === "tabs");
+    $("dd-unfold").hidden = bar !== "hidden";
+    const rt = $("dd-ribbon-toggle");
+    rt.innerHTML = bar === "tabs" ? "Show buttons &#9662;" : "Collapse &#9652;";
+    rt.setAttribute("aria-pressed", String(bar === "tabs"));
+  }
+
+  function setBar(bar) {
+    state.ui.bar = bar;
+    if (bar === "hidden" && TAB_VIEW[state.ui.tab] !== "alone") setTab("draft");
+    applyFold();
+    saveSoon();
+    if (bar === "hidden" && editor) editor.focus();
+    else if (bar === "full" && document.activeElement === $("dd-unfold")) $("dd-tab-" + (TABS.includes(state.ui.tab) ? state.ui.tab : "draft")).focus();
   }
 
   function setFolded(folded) {
-    state.ui.folded = !!folded;
-    if (folded && state.ui.tab !== "write") setTab("write");
-    applyFold();
-    saveSoon();
-    if (folded && editor) editor.focus();
-    else if (!folded) $("dd-tab-write").focus();
+    setBar(folded ? "hidden" : "full");
   }
 
   function renderAll() {
@@ -2063,36 +2372,86 @@
     renderPieceTitle();
     renderVersionBadge();
     if (state.ui.tab === "history") renderCompare();
+    if (state.ui.tab === "drafts") renderPieceGrid();
   }
 
   // ---------------------------------------------------------------- wiring
   function wire() {
     $("dd-piece-title").addEventListener("input", (e) => {
-      piece().title = e.target.value || "Untitled piece";
+      piece().title = e.target.value || "Untitled draft";
+      $("dd-options-title").textContent = piece().title;
       touch();
       saveSoon();
     });
-    $("dd-pieces-btn").addEventListener("click", () => openOverlay("dd-pieces"));
+    $("dd-drafts-btn").addEventListener("click", () => setTab("drafts"));
     $("dd-settings-btn").addEventListener("click", () => openOverlay("dd-settings"));
-    $("dd-settings-link").addEventListener("click", () => openOverlay("dd-settings"));
+    $("dd-settings-link").addEventListener("click", () => setTab("options"));
+    document.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => runAction(b.dataset.act)));
+    document.querySelectorAll("#dd-rb-file [data-cmd]").forEach((b) => {
+      b.addEventListener("mousedown", (e) => e.preventDefault()); // keep the editor's selection
+      b.addEventListener("click", () => runCommand(b.dataset.cmd));
+    });
+    document.querySelectorAll(".dd-open-file").forEach((inp) =>
+      inp.addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!f) return;
+        try {
+          const text = await readTextFile(f);
+          showNewDraftForm(text, f.name.replace(/\.[^.]+$/, ""));
+        } catch (err) {
+          alert(err.message);
+        }
+      })
+    );
+    $("dd-new-file").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      try {
+        $("dd-new-text").value = await readTextFile(f);
+        if (!$("dd-new-title").value.trim()) $("dd-new-title").value = f.name.replace(/\.[^.]+$/, "");
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+    $("dd-newdraft").addEventListener("submit", (e) => {
+      e.preventDefault();
+      createDraft($("dd-new-title").value, $("dd-new-text").value);
+    });
+    $("dd-new-cancel").addEventListener("click", () => ($("dd-newdraft").hidden = true));
+    document.querySelectorAll("[data-dview]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.ui.draftsView = b.dataset.dview;
+        saveSoon();
+        renderPieceGrid();
+      })
+    );
+    document.querySelectorAll("#dd-stepper button").forEach((b) => b.addEventListener("click", () => setAskStep(b.dataset.step)));
+    $("dd-wiz-back").addEventListener("click", () => setAskStep(state.ui.askStep - 1));
+    $("dd-wiz-next").addEventListener("click", () => setAskStep(state.ui.askStep + 1));
+    $("dd-paste-clear").addEventListener("click", () => {
+      $("dd-paste-text").value = "";
+      pasteStatus("");
+      $("dd-paste-text").focus();
+    });
+    $("dd-go-paste").addEventListener("click", () => setTab("paste"));
+    document.querySelectorAll("[data-match]").forEach((b) =>
+      b.addEventListener("click", () => {
+        piece().options.fbMatch = b.dataset.match;
+        saveSoon();
+        applyLayout();
+      })
+    );
+    $("dd-ribbon-toggle").addEventListener("click", () => setBar(state.ui.bar === "tabs" ? "full" : "tabs"));
+    $("dd-def-english").addEventListener("change", readDefaultsFromForm);
+    $("dd-def-eal").addEventListener("change", readDefaultsFromForm);
     document.querySelectorAll(".dd-overlay").forEach((o) => {
       o.addEventListener("click", (e) => {
         if (e.target === o || e.target.closest("[data-close]")) closeOverlay(o.id);
       });
     });
-    $("dd-new-piece").addEventListener("click", () => {
-      const p = newPiece("Untitled piece");
-      state.pieces.push(p);
-      closeOverlay("dd-pieces");
-      switchPiece(p.id).then(() => $("dd-piece-title").select());
-    });
-    $("dd-delete-piece").addEventListener("click", () => {
-      if (!confirm(`Delete "${piece().title}" and its whole history from this browser? This cannot be undone. Download a record or backup first if you need one.`)) return;
-      state.pieces = state.pieces.filter((p) => p.id !== state.currentPieceId);
-      if (!state.pieces.length) state.pieces.push(newPiece("Untitled piece"));
-      closeOverlay("dd-settings");
-      switchPiece(state.pieces[0].id);
-    });
+    $("dd-new-piece").addEventListener("click", () => showNewDraftForm());
     $("dd-save").addEventListener("click", () => snapshot("by hand"));
     for (const name of TABS) $("dd-tab-" + name).addEventListener("click", () => setTab(name));
     document.querySelector(".dd-tabs").addEventListener("keydown", (e) => {
@@ -2103,8 +2462,8 @@
       $("dd-tab-" + next).focus();
       e.preventDefault();
     });
-    $("dd-fold").addEventListener("click", () => setFolded(true));
-    $("dd-unfold").addEventListener("click", () => setFolded(false));
+    $("dd-fold").addEventListener("click", () => setBar("hidden"));
+    $("dd-unfold").addEventListener("click", () => setBar("full"));
     $("dd-rewrite-beside").addEventListener("click", () => openReview("paragraphs"));
     $("dd-review-back").addEventListener("click", leaveReview);
     $("dd-update-draft").addEventListener("click", updateDraftFromReview);
@@ -2162,12 +2521,12 @@
       })
     );
     $("dd-revision").addEventListener("change", updateScopeStatus);
-    ["dd-english", "dd-level", "dd-subject", "dd-task", "dd-eal", "dd-focus", "dd-brief"].forEach((id) => $(id).addEventListener("input", readSettingsFromForm));
-    ["dd-english", "dd-level", "dd-task", "dd-eal"].forEach((id) => $(id).addEventListener("change", readSettingsFromForm));
+    ["dd-subject", "dd-focus", "dd-brief"].forEach((id) => $(id).addEventListener("input", readOptionsFromForm));
+    ["dd-english", "dd-level", "dd-task", "dd-eal"].forEach((id) => $(id).addEventListener("change", readOptionsFromForm));
     document.querySelectorAll('input[name="dd-return"]').forEach((r) =>
       r.addEventListener("change", () => {
-        state.settings.returnModeTouched = true;
-        readSettingsFromForm();
+        piece().options.returnModeTouched = true;
+        readOptionsFromForm();
       })
     );
     $("dd-copy").addEventListener("click", copyPrompt);
@@ -2184,9 +2543,6 @@
     });
     $("dd-download-prompt").addEventListener("click", downloadPrompt);
     $("dd-paste-save").addEventListener("click", savePastedFeedback);
-    $("dd-export-record").addEventListener("click", exportRecord);
-    $("dd-export-draft").addEventListener("click", exportDraft);
-    $("dd-backup").addEventListener("click", backup);
     $("dd-restore").addEventListener("change", (e) => {
       if (e.target.files && e.target.files[0]) restore(e.target.files[0]);
       e.target.value = "";
@@ -2213,13 +2569,18 @@
     wireSplitter();
     if (P) $("dd-version").textContent = `Tutor prompts v${P.prompt_library_version}, released ${P.release_date}. ${tools.length} tools.`;
     wire();
-    writeSettingsToForm();
+    writeDefaultsToForm();
+    writeOptionsToForm();
+    renderLayoutControls();
+    applyLayout();
     renderTools();
     renderPieceTitle();
     applyFold();
     await mountEditor();
-    setTab(state.ui.tab || "write");
+    setTab(state.ui.tab || "draft");
     renderAll();
+    // Older saved work was moved to the current layout when it was read: save it in that form.
+    if (!storageProblem && localStorage.getItem(STORE_KEY)) saveNow();
     if (storageProblem) showSaved(storageProblem, true);
     else showSaved(SAVED_LABEL);
     let signedIn = null;

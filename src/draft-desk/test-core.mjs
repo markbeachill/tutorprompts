@@ -12,6 +12,8 @@ const F = require("../../docs/draft-desk/js/format.js");
 const S = require("../../docs/draft-desk/js/sentences.js");
 const D = require("../../docs/draft-desk/js/diff.js");
 const A = require("../../docs/draft-desk/js/ai.js");
+const L = require("../../docs/draft-desk/js/layout.js");
+const X = require("../../docs/draft-desk/js/docx.js");
 const sandbox = { window: {} };
 vm.runInNewContext(readFileSync(new URL("../../docs/prompt-libraries/app/app_prompts.js", import.meta.url), "utf8"), sandbox);
 const P = JSON.parse(JSON.stringify(sandbox.window.DRAFT_DESK_PROMPTS));
@@ -392,6 +394,28 @@ test("AI-use record says how each prompt reached the AI", () => {
   };
   const md = C.buildRecordMarkdown(piece, { promptVersion: "1" });
   for (const s of ["sent by Draft Desk to Anthropic (claude-sonnet-5-5)", "copied into the student's own AI chat", "I mean the attendance fell.", "Received directly from Anthropic"]) assert.ok(md.includes(s), s);
+});
+
+test("draft layout: the draft's choices win, bad values are ignored", () => {
+  const e = L.effective({ font: "sans", size: 125 }, { size: 150, width: "full", spacing: 9, font: "comic" });
+  assert.deepEqual(e, { font: "sans", size: 150, spacing: 1.75, width: "full" });
+  assert.equal(L.step(200, 1), 200);
+  assert.equal(L.step(80, -1), 80);
+  assert.equal(L.step(100, 1), 110);
+  const v = L.cssVars({ size: 150, width: "full" });
+  assert.equal(v["--dd-fs"], "1.560rem");
+  assert.equal(v["--dd-box"], "none");
+});
+
+test("Word download is a valid zip with the draft's text", () => {
+  assert.equal(X.crc32(new TextEncoder().encode("123456789")), 0xcbf43926);
+  const bytes = X.markdownToDocx("# Title\n\nSome **bold** & <odd> text.\n\n- a point", "My essay");
+  assert.ok(bytes instanceof Uint8Array);
+  assert.equal(String.fromCharCode(bytes[0], bytes[1]), "PK");
+  const doc = X.documentXml("# Title\n\nSome **bold** & <odd> text.\n\n- a point");
+  assert.match(doc, /Heading1/);
+  assert.match(doc, /&amp; &lt;odd&gt;/);
+  assert.match(doc, /<w:b\/>/);
 });
 
 await Promise.all(pending);
