@@ -106,6 +106,10 @@ APP_FILL_INS = [
     ("PREVIOUS_TEXT", "Previous version", "block"),
     ("STUDENT_TEXT", "Student writing", "block"),
 ]
+APP_VARIANT_DIR = SRC / "app-variants"
+# Sentence review replies (app variants with review_screen: sentences) sit between these lines.
+APP_REVIEW_START = "=== DRAFT DESK SENTENCE REVIEW ==="
+APP_REVIEW_END = "=== END DRAFT DESK SENTENCE REVIEW ==="
 APP_SUMMARY_START = "=== DRAFT DESK SUMMARY ==="
 APP_SUMMARY_END = "=== END DRAFT DESK SUMMARY ==="
 APP_WRITING_START = "<<<STUDENT WRITING START>>>"
@@ -623,8 +627,13 @@ def render_generated_sections(text: str, spec: Dict[str, object], tools: Sequenc
         release = read_release_metadata()
         replacements.update({
             "{{RELEASE_VERSION}}": release.get("prompt_library_version", release.get("release_version", "")),
-            "{{TOOL_CODE}}": tools[0].code,
-            "{{TOOL_TITLE}}": tools[0].title,
+            # An app variant (for example WT4-S) runs under its own code and title.
+            "{{TOOL_CODE}}": str(spec.get("app_tool_code") or tools[0].code),
+            "{{TOOL_TITLE}}": str(spec.get("app_tool_title") or tools[0].title),
+            "{{BASE_TOOL_CODE}}": tools[0].code,
+            "{{BASE_TOOL_TITLE}}": tools[0].title,
+            "{{REVIEW_START}}": APP_REVIEW_START,
+            "{{REVIEW_END}}": APP_REVIEW_END,
         })
     for marker, generated in replacements.items():
         text = text.replace(marker, generated)
@@ -678,6 +687,9 @@ def build_pack_from_spec(spec: Dict[str, object], metadata: Dict[str, ToolMeta])
             menu_i += 1
             if mode == "mini":
                 block = mini_tool_metadata(block, menu_i)
+        elif str(rel).startswith("app-variants/"):
+            # App variant blocks follow their base tool block and may use app placeholders.
+            block = render_generated_sections(block, spec, tool_meta)
         parts.append(block)
     footer_parts = [render_generated_sections(read_source(str(rel)), spec, tool_meta) for rel in footer]
 
@@ -1135,19 +1147,72 @@ def app_pack_definition(pack_file: Path) -> Dict[str, object]:
     return raw
 
 
-def app_tool_spec(app: Dict[str, object], tool: ToolMeta, source_by_id: Dict[str, str]) -> Dict[str, object]:
+def app_tool_spec(app: Dict[str, object], tool: ToolMeta, source_by_id: Dict[str, str], variant: Dict[str, str] | None = None) -> Dict[str, object]:
     output_dir = str(app["output_dir"]).rstrip("/")
-    return {
-        "id": f"{app['id']}-{tool.code.lower()}",
-        "title": f"{tool.code} — {tool.title} ({app['title']})",
+    code = variant["code"] if variant else tool.code
+    title = variant["title"] if variant else tool.title
+    tools = [source_by_id[tool.id]]
+    if variant:
+        tools.append(variant["source"])
+    spec: Dict[str, object] = {
+        "id": f"{app['id']}-{code.lower()}",
+        "title": f"{code} — {title} ({app['title']})",
         "kind": "app",
         "app_id": str(app["id"]),
         "header": APP_HEADER,
-        "latest_output": f"{output_dir}/{tool.code.lower()}_{slugify(tool.title)}_app.md",
+        "latest_output": f"{output_dir}/{slugify(code)}_{slugify(title)}_app.md",
         "sections": APP_SECTIONS,
-        "tools": [source_by_id[tool.id]],
+        "tools": tools,
         "tool_metadata_mode": "mini",
         "footer": [APP_SESSION],
+    }
+    if variant:
+        spec.update({"app_tool_code": code, "app_tool_title": title, "app_variant": variant})
+    return spec
+
+
+# App variants (src/prompt-library/app-variants/*.md) give one tool a second app prompt
+# with a different output, for a Draft Desk screen built around it. The variant block is
+# added after the base tool's block, which stays word for word, so the base tool's scope
+# and boundaries still apply. Variants exist only in app packs: no library, menu or
+# tool-metadata entry.
+APP_VARIANT_KEYS = ("id", "variant_code", "base_tool", "title", "description", "review_screen")
+# sentences: replies open Draft Desk's sentence editor. none: an ordinary reply.
+APP_REVIEW_SCREENS = {"sentences", "none"}
+# picker: shown (in the tool list) or hidden (built by a Draft Desk button, such as
+# "Explain this mistake more" on the sentence editor).
+APP_PICKER_VALUES = {"shown", "hidden"}
+
+
+def read_app_variant(name: str, metadata: Dict[str, ToolMeta]) -> Dict[str, str]:
+    rel = f"app-variants/{name}"
+    block = read_source(rel)
+    fm = extract_front_matter(block, rel)
+    missing = [key for key in APP_VARIANT_KEYS if not fm.get(key)]
+    if missing:
+        raise ValueError(f"{rel}: app variant missing front matter {', '.join(missing)}")
+    if fm.get("type") != "app-variant":
+        raise ValueError(f"{rel}: app variants must set type: app-variant")
+    if fm["review_screen"] not in APP_REVIEW_SCREENS:
+        raise ValueError(f"{rel}: unknown review_screen {fm['review_screen']!r}")
+    picker = fm.get("picker", "shown")
+    if picker not in APP_PICKER_VALUES:
+        raise ValueError(f"{rel}: picker must be shown or hidden")
+    if re.search(r"^tool_code:", block, flags=re.MULTILINE):
+        raise ValueError(f"{rel}: an app variant must not carry tool_code (it is not a tool block)")
+    base_id = tool_id_from_selector(fm["base_tool"], metadata)
+    codes = {meta.code for meta in metadata.values()}
+    if fm["variant_code"] in codes:
+        raise ValueError(f"{rel}: variant_code {fm['variant_code']} clashes with a tool code")
+    return {
+        "source": rel,
+        "id": fm["id"],
+        "code": fm["variant_code"],
+        "title": fm["title"],
+        "description": fm["description"],
+        "base_id": base_id,
+        "review_screen": fm["review_screen"],
+        "picker": picker,
     }
 
 
@@ -1163,7 +1228,27 @@ def configured_app_specs(metadata: Dict[str, ToolMeta]) -> List[tuple[Dict[str, 
         tool_ids = [tool_id_from_selector(str(item), metadata) for item in app["include_tools"]]  # type: ignore[union-attr]
         if len(tool_ids) != len(set(tool_ids)):
             raise ValueError(f"{pack_file}: duplicate tools in include_tools")
-        specs = [app_tool_spec(app, metadata[tool_id], source_by_id) for tool_id in tool_ids]
+        variant_names = app.get("include_variants", [])
+        if not isinstance(variant_names, list):
+            raise ValueError(f"{pack_file}: include_variants must be a list")
+        variants = [read_app_variant(str(name), metadata) for name in variant_names]
+        codes = [v["code"] for v in variants]
+        if len(codes) != len(set(codes)):
+            raise ValueError(f"{pack_file}: duplicate variant codes")
+        specs: List[Dict[str, object]] = []
+        for tool_id in tool_ids:
+            specs.append(app_tool_spec(app, metadata[tool_id], source_by_id))
+            # A variant is listed straight after its base tool.
+            for variant in variants:
+                if variant["base_id"] == tool_id:
+                    specs.append(app_tool_spec(app, metadata[tool_id], source_by_id, variant))
+        for variant in variants:
+            # A hidden variant (built by a Draft Desk button) does not need its base tool
+            # in the tool list; a shown one is listed after its base tool.
+            if variant["base_id"] not in tool_ids:
+                if variant["picker"] != "hidden":
+                    raise ValueError(f"{pack_file}: variant {variant['code']} needs its base tool in include_tools")
+                specs.append(app_tool_spec(app, metadata[variant["base_id"]], source_by_id, variant))
         result.append((app, specs))
     return result
 
@@ -1190,6 +1275,17 @@ def validate_app_template(spec: Dict[str, object], text: str, tool: ToolMeta) ->
     for marker in (APP_SUMMARY_START, APP_SUMMARY_END, APP_WRITING_START, APP_WRITING_END):
         if text.count(marker) != 1:
             raise ValueError(f"App template {pack_id}: expected {marker!r} exactly once, found {text.count(marker)}")
+    variant = spec.get("app_variant")
+    for marker in (APP_REVIEW_START, APP_REVIEW_END):
+        want = 1 if variant and variant.get("review_screen") == "sentences" else 0  # type: ignore[union-attr]
+        if text.count(marker) != want:
+            raise ValueError(f"App template {pack_id}: expected {marker!r} {want} time(s), found {text.count(marker)}")
+    if variant:
+        vid = variant["id"]  # type: ignore[index]
+        if text.count(f"<!-- FILE: {Path(str(variant['source'])).name} -->") != 1:  # type: ignore[index]
+            raise ValueError(f"App template {pack_id}: missing the variant block {variant['source']}")  # type: ignore[index]
+        if text.index(f"\nid: {tool.id}\n") > text.index(f"\nid: {vid}\n"):
+            raise ValueError(f"App template {pack_id}: the variant block must follow the base tool block")
     if text.index(APP_WRITING_START) < text.index("<!-- FILE: 03-app-session.md -->"):
         raise ValueError(f"App template {pack_id}: the student writing block must sit inside the app-session block")
     found = re.findall(r"\[\[([A-Z_]+)\]\]", text)
@@ -1228,20 +1324,33 @@ def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
             latest, _archive, text = build_pack_from_spec(spec, metadata)
             validate_app_template(spec, text, tool)
             outputs.append((latest, text))
-            templates[tool.code] = text
-            tools_data.append({
-                "code": tool.code,
-                "id": tool.id,
-                "title": tool.title,
+            variant = spec.get("app_variant")
+            code = str(spec.get("app_tool_code") or tool.code)
+            templates[code] = text
+            entry: Dict[str, object] = {
+                "code": code,
+                "id": str(variant["id"]) if variant else tool.id,  # type: ignore[index]
+                "title": str(spec.get("app_tool_title") or tool.title),
                 "family": tool.family,
                 "family_label": tool.family_label,
                 "tool_mode": tool.tool_mode,
-                "description": tool.launcher_description,
+                "description": str(variant["description"]) if variant else tool.launcher_description,  # type: ignore[index]
                 "recommended_scope": app_recommended_scope(tool),
+            }
+            if variant:
+                # Draft Desk numbers the sentences it sends ([S1], [S2] ...) and opens
+                # its sentence review screen for replies to this tool.
+                entry["base_code"] = tool.code
+                entry["picker"] = str(variant["picker"])  # type: ignore[index]
+                if variant["review_screen"] == "sentences":  # type: ignore[index]
+                    entry["review_screen"] = "sentences"
+                    entry["sentence_numbers"] = True
+            entry.update({
                 "file": latest.name,
                 "characters": len(text),
                 "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
             })
+            tools_data.append(entry)
         output_dir = ROOT / str(app["output_dir"])
         manifest = {
             "generator_feature": "app-prompts",
@@ -1257,6 +1366,8 @@ def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
                 "summary_end": APP_SUMMARY_END,
                 "writing_start": APP_WRITING_START,
                 "writing_end": APP_WRITING_END,
+                "review_start": APP_REVIEW_START,
+                "review_end": APP_REVIEW_END,
             },
             "tool_count": len(tools_data),
             "tools": tools_data,
