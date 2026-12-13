@@ -4,6 +4,12 @@ Double-click **Review Draft Desk.cmd** on Windows. It builds the gallery and ope
 
 The capture script serves just the local app files on a temporary loopback port. Each picture uses a separate temporary profile with a sample draft, feedback and versions. It does not open your own drafts, use your saved settings or call an AI. The gallery stays on your computer and works offline. To share a review, keep the PNG files and index.html together.
 
+## If a capture fails
+
+Each capture run writes `UI review/run-log.txt` (or the chosen output folder). Save it before the next run. It records the browser, requests, progress, JavaScript errors, process output and exit status. Search for `!!` to find screens that failed twice. The browser gets a fresh profile for each attempt. The editor gets 14 seconds on the first attempt and 35 seconds on retry. A failed screen does not stop the rest of the run.
+
+The gallery marks failures in orange and gives a command to retake each screen. It labels any retained picture as a previous capture. The failure list persists across partial runs until the screen succeeds. A failed run returns a nonzero exit code. The **--page** and **--check** commands leave the capture log intact.
+
 ## Commands from the repository root
 
 ```sh

@@ -11,7 +11,7 @@ nav{position:fixed;width:220px;bottom:0;top:68px;overflow:auto;padding:12px}
 a{display:block;text-decoration:none;color:#204fa6;padding:4px}a:hover{text-decoration:underline}
 main{margin-left:220px;padding:0 22px 30px}section{scroll-margin-top:90px}h2{font-size:18px}
 .grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
-figure{margin:0}figcaption{margin-bottom:6px;color:#4d607b}img{display:block}
+figure{margin:0}.failed{border:2px solid #cb6500;border-radius:10px;padding:10px;background:#fff6ea;color:#7d3900;overflow-wrap:anywhere}.failed code{display:block;margin:8px 0;font-size:13px}figcaption{margin-bottom:6px;color:#4d607b}img{display:block}
 figure button{display:block;padding:0;overflow:hidden;width:100%;cursor:zoom-in}figure img{width:100%}
 dialog{padding:0;border:none;max-width:99vw;max-height:99vh;border-radius:10px}
 dialog::backdrop{background:#172540dd}#canvas{max-height:calc(98vh - 75px);overflow:auto}
@@ -22,7 +22,7 @@ dialog::backdrop{background:#172540dd}#canvas{max-height:calc(98vh - 75px);overf
 <header><strong id="title"></strong></header><nav></nav><main></main>
 <dialog><footer><strong id="caption"></strong><button id="prev">← Previous</button><button id="next">Next →</button><button id="zoom">Actual size (Z)</button><button id="close">Close (Esc)</button></footer><div id="canvas"><img id="large" alt=""></div></dialog>
 <script>
-const {catalog,sizes,images,version}=/*DATA*/;
+const {catalog,sizes,images,version,failures}=/*DATA*/;
 const $=s=>document.querySelector(s), devices=Object.keys(sizes);
 const add=(root,name,text="")=>{const node=document.createElement(name);node.textContent=text;root.append(node);return node};
 const dialog=$("dialog"),large=$("#large");
@@ -44,17 +44,27 @@ function render(mode){
   let group="";
   for(const [id,[category,label]] of Object.entries(catalog)){
     if(group!==category){group=category;add(nav,"h3",group)}
-    const count=chosen.filter(d=>images[d][id]).length;
+    const count=chosen.filter(d=>images[d][id] && !failures[d+"-"+id]).length;
     const link=add(nav,"a",id+" "+label+" · "+count+"/"+chosen.length);
     link.href="#"+id;
+    if(chosen.some(d=>failures[d+"-"+id])) link.style.color="#a14200";
     const section=add(main,"section");section.id=id;
     add(section,"h2",id+" · "+label);
     const row=add(section,"div");row.className="grid";
     for(const device of chosen){
       const file=images[device][id],figure=add(row,"figure");
       add(figure,"figcaption",device+" · "+sizes[device].join(" × "));
+      const failure=failures[device+"-"+id];
+      if(failure){
+        figure.className="failed";
+        add(figure,"strong","Not taken in the last run");
+        add(figure,"p",failure);
+        add(figure,"code","node tools/ui-review/run.mjs "+device+" "+id);
+        if(!file)continue;
+        add(figure,"p","Previous picture");
+      }
       if(!file){add(figure,"p","Not captured");continue}
-      const name=id+" · "+label+" · "+device;
+      const name=(failure?"Previous picture · ":"")+id+" · "+label+" · "+device;
       const i=slides.push({file,name})-1;
       const open=add(figure,"button"),image=add(open,"img");
       image.alt=name;image.src=file;image.loading="lazy";image.style.aspectRatio=sizes[device].join("/");
@@ -62,6 +72,10 @@ function render(mode){
     }
   }
   window.scrollTo(0,0);
+}
+if(Object.keys(failures).length){
+  const log=add($("header"),"a","Capture log");
+  log.href="run-log.txt";
 }
 for(const [i,mode] of [...devices,"compare"].entries()){
   const button=add($("header"),"button",["Desktop","Laptop","iPad size","Compare"][i]);
