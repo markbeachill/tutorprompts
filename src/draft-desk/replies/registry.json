@@ -1,0 +1,103 @@
+{
+  "about": "The reply test kit's registered AI replies (tools/reply-test-kit). Paths are from src/draft-desk/. student is a file or practice:<id> (js/practice.js). source is real (a reply from a real chat or API) or made-up (written to test the reader). expect is what Draft Desk should read from the reply; known names a problem Draft Desk has with it now. Only register replies to practice drafts or made-up writing: this repository is public.",
+  "replies": [
+    {
+      "id": "sample-wt4s-fixture",
+      "reply": "fixtures/wt4s-reply.md",
+      "student": "fixtures/wt4s-student.md",
+      "tool": "WT4-S",
+      "delivery": "chat",
+      "provider": "made-up sample",
+      "model": "",
+      "date": "2026-12-13",
+      "copied": "",
+      "source": "made-up",
+      "note": "The contract test's sample: markers, bold labels from a copy button, a missing correction.",
+      "expect": { "kind": "sentence_review", "sentences": 3, "mistakes": 6, "unmatched": 0 }
+    },
+    {
+      "id": "sample-wt4-tables",
+      "reply": "fixtures/wt4-reply.md",
+      "student": "",
+      "tool": "WT4",
+      "delivery": "chat",
+      "provider": "made-up sample",
+      "model": "",
+      "date": "2026-12-12",
+      "copied": "copy button",
+      "source": "made-up",
+      "note": "Ordinary WT4 feedback with its mistake and summary tables, and a line a chat app adds when copying.",
+      "expect": { "kind": "feedback", "tables": 2 }
+    },
+    {
+      "id": "sample-wt4s-copy-button",
+      "reply": "replies/sample-wt4s-copy-button.md",
+      "student": "practice:gcse-uniform",
+      "tool": "WT4-S",
+      "delivery": "chat",
+      "provider": "made-up sample",
+      "model": "",
+      "date": "2026-12-14",
+      "copied": "copy button",
+      "source": "made-up",
+      "note": "Markdown bullets and bold labels, as a chat app's copy button gives them, with chat lines before and after the markers.",
+      "expect": { "kind": "sentence_review", "sentences": 4, "mistakes": 5, "unmatched": 0, "echoDiffers": 0 }
+    },
+    {
+      "id": "sample-wt4s-no-markers",
+      "reply": "replies/sample-wt4s-no-markers.md",
+      "student": "practice:gcse-uniform",
+      "tool": "WT4-S",
+      "delivery": "chat",
+      "provider": "made-up sample",
+      "model": "",
+      "date": "2026-12-14",
+      "copied": "selected text",
+      "source": "made-up",
+      "note": "The student copied from below the start line: no markers, and [S5] and Sentence 13 headers.",
+      "expect": { "kind": "sentence_review", "sentences": 2, "mistakes": 3, "unmatched": 0 }
+    },
+    {
+      "id": "sample-wt4s-table-reply",
+      "reply": "replies/sample-wt4s-table-reply.md",
+      "student": "practice:gcse-uniform",
+      "tool": "WT4-S",
+      "delivery": "chat",
+      "provider": "made-up sample",
+      "model": "",
+      "date": "2026-12-14",
+      "copied": "copy button",
+      "source": "made-up",
+      "note": "The tutor ignored the sentence review format and wrote a table. Draft Desk should keep it as ordinary feedback, not guess.",
+      "expect": { "kind": "feedback", "found": false, "tables": 1 }
+    },
+    {
+      "id": "sample-wt4s-direct",
+      "reply": "replies/sample-wt4s-direct.jsonl",
+      "student": "practice:uni-reflection",
+      "tool": "WT4-S",
+      "delivery": "direct",
+      "provider": "made-up sample",
+      "model": "",
+      "date": "2026-12-14",
+      "copied": "",
+      "source": "made-up",
+      "note": "Direct JSON Lines inside a code fence, with one record cut off part way.",
+      "expect": { "kind": "sentence_review", "records": 9, "broken": 1, "sentences": 4, "mistakes": 4 }
+    },
+    {
+      "id": "sample-wt2-summary",
+      "reply": "replies/sample-wt2-summary.md",
+      "student": "practice:uni-canteen",
+      "tool": "WT2",
+      "delivery": "chat",
+      "provider": "made-up sample",
+      "model": "",
+      "date": "2026-12-14",
+      "copied": "selected text",
+      "source": "made-up",
+      "note": "A conversation summary between the summary markers, with a line before it.",
+      "expect": { "kind": "summary" }
+    }
+  ]
+}

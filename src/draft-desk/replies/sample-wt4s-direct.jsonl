@@ -1,0 +1,12 @@
+```jsonl
+{"n":1,"mistakes":[{"words":"me and my mentor was","type":"grammar","correction":"my mentor and I were","explanation":"This is the subject of the sentence, and two people take \"were\".","note":"Put yourself last and use I for the subject."}]}
+{"n":2,"mistakes":[{"words":"Gibbs reflective cycle","type":"punctuation","correction":"Gibbs' reflective cycle","explanation":"The cycle is named after Gibbs.","note":""}]}
+{"n":3,"mistakes":[{"words":"medication, I answered","type":"punctuation","correction":"medication. I answered","explanation":"Two sentences are joined with a comma.","note":"A comma cannot join two complete sentences."}]}
+{"n":4,"mistakes":[]}
+{"n":5,"mistakes":[]}
+{"n":6,"mistakes":[]}
+{"n":7,"mistakes":[]}
+{"n":8,"mistakes":[{"words":"Looking back the card","type":"punctuation","correction":"Looking back, the card","explanation":"A comma after an opening phrase helps the reader.","note":""}]}
+{"n":9,"mistakes":[{"words":"patients worry","type":"punctuation","correction":"patient's worry","explanation":"The worry belongs to one patient."
+{"n":10,"mistakes":[]}
+```

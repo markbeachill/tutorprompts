@@ -21,6 +21,9 @@
   const CN = window.DraftDeskConnect;
   const FT = window.DraftDeskFeatures;
   const TH = window.DraftDeskTheme;
+  const SP = window.DraftDeskSpeech;
+  const PR = window.DraftDeskPractice;
+  const HO = window.DraftDeskHandoff;
   // Deleted drafts stay in Recently deleted for this many days.
   const TRASH_DAYS = 30;
   const STORE_KEY = "draftDesk.v1";
@@ -68,7 +71,7 @@
       currentPieceId: piece.id,
       pieces: [piece],
       // Settings apply to every draft. Per-draft choices live in piece.options.
-      settings: { englishVariety: "UK English", eal: false, layout: {}, ai: CN.defaults(), simple: FT.clean(), autoBackup: { folder: "" } },
+      settings: { englishVariety: "UK English", eal: false, layout: {}, ai: CN.defaults(), simple: FT.clean(), autoBackup: { folder: "" }, readAloud: { rate: 1, voice: "" } },
       // Recently deleted: { piece, deleted } for TRASH_DAYS days.
       trash: [],
       ui: {
@@ -252,6 +255,7 @@
       case "selectAll": editor.selectAll(); return true;
       case "snapshot": snapshot("by hand"); return true;
       case "rewriteBeside": rewriteBesideHere(); return true;
+      case "readParagraph": startReading("paragraph"); return true;
       case "copy":
       case "cut": {
         const sel = editor.getSelection();
@@ -530,6 +534,7 @@
 
   async function switchPiece(id) {
     if(sending) return flash("Finish or cancel the active request first.");
+    stopReading(false);
     if (saveTimer) saveNow();
     for(const id of ["dd-first","dd-headings","dd-refs"]) $(id).checked=false;
     state.currentPieceId = id;
@@ -553,6 +558,7 @@
 
   function showNewDraftForm(text, title) {
     if (state.ui.tab !== "drafts") setTab("drafts");
+    renderPracticeList();
     $("dd-newdraft").hidden = false;
     $("dd-new-title").value = title || "";
     // Start in the project the list is showing, which is usually the one being worked on.
@@ -561,20 +567,101 @@
     $("dd-new-title").focus();
   }
 
-  async function createDraft(title, text, project) {
+  /* extra (optional): options to set (a practice draft's level, subject, task and brief),
+     practice (a practice draft's id, js/practice.js) and note (why v0 was saved). */
+  async function createDraft(title, text, project, extra = {}) {
     if(sending) return flash("Finish or cancel the active request first.");
     const p = newPiece(title && title.trim() ? title.trim() : "Untitled draft");
     p.project = cleanProject(project);
     // Start from this browser's usual level, subject and task, which students tend to keep.
     const cur = piece();
     if (cur && cur.options) for (const k of ["level", "subject", "taskType"]) p.options[k] = cur.options[k];
+    if (extra.options) Object.assign(p.options, extra.options);
+    if (extra.practice) p.practice = extra.practice;
     p.text = String(text || "").replace(/\r\n?/g, "\n");
     state.pieces.push(p);
-    if (p.text.trim()) p.steps.push({ type: "snapshot", id: "v" + Date.now().toString(36), time: new Date().toISOString(), text: p.text, note: "when the draft was started", v: 0 });
+    if (p.text.trim()) p.steps.push({ type: "snapshot", id: "v" + Date.now().toString(36), time: new Date().toISOString(), text: p.text, note: extra.note || "when the draft was started", v: 0 });
     $("dd-newdraft").hidden = true;
     await switchPiece(p.id);
     setTab("draft");
     flash(p.text.trim() ? `New draft started with your text, saved as v0.` : "New draft started.");
+    return p;
+  }
+
+  /* Practice drafts (js/practice.js), listed in New draft. */
+  function renderPracticeList() {
+    const host = $("dd-practice-list");
+    if (!PR || host.childElementCount) return;
+    const esc = C.escapeHtml;
+    for (const d of PR.DRAFTS) {
+      const card = document.createElement("article");
+      card.className = "dd-practice-card";
+      card.innerHTML =
+        `<h4>${esc(d.title.replace(/^Practice:\s*/, ""))}</h4>` +
+        `<p class="dd-practice-meta">${esc(d.level)} &middot; ${esc(d.subject)} &middot; ${esc(d.kind)}</p>` +
+        `<p>${esc(d.about)}</p>` +
+        `<p class="dd-practice-meta">Tools to try: ${d.tools.map(esc).join(", ")}</p>` +
+        `<details><summary>What a good tutor should notice</summary><ul>${d.lookFor.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "dd-btn dd-btn-small";
+      b.dataset.practice = d.id;
+      b.textContent = "Start this practice draft";
+      b.addEventListener("click", () => startPractice(d.id));
+      card.appendChild(b);
+      host.appendChild(card);
+    }
+  }
+
+  async function startPractice(id) {
+    const f = PR && PR.draftFields(id);
+    if (!f) return;
+    const p = await createDraft(f.title, f.text, f.project, { options: f.options, practice: f.practice, note: "when the practice draft was started" });
+    if (!p) return;
+    writeOptionsToForm();
+    const code = PR.firstTool(id, tools.map((t) => t.code));
+    if (code) openAskWith(code);
+    flash("Practice draft started. It is made up, so try any tool on it. Check what to send, then go on.");
+  }
+
+  /* Ask tutor at step 2 with this tool chosen. A tool for a passage gets the whole draft
+     selected (a pasted paragraph or a practice draft is short); ST2 sends the whole piece. */
+  function openAskWith(code) {
+    if (!toolByCode(code)) return;
+    state.ui.tool = code;
+    renderTools();
+    chooseTool(code);
+    if (state.ui.scope === "selection" && editor) editor.selectAll();
+    state.ui.askStep = 2;
+    setTab("ask");
+  }
+
+  /* The paste box on the website (js/handoff.js) opens app.html#start; #practice opens the
+     practice drafts. The hash is removed at once, so a reload does not do it again. */
+  async function takeHandoff() {
+    const hash = location.hash;
+    if (hash !== "#start" && hash !== "#practice") return;
+    try {
+      history.replaceState(null, "", location.pathname + location.search);
+    } catch (e) {
+      /* file: pages may refuse; nothing else depends on it */
+    }
+    if (hash === "#practice") {
+      showNewDraftForm();
+      $("dd-new-practice").scrollIntoView({ block: "start" });
+      return;
+    }
+    let h = null;
+    try {
+      h = HO && HO.take(window.sessionStorage);
+    } catch (e) {
+      h = null;
+    }
+    if (!h) return flash("The paragraph from the website did not reach Draft Desk. Start a new draft and paste it there instead.");
+    const p = await createDraft(HO.titleFor(h.text), h.text, "", { note: "when the paragraph was pasted on the website" });
+    if (!p) return;
+    openAskWith(h.tool);
+    flash("Your paragraph is a new draft, saved as v0. Check what to send, then go on.");
   }
 
   async function readTextFile(file) {
@@ -762,6 +849,228 @@
         applyLayout();
         return flash("This draft is back to your default look.");
     }
+  }
+
+  // ---------------------------------------------------------------- read aloud (js/speech.js)
+  /* The computer's own voice (speechSynthesis) reads the draft one sentence at a time. While it
+     reads, a reading view takes the editor's place and highlights the sentence; click a sentence
+     to read from there. Nothing is sent by Draft Desk. Pause cancels the speech and remembers
+     the sentence (more reliable than the browser's own pause). */
+  const synth = typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance === "function" ? window.speechSynthesis : null;
+  const reader = { on: false, playing: false, list: [], text: "", i: 0, first: 0, last: -1, token: 0 };
+
+  function readSettings() {
+    const r = state.settings.readAloud && typeof state.settings.readAloud === "object" ? state.settings.readAloud : {};
+    state.settings.readAloud = { rate: SP.cleanRate(r.rate), voice: typeof r.voice === "string" ? r.voice : "" };
+    return state.settings.readAloud;
+  }
+  const readVoices = () => (synth ? synth.getVoices() : []);
+  const readEnglish = () => tutorSettings().englishVariety || "UK English";
+
+  function iconLabel(btn, icon, label) {
+    const I = window.DraftDeskIcons;
+    btn.innerHTML = (I ? I.svg(icon, 16) : "") + C.escapeHtml(label);
+  }
+
+  function readerNote(text) {
+    const v = SP.pickVoice(readVoices(), readEnglish(), readSettings().voice);
+    $("dd-read-note").textContent =
+      text ||
+      (!synth
+        ? "This browser cannot read aloud. Try Chrome, Edge or Firefox, or the desktop app."
+        : !readVoices().length
+          ? "Waiting for your computer's voices. If nothing is read, your computer may have no English voice installed."
+          : v && v.online
+            ? "This is an online voice: your browser may send the text to its speech service to read it. Choose a voice without (online) to keep your writing on this computer."
+            : "");
+  }
+
+  function renderVoiceChoices() {
+    const sel = $("dd-read-voice");
+    const list = SP.voiceChoices(readVoices(), readEnglish());
+    const chosen = SP.pickVoice(readVoices(), readEnglish(), readSettings().voice);
+    sel.innerHTML = "";
+    if (!list.length) sel.add(new Option(synth ? "Your computer's voice" : "No voice", ""));
+    for (const c of list) sel.add(new Option(c.name + (c.online ? " (online)" : ""), c.name));
+    sel.value = chosen ? chosen.name : "";
+    readerNote();
+  }
+
+  function renderReading() {
+    let html = "";
+    let pos = 0;
+    // Text between sentences (Markdown marks, blank lines) is shown dimmed and never read.
+    const gap = (t) => (t ? `<span class="dd-ru-gap">${C.escapeHtml(t)}</span>` : "");
+    reader.list.forEach((u, k) => {
+      html += gap(reader.text.slice(pos, u.start));
+      const out = k < reader.first || k > reader.last ? " dd-ru-out" : "";
+      html += `<span class="dd-ru${out}" data-ru="${k}">${C.escapeHtml(reader.text.slice(u.start, u.end))}</span>`;
+      pos = u.end;
+    });
+    html += gap(reader.text.slice(pos));
+    $("dd-reading").innerHTML = `<span class="dd-reading-text">${html}</span>`;
+  }
+
+  function markReading() {
+    const host = $("dd-reading");
+    host.querySelectorAll(".dd-ru-now").forEach((x) => x.classList.remove("dd-ru-now"));
+    const now = host.querySelector(`[data-ru="${reader.i}"]`);
+    if (now && reader.i <= reader.last) {
+      now.classList.add("dd-ru-now");
+      now.scrollIntoView({ block: "nearest" });
+    }
+    $("dd-read-where").textContent = reader.i > reader.last ? "Finished" : SP.where(reader.list, reader.i);
+    const done = reader.i > reader.last;
+    iconLabel($("dd-read-pause"), reader.playing ? "pause" : "play", reader.playing ? "Pause" : done ? "Read again" : "Read");
+    $("dd-read-prev").disabled = reader.i <= reader.first;
+    $("dd-read-next").disabled = reader.i >= reader.last;
+  }
+
+  function speakFrom(i) {
+    reader.token++;
+    const token = reader.token;
+    if (synth) synth.cancel();
+    reader.i = i;
+    if (i < reader.first || i > reader.last) {
+      reader.playing = false;
+      return markReading();
+    }
+    reader.playing = !!synth;
+    markReading();
+    if (!synth) return;
+    const u = new window.SpeechSynthesisUtterance(reader.list[i].say);
+    const v = SP.pickVoice(readVoices(), readEnglish(), readSettings().voice);
+    if (v) {
+      u.voice = v.voice;
+      u.lang = v.lang;
+    } else u.lang = SP.LANGS[readEnglish()] || "en-GB";
+    u.rate = readSettings().rate;
+    u.onend = () => {
+      if (token === reader.token && reader.playing) speakFrom(i + 1);
+    };
+    u.onerror = (e) => {
+      if (token !== reader.token || e.error === "interrupted" || e.error === "canceled") return;
+      reader.playing = false;
+      markReading();
+      readerNote(
+        e.error === "not-allowed"
+          ? "Your browser did not let the voice start on its own. Press Read."
+          : `Your computer's voice did not read this sentence (${e.error}). Press Read to try again, or choose another voice.`
+      );
+    };
+    synth.speak(u);
+  }
+
+  function pauseReading() {
+    reader.playing = false;
+    reader.token++;
+    if (synth) synth.cancel();
+    markReading();
+  }
+
+  function moveReading(step) {
+    const i = Math.min(reader.last, Math.max(reader.first, reader.i + step));
+    if (reader.playing) return speakFrom(i);
+    reader.i = i;
+    markReading();
+  }
+
+  /* Read aloud: "draft" reads what is selected, or from the cursor (from the start when the
+     cursor is in the last sentence); "paragraph" reads the paragraph the cursor is in. */
+  function startReading(what) {
+    if (!editor) return;
+    if (state.ui.tab === "review" || TAB_VIEW[state.ui.tab] === "page") setTab("draft");
+    const text = editorText();
+    const list = SP.units(text);
+    if (!list.length) return flash("There is nothing to read yet. Write or paste some sentences first.");
+    const sel = editor.getSelection();
+    let first = 0;
+    let last = list.length - 1;
+    if (what === "paragraph") [first, last] = SP.paragraphRange(list, sel.from);
+    else if (sel.to > sel.from) {
+      first = SP.startAt(list, sel.from);
+      last = Math.max(first, list.filter((u) => u.start < sel.to).length - 1);
+    } else {
+      const at = SP.startAt(list, sel.from);
+      first = at >= list.length - 1 ? 0 : at;
+    }
+    Object.assign(reader, { on: true, list, text, first, last, i: first });
+    $("dd-draft-pane").dataset.reading = "yes";
+    $("dd-reader").hidden = false;
+    $("dd-read-rate").value = String(readSettings().rate);
+    renderVoiceChoices();
+    renderReading();
+    $("dd-reading").focus();
+    speakFrom(first);
+  }
+
+  function stopReading(editHere) {
+    if (!reader.on) return;
+    const u = reader.list[Math.min(reader.i, reader.list.length - 1)];
+    reader.on = false;
+    reader.playing = false;
+    reader.token++;
+    if (synth) synth.cancel();
+    $("dd-reader").hidden = true;
+    delete $("dd-draft-pane").dataset.reading;
+    if (!editor) return;
+    if (editHere && u && editorText() === reader.text) editor.applyChange({ from: u.start, to: u.start, insert: "", selFrom: u.start, selTo: u.start });
+    else editor.focus();
+  }
+
+  function wireReadAloud() {
+    for (const r of SP.RATES) $("dd-read-rate").add(new Option(r.label, String(r.value)));
+    $("dd-read-aloud").addEventListener("click", () => startReading("draft"));
+    // In the reading view: read just the paragraph of the highlighted sentence.
+    $("dd-read-para").addEventListener("click", () => {
+      const u = reader.list[Math.min(reader.i, reader.list.length - 1)];
+      if (!u) return;
+      [reader.first, reader.last] = SP.paragraphRange(reader.list, u.start);
+      renderReading();
+      speakFrom(reader.first);
+    });
+    $("dd-read-pause").addEventListener("click", () => (reader.playing ? pauseReading() : speakFrom(reader.i > reader.last ? reader.first : reader.i)));
+    $("dd-read-prev").addEventListener("click", () => moveReading(-1));
+    $("dd-read-next").addEventListener("click", () => moveReading(1));
+    $("dd-read-stop").addEventListener("click", () => stopReading(false));
+    $("dd-read-edit").addEventListener("click", () => stopReading(true));
+    $("dd-read-rate").addEventListener("change", (e) => {
+      readSettings().rate = SP.cleanRate(e.target.value);
+      saveSoon();
+      if (reader.playing) speakFrom(reader.i);
+    });
+    $("dd-read-voice").addEventListener("change", (e) => {
+      readSettings().voice = e.target.value;
+      saveSoon();
+      readerNote();
+      if (reader.playing) speakFrom(reader.i);
+    });
+    $("dd-reading").addEventListener("click", (e) => {
+      const span = e.target.closest("[data-ru]");
+      if (!span) return;
+      const k = Number(span.dataset.ru);
+      if (k < reader.first || k > reader.last) {
+        reader.first = 0;
+        reader.last = reader.list.length - 1;
+        renderReading();
+      }
+      speakFrom(k);
+    });
+    $("dd-reader").addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        stopReading(false);
+      } else if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        moveReading(e.key === "ArrowLeft" ? -1 : 1);
+      } else if (e.key === " " && e.target === $("dd-reading")) {
+        e.preventDefault();
+        $("dd-read-pause").click();
+      }
+    });
+    if (synth && synth.addEventListener) synth.addEventListener("voiceschanged", () => reader.on && renderVoiceChoices());
+    window.addEventListener("pagehide", () => synth && synth.cancel());
+    window.addEventListener("hashchange", () => takeHandoff());
   }
 
   // ---------------------------------------------------------------- ask: a step-by-step wizard beside the draft
@@ -3217,6 +3526,8 @@
     if (tab === "review") state.ui.reviewOpen = true;
     $("dd-tab-review").hidden = !state.ui.reviewOpen;
     const prev = state.ui.tab;
+    // Read aloud lives in the draft pane: stop it on a page that hides the draft.
+    if (reader.on && TAB_VIEW[tab] !== "alone" && TAB_VIEW[tab] !== "side") stopReading(false);
     state.ui.tab = tab;
     const main = $("dd-main");
     main.dataset.tab = tab;
@@ -3787,6 +4098,7 @@
     wireImport();
     wireEditorChrome();
     wireSplitter();
+    wireReadAloud();
     if (P) $("dd-version").textContent = `Tutor prompts v${P.prompt_library_version}, released ${P.release_date}. ${tools.length} tools.`;
     wire();
     writeDefaultsToForm();
@@ -3800,6 +4112,7 @@
     await mountEditor();
     setTab(state.ui.tab || "draft");
     renderAll();
+    await takeHandoff();
     // Older saved work was moved to the current layout when it was read: save it in that form.
     if (!storageProblem && localStorage.getItem(STORE_KEY)) saveNow();
     if (storageProblem) showSaved(storageProblem, true);

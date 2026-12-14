@@ -5,7 +5,7 @@
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Draft Desk (pilot) | AI Personal Tutor Toolkit</title>
 <meta content="Draft Desk, for laptops and desktops: write in its editor, send a tutor tool with your writing to your AI chat, and revise with the feedback beside your draft." name="description"/>
-<link href="../style.css" rel="stylesheet"/><link href="../css/aichat.css" rel="stylesheet"/>
+<link href="../style.css" rel="stylesheet"/><link href="../css/aichat.css" rel="stylesheet"/><link href="css/pastebox.css" rel="stylesheet"/>
 </head>
 <body class="reference">
 <header><div class="container nav"><a class="brand" href="../index.html">AI Personal Tutor Toolkit<small>Structured writing support</small></a><nav><ul><li><a href="../index.html">Home</a></li><li><a href="../where-to-start/">Where to start?</a></li><li><a href="../try-it/">Try It</a></li><li><a href="../tools/">Tools</a></li><li><a href="../examples/">Examples</a></li><li><a class="active" aria-current="page" href="../draft-desk/">Draft Desk</a></li><li><a href="../student-help/">Student Help</a></li><li><a href="../guides/">Guides</a></li><li><a href="../download/">Download</a></li></ul></nav></div></header>
@@ -18,6 +18,19 @@
 <p><a href="guide.html">How to use Draft Desk: a guide with pictures</a> &middot; <a href="#desktop">All installers and installation help</a></p>
 <p class="small-note">This is a pilot. It runs entirely in your browser, or as a <a href="#desktop">desktop app</a>: there is no account and nothing is sent to us. By default Draft Desk never talks to an AI itself: you copy the prompt into your own chat. You can choose to <a href="#how-you-use-ai">let it send prompts for you</a>.</p>
 </header>
+
+<section id="paste-box">
+<h2>Try it with a paragraph</h2>
+<p>Paste a paragraph of your own writing, choose what you want help with, and Draft Desk opens with it as a new draft, ready to ask the tutor.</p>
+<form class="dd-pastebox" data-dd-pastebox data-app="app.html">
+<label for="dd-pastebox-text">Your paragraph</label>
+<textarea id="dd-pastebox-text" rows="6" placeholder="Paste a paragraph of your writing here."></textarea>
+<label for="dd-pastebox-tool">What do you want help with?</label>
+<select id="dd-pastebox-tool"></select>
+<p><button class="button" type="submit">Open in Draft Desk</button> <span class="dd-pastebox-msg" data-dd-pastebox-msg role="status"></span></p>
+</form>
+<p class="small-note">Your paragraph stays in this browser: it goes straight into Draft Desk on this computer and nothing is sent. No writing to hand? <a href="app.html#practice">Try a practice draft</a>: made-up essays at GCSE, A level and university level, with the kinds of problem the tools are for.</p>
+</section>
 
 <section>
 <h2>How a session works</h2>
@@ -64,6 +77,11 @@
 </section>
 
 <section>
+<h2>Read it aloud</h2>
+<p><strong>Read aloud</strong> on the Draft tab reads your draft back to you with your computer's own voice, highlighting each sentence as it goes. Hearing it is one of the best ways to catch missing words and tangled sentences. Choose the speed and voice, read one paragraph, or click a sentence to read from there. Draft Desk sends nothing: the voice is your computer's (a voice marked online may use your browser's speech service).</p>
+</section>
+
+<section>
 <h2>Rewrite beside the original</h2>
 <p><strong>Rewrite beside</strong> (on the Draft tab, or right-click a paragraph) opens the paragraph you are in on the Review tab: your original at the top, a big box under it, and the tutor's notes below. Rewrite it while you look at the original, move to the next paragraph, then choose <strong>Update your draft with changes</strong> to put your rewrites into your draft, or keep the original. It works without any AI feedback; if you have a sentence review, you choose which review's notes to show.</p>
 </section>
@@ -88,8 +106,8 @@
 <h2>Use it as a desktop app</h2>
 <p>Choose your computer below. Each link downloads the installer directly. The version shown is the latest complete build verified by this page.</p>
 <ul>
-<li><a data-installer="windows" href="https://github.com/markbeachill/tutorprompts/releases/download/v0.10.0/Draft-Desk-0.10.0-win-x64.exe">Download for Windows</a></li>
-<li><a data-installer="linux" href="https://github.com/markbeachill/tutorprompts/releases/download/v0.10.0/Draft-Desk-0.10.0-linux-x86_64.AppImage">Download for Linux</a></li>
+<li><a data-installer="windows" href="https://github.com/markbeachill/tutorprompts/releases/download/v0.11.0/Draft-Desk-0.11.0-win-x64.exe">Download for Windows</a></li>
+<li><a data-installer="linux" href="https://github.com/markbeachill/tutorprompts/releases/download/v0.11.0/Draft-Desk-0.11.0-linux-x86_64.AppImage">Download for Linux</a></li>
 </ul>
 <p>On Windows, run the installer. On Linux, make the AppImage executable before opening it.</p>
 <p>There is no Mac installer during early development. On a Mac, <a href="app.html">open Draft Desk in your browser</a>: it works the same way.</p>
@@ -119,5 +137,7 @@
 <script src="js/releases.js"></script>
 <script src="js/updates.js"></script>
 <script src="js/downloads.js"></script>
+<script src="js/handoff.js"></script>
+<script src="js/pastebox.js"></script>
 </body>
 </html>

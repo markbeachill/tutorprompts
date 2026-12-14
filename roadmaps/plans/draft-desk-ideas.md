@@ -42,7 +42,7 @@ Status: idea (raised by Mark, 12 December 2026).
 
 Built as a pilot in December 2026 (current truth: `project-docs/draft-desk.md`, "Review and correct"). Ideas for afterwards:
 
-- **Test WT4-S in real chats.** Status: agreed next step. Run its manual test card in ChatGPT, Claude, Gemini and Copilot, including free plans. Keep any reply Draft Desk cannot read as a new fixture in `src/draft-desk/fixtures/`.
+- **Test WT4-S in real chats.** Status: agreed next step. Run its manual test card in ChatGPT, Claude, Gemini and Copilot, including free plans, on a practice draft. Register every reply with the reply test kit (`node tools/reply-test-kit/run.mjs add …`), and mark any Draft Desk cannot read with `known`.
 - **Check a corrected sentence in Draft Desk.** Status: idea. Before Save to my draft, note which highlighted words are still unchanged. Cheap, but must stay a gentle note, not a block.
 - **Send the corrections back for checking.** Status: idea. A "Check my corrections" button that builds a short WT4-S revision prompt with only the fixed sentences (before and after), so the tutor confirms each fix without re-reviewing everything.
 - **Explain prompts from the WT4 feedback too.** Status: idea. The Explain this mistake more button (WT5-E) could also be offered from ordinary WT4 feedback, by picking a row of its table.
@@ -72,7 +72,7 @@ Sizes: **S** about a day or less, **M** a few days, **L** a week or more.
 
 ### Bigger ideas: ChordMusic features turned into writing features
 
-Mark asked for imagination (14 December 2026): these take what ChordMusic does for a player and ask what the same idea does for a student writer. All keep the rules: the student does the writing, nothing from the AI goes into the draft, and nothing here changes the prompt libraries. Listed most promising first.
+Mark asked for imagination (14 December 2026): these take what ChordMusic does for a player and ask what the same idea does for a student writer. **D (Read it aloud), G (Practice drafts), K (the paste box) and M (the reply test kit) are done** in Draft Desk 0.12.0 (Mark, 14 December 2026): see `project-docs/draft-desk.md`, "Read aloud, practice drafts and the paste box" and "Reply test kit". All keep the rules: the student does the writing, nothing from the AI goes into the draft, and nothing here changes the prompt libraries. Listed most promising first.
 
 A. **My Practice → My writing practice.** *ChordMusic:* My Practice has exercises in families, a routine for today, a plan you can edit, progress by day and trends. *Draft Desk:* every WT4-S review already records each mistake with its type. Keep a running list of **the mistakes I keep making** across all drafts (comma splices, apostrophes, tense shifts…), with trends ("8 in Essay 1, 2 in Essay 3"). A short **practice routine** for today drills the top one or two with made-up sentences (as WT5's examples do), never the student's assessed work. This is the strongest idea: it turns one-off feedback into learning over time. **Size: L** (a new app prompt variant for drills, the mistake store, the practice screen).
 
@@ -80,13 +80,9 @@ B. **Practise this song → Work on this draft.** *ChordMusic:* Practise this so
 
 C. **Trouble spots → feedback pinned to the draft.** *ChordMusic:* you mark a trouble spot on a line, and karaoke and the practice plan know where it is. *Draft Desk:* each point in the feedback links to the sentence or paragraph it is about: click it and the draft scrolls there and highlights it; a margin marker in the draft shows where feedback is waiting. The WT4-S JSON already gives sentence numbers; for other tools, match quoted phrases. **Size: M.**
 
-D. **Karaoke → Read it aloud.** *ChordMusic:* karaoke highlights each line as the song plays. *Draft Desk:* **Read aloud** reads the student's own draft with the computer's voice (the browser's speech, no AI, nothing sent) and highlights each sentence as it goes. Hearing a draft is the classic way to catch missing words and tangled sentences, and it helps EAL and dyslexic students. Speed control and "read this paragraph". **Size: S–M.**
-
 E. **Music stand → Read-through mode.** *ChordMusic:* the Music stand shows a song a page at a time on an iPad on a stand, with big text. *Draft Desk:* a read-only, full-screen **Read through** that shows one paragraph at a time with the paragraph's role (from WT3-P, if the student asked for it) under it, so the student checks the line of argument without being tempted to tinker. **Size: S.**
 
 F. **Session screen → Tutor session screen.** *ChordMusic:* the Session screen puts the whole song on a TV for a group. *Draft Desk:* for the later classroom stage, a **Show to my tutor** screen: big text, numbered sentences and paragraphs, so a teacher and student (or a class looking at a made-up example) can talk about "paragraph 3, sentence 2". **Size: S–M.**
-
-G. **The Songbook → Practice drafts.** *ChordMusic:* public-domain songs come with the app, so a new user can try everything before adding their own. *Draft Desk:* a few **practice drafts** written for the purpose (a weak paragraph with typical mistakes, a descriptive essay that needs analysis, a muddled structure), at GCSE, A level and university level, so a student can try each tool safely and a teacher can demo it. They also make the UI review and real-chat testing repeatable. **Size: S–M** (writing them is most of the work).
 
 H. **Editions → Draft Desk for school or university.** *ChordMusic:* Guitar or Ukulele Edition sets the starting setup, with an edition link on the website. *Draft Desk:* a first-run choice (**School: GCSE or A level**, **College**, **University**) sets the level default, the tools shown first, the words used ("essay", "assignment", "dissertation") and the practice drafts offered. **Size: S.**
 
@@ -94,11 +90,8 @@ I. **Setlists and songbooks → Assignments and a portfolio.** *ChordMusic:* set
 
 J. **AI Helper's "what the AI changed or guessed" → "what the tutor wasn't sure about".** *ChordMusic 5.13:* every AI answer ends with a list of what it changed or guessed, so the player can check those spots. *Draft Desk:* feedback can end with **what the tutor was unsure of** (for example "I don't know your marking criteria", "this may be a subject term"), shown as a short list the student checks, which teaches that the tutor can be wrong. This needs an app-pack change (paste-back rules or variant), not a library change. **Size: S–M**, plus real-chat testing.
 
-K. **The website's paste box → paste on the TutorPrompts home page.** *ChordMusic 5.66:* the home page has a paste box that hands the sheet straight to the web player. *Draft Desk:* a box on the Draft Desk intro page (and maybe the TutorPrompts home page): paste a paragraph, choose what you want help with, and Draft Desk opens with it as a new draft on the Ask step. It's the shortest path from "I have a paragraph" to the tutor. Kept in the browser; nothing is sent. **Size: S.**
-
 L. **The microphone → talk it through.** *ChordMusic:* the app listens to the player. *Draft Desk:* **Talk it through** lets a stuck student say what they mean into the computer (the browser's own dictation) into a notes box beside the draft, not the draft, then write it themselves. Speaking first is a known way past a blank page. Check browser support and privacy (some browsers send speech to a server) before going further. **Size: M.**
 
-M. **The sound test kit → a reply test kit.** *ChordMusic 5.63:* recordings are registered, every detector runs on them, and each run's results are kept to compare. *Draft Desk:* register real AI replies (by provider and model) and run Draft Desk's paste-back and WT4-S readers over them, with results per run: which chats keep the format, which break it, and whether a change to the reader helps. It is the tool for the agreed "test WT4-S in real chats" step. **Size: M.**
 
 ### Tooling and polish
 

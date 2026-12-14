@@ -33,7 +33,7 @@ The default run takes a picture of every screen in `catalog.json` at four sizes.
 | D | Writing, File, focus mode, all drafts and redrafting |
 | T | Tool picker, later tools, scope, options, send, paste and feedback |
 | V | Word comparison and history |
-| D | Also Recently deleted (D6) |
+| D | Also Recently deleted (D6), Read aloud (D7) and the practice drafts in New draft (D8) |
 | R | The Review tab: overview, one sentence, one paragraph (a sample sentence review) |
 | S | Draft options, global Settings, Screen and simple view, automatic backup |
 

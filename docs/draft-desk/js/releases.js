@@ -9,7 +9,17 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
-    version: "0.11.0", date: "14 December 2026",
+    version: "0.12.0", date: "14 December 2026",
+    headline: "Hear your draft read aloud, and practise on made-up drafts",
+    changes: [
+      "Read aloud (on the Draft tab) reads your draft with your computer's own voice and highlights each sentence. Choose the speed and voice, read just one paragraph, or click a sentence to read from there. Nothing is sent.",
+      "Practice drafts: start from a made-up essay at GCSE, A level or university level, with the kinds of problem the tools are for, and see what a good tutor should notice.",
+      "Paste a paragraph into the box on the Draft Desk page or the toolkit's home page, choose what you want help with, and Draft Desk opens with it ready to ask the tutor.",
+      "Right-click a paragraph and choose Read this paragraph aloud."
+    ]
+  },
+  {
+    version: "0.11.0", tag: "v0.11.0", date: "14 December 2026",
     headline: "Settings as a full page, and save comparisons and your AI record",
     changes: [
       "Settings opens as a full page: its sections are listed on the left, Close stays at the top, and Top takes you back to the start.",

@@ -35,7 +35,7 @@
     { id: "file-record", where: "File", name: "Record: AI-use record, delete this draft" },
     // ── Draft ──
     { id: "draft-format", where: "Draft", name: "Format: bold, italic, headings, lists" },
-    { id: "draft-redraft", where: "Draft", name: "Redraft: rewrite beside the original" },
+    { id: "draft-redraft", where: "Draft", name: "Revise: rewrite beside the original, read aloud" },
     // ── Drafts page ──
     { id: "drafts-backup", where: "Drafts page", name: "Back up all drafts, restore a backup" },
     { id: "draft-screen", where: "Draft", name: "Screen only: font, size, line spacing, width" },

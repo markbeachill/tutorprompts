@@ -552,5 +552,92 @@ test("a saved web page stands on its own and escapes its title", () => {
   assert.ok(!/<script|<link|src=/i.test(html), "no scripts or outside files");
 });
 
+// ── Read aloud (js/speech.js) ──
+const SP = require("../../docs/draft-desk/js/speech.js");
+test("read aloud: sentences, places, paragraphs and words to say", () => {
+  const text = "## A *short* title\n\nThe **first** sentence is here. Dr. Patel said so, e.g. twice!\n\n\n- A list item\nThe last line.";
+  const u = SP.units(text);
+  assert.deepEqual(u.map((x) => x.say), ["A short title", "The first sentence is here.", "Dr. Patel said so, e.g. twice!", "A list item", "The last line."]);
+  assert.deepEqual(u.map((x) => x.para), [1, 2, 2, 3, 3], "blank lines, however many, start a paragraph");
+  for (const x of u) assert.equal(text.slice(x.start, x.end), x.text, "offsets point into the draft");
+  assert.equal(SP.startAt(u, 0), 0);
+  assert.equal(SP.startAt(u, text.indexOf("Dr.") + 2), 2, "the sentence the cursor is in");
+  assert.equal(SP.startAt(u, text.indexOf("- A")), 3, "between sentences: the next one");
+  assert.equal(SP.startAt(u, text.length), 4);
+  assert.deepEqual(SP.paragraphRange(u, text.indexOf("first")), [1, 2]);
+  assert.deepEqual(SP.paragraphRange(u, text.length), [3, 4]);
+  assert.equal(SP.startAt([], 3), -1);
+  assert.deepEqual(SP.units("  \n\n## \n"), []);
+  assert.equal(SP.where(u, 1), "Sentence 2 of 5 (paragraph 2)");
+});
+test("read aloud: voices on this computer and in the student's English come first", () => {
+  const voices = [
+    { name: "Google UK English Female", lang: "en-GB", localService: false },
+    { name: "Daniel", lang: "en-GB", localService: true },
+    { name: "Samantha", lang: "en-US", localService: true },
+    { name: "Amélie", lang: "fr-CA", localService: true },
+    { name: "Karen", lang: "en_AU", localService: true },
+  ];
+  assert.deepEqual(SP.voiceChoices(voices, "UK English").map((c) => c.name), ["Daniel", "Google UK English Female", "Karen", "Samantha"]);
+  assert.equal(SP.pickVoice(voices, "US English").name, "Samantha");
+  assert.equal(SP.pickVoice(voices, "Australian English").name, "Karen", "en_AU counts as en-AU");
+  assert.equal(SP.pickVoice(voices, "UK English", "Google UK English Female").online, true, "the student's own choice wins, and is marked online");
+  assert.equal(SP.pickVoice(voices, "UK English", "Gone voice").name, "Daniel");
+  assert.equal(SP.pickVoice([], "UK English"), null);
+  assert.equal(SP.cleanRate("1.2"), 1.2);
+  assert.equal(SP.cleanRate(7), 1);
+});
+
+// ── Practice drafts (js/practice.js) ──
+const PR = require("../../docs/draft-desk/js/practice.js");
+test("practice drafts: made up, labelled, at each level, for tools Draft Desk has", () => {
+  const codes = new Set(P.tools.filter((t) => t.picker !== "hidden").map((t) => t.code));
+  const levels = new Set();
+  const ids = new Set();
+  for (const d of PR.DRAFTS) {
+    assert.ok(!ids.has(d.id), "unique id " + d.id);
+    ids.add(d.id);
+    assert.match(d.title, /^Practice: /, d.id);
+    levels.add(d.level);
+    assert.ok(d.tools.length && d.tools.every((c) => codes.has(c)), d.id + ": tools " + d.tools);
+    assert.ok(d.lookFor.length >= 3, d.id + ": what a good tutor should notice");
+    const words = C.countWords(d.text);
+    assert.ok(words >= 60 && words <= 400, `${d.id}: ${words} words`);
+    assert.ok(S.splitDraftSentences(d.text).length >= 4, d.id);
+    const f = PR.draftFields(d.id);
+    assert.equal(f.project, PR.PRACTICE_PROJECT);
+    assert.equal(f.practice, d.id);
+    assert.ok(!JSON.stringify(f).includes(d.lookFor[0]), "what to look for is never part of the draft or its options");
+    assert.equal(PR.firstTool(d.id, [...codes]), d.tools[0]);
+  }
+  for (const l of ["GCSE", "A level", "First-year undergraduate"]) assert.ok(levels.has(l), l);
+  assert.equal(PR.draftFields("nope"), null);
+  assert.equal(PR.firstTool("gcse-uniform", ["WT4"]), "WT4", "the first tool Draft Desk has");
+  const md = C.buildRecordMarkdown({ title: "Practice: x", practice: "gcse-uniform", created: "2026-12-14T10:00:00Z", text: "x", steps: [] }, {});
+  assert.match(md, /This is a practice draft/);
+});
+
+// ── The paste box (js/handoff.js) ──
+const HO = require("../../docs/draft-desk/js/handoff.js");
+test("paste box: what goes from the website to Draft Desk, once", () => {
+  const codes = new Set(P.tools.filter((t) => t.picker !== "hidden").map((t) => t.code));
+  for (const c of HO.CHOICES) assert.ok(codes.has(c.tool), "a Draft Desk tool: " + c.tool);
+  assert.ok(HO.make("  ", "WT3").error);
+  assert.ok(HO.make("x".repeat(HO.MAX_CHARS + 1), "WT3").error);
+  const h = HO.make("My paragraph.\r\nSecond line.", "nonsense", 1000);
+  assert.deepEqual(h, { text: "My paragraph.\nSecond line.", tool: HO.CHOICES[0].tool, time: 1000 });
+  assert.deepEqual(HO.read(JSON.stringify(h), 2000), h);
+  assert.equal(HO.read(JSON.stringify(h), 1000 + HO.MAX_AGE_MS + 1), null, "too old");
+  assert.equal(HO.read("{broken", 2000), null);
+  assert.equal(HO.read(JSON.stringify({ text: "", tool: "WT3", time: 1 }), 2), null);
+  const store = new Map();
+  const storage = { setItem: (k, v) => store.set(k, v), getItem: (k) => (store.has(k) ? store.get(k) : null), removeItem: (k) => store.delete(k) };
+  HO.give(storage, "Students need quiet places to work between classes.", "ST2", Date.now());
+  assert.equal(HO.take(storage).tool, "ST2");
+  assert.equal(HO.take(storage), null, "taken once");
+  assert.equal(HO.titleFor("Students need quiet places to work between classes and more."), "Pasted: Students need quiet places to work between …");
+  assert.equal(HO.titleFor("## Short"), "Pasted: Short");
+});
+
 await Promise.all(pending);
 console.log(`\n${passed} Draft Desk tests passed.`);

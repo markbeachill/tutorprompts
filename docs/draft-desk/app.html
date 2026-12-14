@@ -122,8 +122,11 @@
       <span class="dd-rb-cap">Format</span>
     </div>
     <div class="dd-rb-group" data-feature="draft-redraft">
-      <div class="dd-rb-btns"><button type="button" class="dd-rbb" data-icon="beside" id="dd-rewrite-beside" title="Rewrite a paragraph yourself, with the original and the tutor's notes below it. Opens at the paragraph you are in.">Rewrite beside</button></div>
-      <span class="dd-rb-cap">Redraft</span>
+      <div class="dd-rb-btns">
+        <button type="button" class="dd-rbb" data-icon="beside" id="dd-rewrite-beside" title="Rewrite a paragraph yourself, with the original and the tutor's notes below it. Opens at the paragraph you are in.">Rewrite beside</button>
+        <button type="button" class="dd-rbb" data-icon="speaker" id="dd-read-aloud" title="Read your draft aloud with your computer's own voice, highlighting each sentence. It starts at your cursor, or reads what you have selected. Nothing is sent.">Read aloud</button>
+      </div>
+      <span class="dd-rb-cap">Revise</span>
     </div>
     <div class="dd-rb-group dd-rb-display" data-feature="draft-screen">
       <div class="dd-rb-btns">
@@ -163,6 +166,28 @@
 <main class="dd-main" id="dd-main" data-tab="draft">
   <section class="dd-pane dd-draft" id="dd-draft-pane" aria-label="Your draft">
     <div class="dd-head dd-head-draft"><strong>Your draft</strong><span>Only you write here</span></div>
+    <!-- Read aloud: while reading, this view takes the editor's place (js/speech.js, "read aloud" in app.js). -->
+    <div class="dd-reader" id="dd-reader" role="region" aria-label="Read aloud" hidden>
+      <div class="dd-reader-bar">
+        <span class="dd-reader-btns" role="group" aria-label="Reading">
+          <button class="dd-btn dd-btn-small" id="dd-read-prev" type="button" data-icon="prev" title="Back one sentence (Alt+Left)">Back</button>
+          <button class="dd-btn dd-btn-small" id="dd-read-pause" type="button" data-icon="pause" title="Pause or carry on reading (Space)">Pause</button>
+          <button class="dd-btn dd-btn-small" id="dd-read-next" type="button" data-icon="next" title="Next sentence (Alt+Right)">Next</button>
+        </span>
+        <button class="dd-btn dd-btn-small" id="dd-read-para" type="button" data-icon="speakPara" title="Read just the paragraph of the sentence that is highlighted">This paragraph</button>
+        <span class="dd-bar-gap"></span>
+        <label class="dd-reader-pick">Speed <select id="dd-read-rate"></select></label>
+        <label class="dd-reader-pick">Voice <select id="dd-read-voice"></select></label>
+      </div>
+      <div class="dd-reader-bar dd-reader-line">
+        <span class="dd-reader-where" id="dd-read-where" aria-live="polite"></span>
+        <span class="dd-reader-note" id="dd-read-note"></span>
+        <span class="dd-bar-gap"></span>
+        <button class="dd-btn dd-btn-small" id="dd-read-edit" type="button" title="Stop reading and put your cursor at the start of this sentence">Edit here</button>
+        <button class="dd-btn dd-btn-small" id="dd-read-stop" type="button" data-icon="stop" title="Stop reading and go back to your draft (Esc)">Stop</button>
+      </div>
+      <div class="dd-reading" id="dd-reading" tabindex="0" aria-label="Your draft as it is read aloud. Click a sentence to read from there."></div>
+    </div>
     <div class="dd-editor" id="dd-editor"></div>
     <div class="dd-ctx" id="dd-ctx" role="menu" aria-label="Editor menu" hidden>
       <button type="button" role="menuitem" data-cmd="cut">Cut <kbd>Ctrl+X</kbd></button>
@@ -180,6 +205,7 @@
       <div class="dd-ctx-sep" role="separator"></div>
       <button type="button" role="menuitem" data-cmd="askSelection" data-needs-selection>Ask the tutor about this selection</button>
       <button type="button" role="menuitem" data-cmd="rewriteBeside">Rewrite this paragraph beside the original</button>
+      <button type="button" role="menuitem" data-cmd="readParagraph">Read this paragraph aloud</button>
       <button type="button" role="menuitem" data-cmd="snapshot">Save version <kbd>Ctrl+S</kbd></button>
       <div class="dd-ctx-info" id="dd-ctx-info"></div>
     </div>
@@ -428,6 +454,11 @@
           <button class="dd-btn dd-btn-primary" id="dd-new-create" type="submit">Create draft</button>
         </div>
         <p class="dd-small">Pasted text is saved as version v0 of the new draft.</p>
+        <section class="dd-practice" id="dd-new-practice" aria-labelledby="dd-practice-heading">
+          <h3 id="dd-practice-heading">Or start from a practice draft</h3>
+          <p class="dd-small">Made-up writing with the kinds of problem students often have, at GCSE, A level and university level. Try a tutor tool on one before you send your own work: it is not anyone's real work, so you can send it to any AI. Each says what a good tutor should notice, so you can check the tutor afterwards.</p>
+          <div class="dd-practice-list" id="dd-practice-list"></div>
+        </section>
       </form>
       <div class="dd-piece-grid" id="dd-piece-grid"></div>
       <section class="dd-trash" id="dd-trash" aria-labelledby="dd-trash-heading" hidden>
@@ -708,6 +739,9 @@
 <script src="js/ai.js"></script>
 <script src="js/connect.js"></script>
 <script src="js/sentences.js"></script>
+<script src="js/speech.js"></script>
+<script src="js/practice.js"></script>
+<script src="js/handoff.js"></script>
 <script src="js/diff.js"></script>
 <script src="js/format.js"></script>
 <script src="js/layout.js"></script>

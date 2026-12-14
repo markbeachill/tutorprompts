@@ -32,6 +32,18 @@
     "drafts",
     "trash"
   ],
+  "D7": [
+    "Writing",
+    "Read aloud",
+    "draft",
+    "dd-read-aloud"
+  ],
+  "D8": [
+    "Writing",
+    "Practice drafts",
+    "drafts",
+    "dd-new-piece#dd-new-practice"
+  ],
   "R1": [
     "Review",
     "Review overview",
