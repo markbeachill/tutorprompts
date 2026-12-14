@@ -9,6 +9,7 @@ How to run every job that keeps Draft Desk working: the tests, the UI review, th
 | `node src/draft-desk/test-core.mjs` | Contract tests: prompt filling, reading replies, sentences, diffs, layout, Word | seconds | `NN Draft Desk tests passed.` |
 | `node src/draft-desk/test-ui.mjs` | Screen rules: simple view table, ribbon rules, names, dark colours, the intro and guide pages, fonts, guide pictures | a second | `NN Draft Desk screen tests passed.` |
 | `node src/draft-desk/test-release.mjs` | The version, the changelog rules and the installer links | a second | `Draft Desk X.Y.Z release … passed` |
+| `node tools/reply-test-kit/run.mjs` | Reads every registered AI reply with Draft Desk's readers, saves the run and compares it with the last (`--check` in CI; `add <file> …` registers a reply) | seconds | a table, and `Reply test kit/runs/…json` |
 | `python scripts/library_fingerprint.py` | Checks the prompt libraries are byte-for-byte unchanged | seconds | `Library outputs unchanged (300 files).` |
 | `node tools/ui-review/run.mjs` | Pictures of every screen at desktop, laptop, iPad and dark sizes, the Steadiness check, and the review page | about 3–5 min | `UI review/index.html` |
 | `node tools/ui-review/run.mjs laptop D` | Just one size and group (or one screen: `laptop D4`) | under a minute | the same page, those pictures retaken |
@@ -25,6 +26,7 @@ How to run every job that keeps Draft Desk working: the tests, the UI review, th
 | You've… | Run |
 |---|---|
 | changed any Draft Desk code | `test-core.mjs`, `test-ui.mjs`, and `library_fingerprint.py` before and after |
+| changed how replies are read (`core.js`, `sentences.js`, `review.js`) or got a real reply from a new chat or model | `node tools/reply-test-kit/run.mjs` (register the reply first with `add`), then `--compare` |
 | changed what a screen looks like | the UI review for that screen (`node tools/ui-review/run.mjs laptop D4`, and `dark D4`), then look at it and at the Steadiness view |
 | added a screen | a `catalog.json` entry (next free id in its group), then the review for it |
 | added a button, ribbon group or Settings section | give it a `data-feature` row in `js/features.js`, follow the ribbon rules and the names table (`project-docs/draft-desk.md`), then `test-ui.mjs` |

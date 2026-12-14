@@ -391,6 +391,7 @@
     L.push("");
     L.push("## Overview");
     L.push("");
+    if (piece.practice) L.push("- This is a practice draft: made-up writing that came with Draft Desk, not the student's own work.");
     L.push(`- Piece started: ${fmtDate(piece.created)}`);
     L.push(`- Prompts sent to an AI: ${sent.length}`);
     L.push(`- Feedback or summaries received: ${fb.length}`);

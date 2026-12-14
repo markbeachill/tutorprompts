@@ -70,6 +70,8 @@
   --head-draft: #14532d;
   --head-ink: #ffffff;
   --shadow: rgba(17, 24, 39, 0.08);
+  --read-bg: #fff1b8;
+  --read-line: #e0b93d;
 }
 
 /* The easy-to-read font (Options > Font), bundled: fonts/OFL.txt */
@@ -835,6 +837,43 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-credits { margin: 6px 0; padding-left: 20px; font-size: 0.92rem; }
 .dd-credits li { margin: 4px 0; }
 
+/* Read aloud (0.12.0): while reading, the reading view takes the editor's place. */
+.dd-draft[data-reading="yes"] .dd-editor,
+.dd-draft[data-reading="yes"] .dd-editor-note { display: none; }
+.dd-reader { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 18px 12px; gap: 6px; }
+.dd-main[data-view="alone"] .dd-reader { max-width: var(--dd-box, 900px); width: 100%; margin: 0 auto; }
+.dd-reader-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dd-reader-btns { display: inline-flex; gap: 4px; }
+.dd-reader-pick { display: inline-flex; align-items: center; gap: 5px; font-size: 0.84rem; color: var(--muted); }
+.dd-reader-pick select { max-width: 13em; }
+.dd-reader-where { font-size: 0.84rem; color: var(--muted); }
+.dd-reader-line { font-size: 0.84rem; }
+.dd-reader-note { color: var(--warn-ink); }
+.dd-reading {
+  flex: 1; min-height: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 8px;
+  font-family: var(--dd-font, Georgia, serif); font-size: var(--dd-fs, 1.04rem); line-height: var(--dd-lh, 1.75); color: var(--ink);
+}
+.dd-reading:focus { outline: 3px solid var(--focus); }
+.dd-reading-text { display: block; max-width: var(--dd-measure, 74ch); margin: 0 auto; padding: 0 4px; }
+.dd-reading .dd-ru { cursor: pointer; border-radius: 4px; }
+.dd-reading .dd-ru:hover { background: var(--hover-panel); }
+.dd-reading .dd-ru.dd-ru-now { background: var(--read-bg); box-shadow: 0 0 0 2px var(--read-line); }
+.dd-reading .dd-ru-out { color: var(--muted); }
+.dd-reading .dd-ru-gap { color: var(--faint); }
+
+/* Practice drafts (0.12.0), in New draft. */
+.dd-practice { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
+.dd-practice h3 { font-size: 1rem; margin: 4px 0; }
+.dd-practice-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-top: 8px; }
+.dd-practice-card { border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 12px; background: var(--paper); display: flex; flex-direction: column; gap: 4px; }
+.dd-practice-card h4 { margin: 0; font-size: 0.95rem; }
+.dd-practice-card p { margin: 0; font-size: 0.86rem; }
+.dd-practice-meta { color: var(--muted); }
+.dd-practice-card details { font-size: 0.84rem; }
+.dd-practice-card details ul { margin: 4px 0 0; padding-left: 18px; }
+.dd-practice-card .dd-btn { align-self: flex-start; margin-top: auto; }
+
 /* Dark theme (Settings > How Draft Desk looks). Screen only: downloads, Word files and
    prompts are never affected. Keep every variable of :root here too. */
 :root[data-theme="dark"] {
@@ -905,6 +944,8 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
   --head-draft: #1f4d33;
   --head-ink: #f3f4f6;
   --shadow: rgba(0, 0, 0, 0.4);
+  --read-bg: #4a3f12;
+  --read-line: #b8952a;
 }
 [data-theme="dark"] .dd-editor .cm-editor .cm-selectionBackground,
 [data-theme="dark"] .dd-editor .cm-editor.cm-focused .cm-selectionBackground { background: #2f4f63 !important; }
