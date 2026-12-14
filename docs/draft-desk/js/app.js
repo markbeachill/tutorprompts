@@ -729,6 +729,8 @@
         return backup();
       case "record":
         return exportRecord();
+      case "viewRecord":
+        return viewRecord();
       case "deleteDraft":
         return deleteDraft();
       case "compareLast": {
@@ -1511,7 +1513,7 @@
   async function sendDirect() {
     if(sending) return;
     const st=AIC.status();
-    if(!st.ready) {sendStatus(st.problem,true);openOverlay("dd-settings");return;}
+    if(!st.ready) {sendStatus(st.problem,true);openSettings("dd-ai-section");return;}
     const t=currentTool();
     function begin(groups) {
       const built=buildPrompt("direct");
@@ -1714,6 +1716,7 @@
       $("dd-rb-history").querySelector(`[data-act="${action}"]`).disabled = !vs.length;
     }
     $("dd-compare-pickers").hidden = !vs.length;
+    $("dd-cmp-save").disabled = !vs.length;
     $("dd-diff").hidden = !vs.length;
     if (!vs.length) {
       $("dd-cmp-stats").textContent = "No versions yet. Choose Save version at the top, or copy a prompt: each saves a version.";
@@ -1724,8 +1727,10 @@
     }
     let a = state.ui.cmpA;
     let b = state.ui.cmpB || "now";
-    if (versionText(a) === null) a = String(vs[vs.length - 1].v);
-    if (versionText(b) === null) b = "now";
+    // An empty or missing choice is not v0 (Number("") is 0): fall back to the last version.
+    const known = (k) => k === "now" || (/^\d+$/.test(String(k)) && versionText(k) !== null);
+    if (!known(a)) a = String(vs[vs.length - 1].v);
+    if (!known(b)) b = "now";
     selA.value = a;
     selB.value = b;
     const parts = D.diffWords(versionText(a), versionText(b));
@@ -2381,6 +2386,24 @@
     return e;
   }
 
+  /* A long original is kept short above the edit box, so the box stays in view, with
+     Show all to open it out. */
+  function fitOriginal(orig) {
+    requestAnimationFrame(() => {
+      const p = orig.querySelector(".dd-rv-original");
+      if (!p || p.scrollHeight <= p.clientHeight + 2 || orig.querySelector(".dd-ed-more")) return;
+      const b = el("button", "dd-linkbtn dd-ed-more", "Show all");
+      b.type = "button";
+      b.setAttribute("aria-expanded", "false");
+      b.addEventListener("click", () => {
+        const open = orig.classList.toggle("dd-ed-orig-open");
+        b.textContent = open ? "Show less" : "Show all";
+        b.setAttribute("aria-expanded", String(open));
+      });
+      p.after(b);
+    });
+  }
+
   function markedHtml(text, mistakes) {
     return S.highlightSegments(text, mistakes)
       .map((seg) => (seg.mark ? `<mark>${C.escapeHtml(seg.text)}<sup>${seg.mark}</sup></mark>` : C.escapeHtml(seg.text)))
@@ -2602,7 +2625,7 @@
     const wrap = el("div", "dd-ed");
     wrap.dataset.status = status;
 
-    // ---- left: the editor, then the original
+    // ---- left: the original, then the editor under it (read first, then write)
     const main = el("section", "dd-ed-main");
     main.setAttribute("aria-label", `Sentence ${card.n}`);
     main.innerHTML =
@@ -2618,6 +2641,15 @@
         renderReview();
       })
     );
+    const orig = el("div", "dd-ed-orig");
+    const o = originalContext(model, card, inContext);
+    orig.innerHTML =
+      `<p class="dd-ed-label">Original, as you sent it${inContext ? " (in its paragraph)" : ""}: the numbers match the mistakes on the right</p>` +
+      `<p class="dd-rv-original">${C.escapeHtml(o.before)}<span class="dd-ed-this">${markedHtml(card.original, card.mistakes)}</span>${C.escapeHtml(o.after)}</p>` +
+      (card.echoDiffers ? '<p class="dd-note dd-note-warn">The tutor\'s copy of this sentence was not exactly your words. Draft Desk shows your own sentence.</p>' : "");
+    main.appendChild(orig);
+    fitOriginal(orig);
+
     const value = workingVersion(entry, card);
     const label = el("p", "dd-ed-label");
     const boxId = `dd-ed-box-${card.n}`;
@@ -2687,14 +2719,6 @@
       if (b) sentenceAction(f, model, card, b.dataset.act, readBox);
     });
     main.append(actions, msg);
-
-    const orig = el("div", "dd-ed-orig");
-    const o = originalContext(model, card, inContext);
-    orig.innerHTML =
-      `<p class="dd-ed-label">Original, as you sent it${inContext ? " (in its paragraph)" : ""}: the numbers match the mistakes on the right</p>` +
-      `<p class="dd-rv-original">${C.escapeHtml(o.before)}<span class="dd-ed-this">${markedHtml(card.original, card.mistakes)}</span>${C.escapeHtml(o.after)}</p>` +
-      (card.echoDiffers ? '<p class="dd-note dd-note-warn">The tutor\'s copy of this sentence was not exactly your words. Draft Desk shows your own sentence.</p>' : "");
-    main.appendChild(orig);
 
     // ---- right: the tutor's information on each mistake
     const info = el("aside", "dd-ed-info");
@@ -2898,13 +2922,13 @@
     return list.find((s) => s.id === want) || list[list.length - 1] || null;
   }
 
-  /* Paragraphs: pick one on the left; rewrite it in a big box, with the original and the
-     tutor's notes on it below. */
+  /* Paragraphs: pick one on the left; the original at the top, then a big box to rewrite it in,
+     then the tutor's notes on it. */
   function renderParagraphRewrite() {
     const body = $("dd-review-body");
     body.innerHTML = "";
     $("dd-review-lead").textContent =
-      "Pick a paragraph. Rewrite it in the big box, with your original and the tutor's notes below it. Nothing changes in your draft until you choose Update your draft with changes.";
+      "Pick a paragraph. Your original is at the top; rewrite it in the big box under it, with the tutor's notes below. Nothing changes in your draft until you choose Update your draft with changes.";
     const store = rewriteStore();
     const paras = S.splitParagraphs(editorText());
     const f = paraReviewStep();
@@ -2968,6 +2992,10 @@
     const taId = `dd-rw-ta-${para.n}`;
     art.innerHTML =
       `<h2>Paragraph ${para.n} <span class="dd-rv-pill">${STATUS_LABEL[status]}</span> <span class="dd-ed-unsaved" hidden>Not in your draft yet</span></h2>` +
+      '<div class="dd-ed-orig">' +
+      `<p class="dd-ed-label">Your original, as it is in your draft now${mistakes.length ? ": the numbers match the tutor's notes below" : ""}</p>` +
+      `<p class="dd-rv-original">${mistakes.length ? markedHtml(para.text, mistakes) : C.escapeHtml(para.text)}</p>` +
+      "</div>" +
       `<label class="dd-ed-label" for="${taId}">Your rewrite: change it here</label>` +
       `<textarea id="${taId}" class="dd-pw-box" rows="${Math.min(18, Math.max(7, Math.ceil(para.text.length / 60) + 3))}" spellcheck="true"></textarea>` +
       '<div class="dd-rv-actions dd-ed-actions">' +
@@ -2977,10 +3005,6 @@
       '<button type="button" class="dd-btn dd-btn-quiet" data-act="kept">Keep the original</button>' +
       "</div>" +
       '<p class="dd-rv-msg" role="status" aria-live="polite"></p>' +
-      '<div class="dd-ed-orig">' +
-      `<p class="dd-ed-label">Your original, as it is in your draft now${mistakes.length ? ": the numbers match the tutor's notes below" : ""}</p>` +
-      `<p class="dd-rv-original">${mistakes.length ? markedHtml(para.text, mistakes) : C.escapeHtml(para.text)}</p>` +
-      "</div>" +
       (mistakes.length
         ? `<div class="dd-pw-notes"><h3>The tutor's notes on this paragraph</h3>${mistakesHtml(mistakes)}</div>`
         : hasReview
@@ -3006,6 +3030,7 @@
       const b = e.target.closest("button[data-act]");
       if (b) paragraphAction(para, b.dataset.act, ta, msg, store);
     });
+    fitOriginal(art.querySelector(".dd-ed-orig"));
     return art;
   }
 
@@ -3035,6 +3060,55 @@
     if (saveTimer) saveNow();
     const md = C.buildRecordMarkdown(piece(), { promptVersion: P && P.prompt_library_version });
     download(`ai-use-record-${C.slug(piece().title)}.md`, md);
+  }
+
+  /* The record in the app: the same Markdown as the download, shown as a page. */
+  function recordMarkdown() {
+    if (saveTimer) saveNow();
+    return C.buildRecordMarkdown(piece(), { promptVersion: P && P.prompt_library_version });
+  }
+  function recordBodyHtml(md) {
+    return C.renderFeedbackHtml(md.replace(/^# .*\n+/, ""));
+  }
+  function viewRecord() {
+    const md = recordMarkdown();
+    $("dd-record-heading").textContent = `AI-use record: ${piece().title || "Untitled draft"}`;
+    $("dd-record-body").innerHTML = recordBodyHtml(md);
+    openOverlay("dd-record");
+    $("dd-record-body").scrollTop = 0;
+  }
+  function saveRecordPage() {
+    const md = recordMarkdown();
+    const title = `AI-use record: ${piece().title || "Untitled draft"}`;
+    download(`ai-use-record-${C.slug(piece().title)}.html`, C.webPage({ title, body: recordBodyHtml(md), foot: `Saved from Draft Desk on ${C.fmtDate(new Date().toISOString())}.` }), "text/html;charset=utf-8");
+  }
+  function printRecord() {
+    document.body.classList.add("dd-print-record");
+    const done = () => {
+      document.body.classList.remove("dd-print-record");
+      window.removeEventListener("afterprint", done);
+    };
+    window.addEventListener("afterprint", done);
+    window.print();
+    setTimeout(done, 1000);
+  }
+
+  /* The comparison on the Versions tab, saved as one .html file. */
+  function saveComparePage() {
+    const a = $("dd-cmp-a").value, b = $("dd-cmp-b").value;
+    const ta = versionText(a), tb = versionText(b);
+    if (ta === null || tb === null) return flash("Choose two versions to compare first.");
+    const parts = D.diffWords(ta, tb);
+    const st = D.diffStats(parts);
+    const title = `Changes in ${piece().title || "Untitled draft"}`;
+    const meta = [
+      `From ${versionLabel(a)} to ${versionLabel(b)}.`,
+      st.same ? "No differences." : `${C.formatNumber(st.added)} word${st.added === 1 ? "" : "s"} added, ${C.formatNumber(st.removed)} removed. Added words are underlined in green, removed words struck through in red.`,
+    ];
+    const body = `<div class="dd-diff">${D.diffHtml(parts) || "(empty)"}</div>`;
+    const name = (k) => (k === "now" ? "now" : "v" + k);
+    download(`changes-${C.slug(piece().title)}-${name(a)}-to-${name(b)}.html`, C.webPage({ title, meta, body, foot: `Saved from Draft Desk on ${C.fmtDate(new Date().toISOString())}.` }), "text/html;charset=utf-8");
+    flash("Saved the comparison as a web page.");
   }
 
   function exportDraft() {
@@ -3284,7 +3358,8 @@
       saveSoon();
     });
     $("dd-drafts-btn").addEventListener("click", () => setTab("drafts"));
-    $("dd-settings-btn").addEventListener("click", () => openOverlay("dd-settings"));
+    $("dd-settings-btn").addEventListener("click", () => openSettings());
+    wireSettingsPage();
     $("dd-settings-link").addEventListener("click", () => setTab("options"));
     document.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => runAction(b.dataset.act)));
     document.querySelectorAll("#dd-rb-file [data-cmd]").forEach((b) => {
@@ -3362,6 +3437,9 @@
         if (e.target === o || e.target.closest("[data-close]")) closeOverlay(o.id);
       });
     });
+    $("dd-settings").addEventListener("click", (e) => {
+      if (e.target.closest("[data-close]")) closeOverlay("dd-settings");
+    });
     $("dd-new-piece").addEventListener("click", () => showNewDraftForm());
     $("dd-save").addEventListener("click", () => snapshot("by hand"));
     for (const name of TABS) $("dd-tab-" + name).addEventListener("click", () => setTab(name));
@@ -3396,6 +3474,10 @@
       renderCompare();
       saveSoon();
     });
+    $("dd-cmp-save").addEventListener("click", saveComparePage);
+    $("dd-record-print").addEventListener("click", printRecord);
+    $("dd-record-md").addEventListener("click", exportRecord);
+    $("dd-record-html").addEventListener("click", saveRecordPage);
     $("dd-cmp-swap").addEventListener("click", () => {
       const a = $("dd-cmp-a").value;
       state.ui.cmpA = $("dd-cmp-b").value;
@@ -3409,7 +3491,8 @@
     });
     document.addEventListener("keydown", (e) => {
       if(document.querySelector("dialog[open]")) return;
-      const open = [...document.querySelectorAll(".dd-overlay")].find((o) => !o.hidden);
+      // The last one open is on top: About can open over Settings.
+      const open = [...document.querySelectorAll(".dd-overlay, .dd-settings-page")].reverse().find((o) => !o.hidden);
       if (e.key === "Escape" && open) {
         closeOverlay(open.id);
         e.preventDefault();
@@ -3455,9 +3538,7 @@
       showFallback(null);
     });
     $("dd-ai-link").addEventListener("click", () => {
-      openOverlay("dd-settings");
-      const sec = $("dd-ai-section");
-      if (sec) sec.scrollIntoView({ block: "start" });
+      openSettings("dd-ai-section");
     });
     $("dd-download-prompt").addEventListener("click", downloadPrompt);
     $("dd-paste-save").addEventListener("click", savePastedFeedback);
@@ -3527,11 +3608,85 @@
     $("dd-about-open").addEventListener("click", () => openAbout());
     $("dd-check-open").addEventListener("click", () => openAbout(true));
     $("dd-check-btn").addEventListener("click", checkNewVersion);
-    document.querySelectorAll("[data-about]").forEach((b) => b.addEventListener("click", () => { closeOverlay("dd-settings"); openAbout(); }));
     if (IS_DESKTOP && window.draftDeskDesktop.onMenu) {
       window.draftDeskDesktop.onMenu((what) => (what === "guide" ? openHelp() : openAbout(what === "check")));
     }
   }
+  // ---------------------------------------------------------------- Settings page
+  /* Settings is a full page over the app (after ChordMusic): the header with Close stays put,
+     the list of sections on the left follows the scrolling, and Top comes back to the start.
+     About Draft Desk sits at the foot of the list and opens over it. */
+  function openSettings(sectionId) {
+    const page = $("dd-settings");
+    $("dd-set-options").hidden = state.ui.tab === "drafts";
+    openOverlay("dd-settings");
+    buildSettingsNav();
+    const sec = sectionId && $(sectionId);
+    page.scrollTop = sec ? settingsTopOf(sec) : 0;
+    updateSettingsScroll();
+  }
+  // Where to scroll so that a section starts just under the header that stays put.
+  function settingsTopOf(sec) {
+    const page = $("dd-settings");
+    const head = page.querySelector(".dd-set-header").offsetHeight;
+    return Math.max(0, sec.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - head - 12);
+  }
+  function settingsGroups() {
+    return [...$("dd-settings").querySelectorAll(".dd-set-group")].filter((g) => !g.hidden && g.offsetParent !== null);
+  }
+  let settingsNavClicked = null;
+  function buildSettingsNav() {
+    const nav = $("dd-set-nav");
+    nav.textContent = "";
+    for (const g of settingsGroups()) {
+      const b = el("button", "dd-set-nav-item", C.escapeHtml(g.querySelector("h2").textContent));
+      b.type = "button";
+      b.dataset.target = g.id;
+      b.addEventListener("click", () => {
+        settingsNavClicked = { id: g.id, at: Date.now() };
+        const page = $("dd-settings");
+        page.scrollTo({ top: settingsTopOf(g), behavior: "smooth" });
+        updateSettingsScroll();
+      });
+      nav.appendChild(b);
+    }
+    const about = el("button", "dd-set-nav-item dd-set-nav-about", "About Draft Desk");
+    about.type = "button";
+    about.title = "The version, check for new versions, what's new and what it is made with";
+    about.addEventListener("click", () => openAbout());
+    nav.appendChild(about);
+  }
+  function updateSettingsScroll() {
+    const page = $("dd-settings");
+    if (page.hidden) return;
+    $("dd-set-top").hidden = page.scrollTop < 200;
+    const items = [...$("dd-set-nav").querySelectorAll("[data-target]")];
+    let current = null;
+    if (settingsNavClicked && Date.now() - settingsNavClicked.at < 1200) current = settingsNavClicked.id;
+    else {
+      const groups = settingsGroups();
+      const line = $("dd-settings").querySelector(".dd-set-header").getBoundingClientRect().bottom + 40;
+      for (const g of groups) if (g.getBoundingClientRect().top <= line) current = g.id;
+      if (!current && groups.length) current = groups[0].id;
+      if (page.scrollTop + page.clientHeight >= page.scrollHeight - 4 && groups.length) current = groups[groups.length - 1].id;
+    }
+    for (const b of items) {
+      const on = b.dataset.target === current;
+      b.classList.toggle("dd-active", on);
+      if (on) b.setAttribute("aria-current", "true");
+      else b.removeAttribute("aria-current");
+    }
+  }
+  function wireSettingsPage() {
+    const page = $("dd-settings");
+    page.addEventListener("scroll", updateSettingsScroll);
+    $("dd-set-top").addEventListener("click", () => page.scrollTo({ top: 0, behavior: "smooth" }));
+    $("dd-set-options").addEventListener("click", () => {
+      closeOverlay("dd-settings");
+      setTab("options");
+    });
+  }
+
   function openAbout(check) {
     const top = window.DraftDeskReleases[0];
     $("dd-about-version").textContent = top.version;
@@ -3623,7 +3778,7 @@
     if (!IS_DESKTOP) return;
     document.documentElement.classList.add("dd-desktop");
     const note = document.getElementById("dd-storage-note");
-    if (note) note.textContent = "Everything is saved in the Draft Desk app on this computer only. Back up regularly: uninstalling or resetting the app can delete it.";
+    if (note) note.textContent = "Everything is saved in the Draft Desk app on this computer only. Back up regularly with Back up all drafts at the top of this page, or set up Automatic backup to a folder in Settings: uninstalling or resetting the app can delete your drafts.";
   }
 
   async function start() {
@@ -3657,7 +3812,7 @@
     }
     renderSendOptions();
     if (signedIn) {
-      openOverlay("dd-settings");
+      openSettings("dd-ai-section");
       const m = $("dd-signin-msg");
       m.textContent = signedIn.message;
       m.classList.toggle("dd-bad", !signedIn.ok);

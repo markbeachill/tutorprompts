@@ -163,9 +163,10 @@
     await frame();
     get("dd-settings-btn").click();
     await frame();
-    const sheet = document.querySelector("#dd-settings .dd-sheet");
+    const sheet = document.querySelector("#dd-settings .dd-set-content");
     const setNotes = [];
-    if (sheet.scrollWidth > sheet.clientWidth + 1) setNotes.push("Settings is wider than its sheet");
+    if (sheet.scrollWidth > sheet.clientWidth + 1) setNotes.push("Settings is wider than its column");
+    if (!document.querySelector("#dd-set-nav .dd-set-nav-item")) setNotes.push("Settings has no list of sections");
     if (overflow()) setNotes.push("the page is wider than the window");
     items.push({id:"settings", title:"Settings", ok:!setNotes.length, notes:setNotes});
     report(JSON.stringify({when:new Date().toISOString(), size:[innerWidth, innerHeight], items}));

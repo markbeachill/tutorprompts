@@ -42,10 +42,12 @@ test("every tab, ribbon group and Settings section carries a feature row", () =>
     assert.match(m[0], /data-feature="/, m[0]);
   }
   const settings = app.slice(app.indexOf('id="dd-settings"'), app.indexOf('id="dd-about"'));
-  for (const m of settings.matchAll(/<section class="dd-sheet-section"[^>]*>\s*<h2>([^<]+)/g)) {
+  for (const m of settings.matchAll(/<section class="dd-sheet-section[^"]*"[^>]*>\s*<h2>([^<]+)/g)) {
     if (m[1] === "Simple view") assert.ok(!m[0].includes("data-feature"), "the Simple view section can never be hidden");
     else assert.match(m[0], /data-feature="set-/, m[1]);
+    assert.match(m[0], /dd-set-group/, "every Settings section is a card in the section list: " + m[1]);
   }
+  assert.ok(app.includes('<div class="dd-settings-page" id="dd-settings"'), "Settings is a full page, not a popup");
 });
 test("the simple view hides nothing by default, and never a kept row", () => {
   assert.deepEqual(FT.DEFAULT_HIDDEN, []);

@@ -538,7 +538,37 @@
     return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }));
   }
 
+  /* A whole, self-contained web page (one .html file) for a saved comparison or an AI-use
+     record: its own small stylesheet, no scripts, readable in any browser and when printed.
+     body is HTML that the caller has already escaped. */
+  const WEB_PAGE_CSS = [
+    "body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1f2933;background:#fff;max-width:820px;margin:32px auto;padding:0 20px;line-height:1.55}",
+    "h1{font-size:1.5rem;margin:0 0 4px}h2,h4{font-size:1.2rem;margin:26px 0 6px;border-bottom:1px solid #d5dbe1;padding-bottom:4px}h3,h5,h6{font-size:1.02rem;margin:18px 0 4px}",
+    ".dd-page-meta{color:#52606d;font-size:.9rem;margin:0 0 16px}",
+    ".dd-diff{font-family:Georgia,'Times New Roman',serif;font-size:1.05rem;line-height:1.75;white-space:pre-wrap;border:1px solid #d5dbe1;border-radius:8px;padding:14px 18px}",
+    "ins{background:#dff3e4;color:#14532d;text-decoration:underline}del{background:#fde2e1;color:#8a1c1c;text-decoration:line-through}",
+    "blockquote{margin:6px 0;padding:6px 12px;border-left:3px solid #9aa5b1;background:#f5f7fa;white-space:pre-wrap}",
+    "table{border-collapse:collapse;margin:8px 0}th,td{border:1px solid #d5dbe1;padding:4px 8px;text-align:left;vertical-align:top}",
+    "code{background:#f0f2f5;padding:0 3px;border-radius:3px}",
+    ".dd-page-foot{color:#52606d;font-size:.85rem;margin-top:30px;border-top:1px solid #d5dbe1;padding-top:8px}",
+    "@media print{body{margin:0;max-width:none}.dd-diff{border:0;padding:0}}",
+  ].join("\n");
+
+  function webPage({ title, meta = [], body = "", foot = "" } = {}) {
+    const t = escapeHtml(title || "Draft Desk");
+    return (
+      '<!DOCTYPE html>\n<html lang="en-GB">\n<head>\n<meta charset="utf-8">\n' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+      `<title>${t}</title>\n<style>\n${WEB_PAGE_CSS}\n</style>\n</head>\n<body>\n` +
+      `<h1>${t}</h1>\n` +
+      (meta.length ? `<p class="dd-page-meta">${meta.map(escapeHtml).join("<br>")}</p>\n` : "") +
+      body +
+      `\n<p class="dd-page-foot">${escapeHtml(foot || "Saved from Draft Desk.")}</p>\n</body>\n</html>\n`
+    );
+  }
+
   return {
+    webPage,
     DRAFT_SORTS,
     sortDrafts,
     projectNames,

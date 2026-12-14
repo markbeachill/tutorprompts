@@ -548,7 +548,10 @@ textarea.dd-ed-box, .dd-ed-ctx {
 .dd-ed-inline:focus { box-shadow: 0 0 0 3px var(--accent); background: var(--panel); }
 .dd-ed-actions { margin-top: 10px; align-items: center; }
 .dd-ed-gap { flex: 1; }
-.dd-ed-orig { margin-top: 14px; border-top: 1px dashed var(--line-strong); padding-top: 4px; }
+.dd-ed-orig { margin: 4px 0 12px; border-bottom: 1px dashed var(--line-strong); padding-bottom: 8px; }
+.dd-ed-orig .dd-rv-original { max-height: 11.5em; overflow: auto; }
+.dd-ed-orig.dd-ed-orig-open .dd-rv-original { max-height: none; }
+.dd-ed-more { font-size: 0.9rem; }
 .dd-ed-orig .dd-rv-original { background: var(--bg); border-radius: 10px; padding: 10px 14px; color: var(--muted); font-size: 1.05rem; }
 .dd-ed-this { color: var(--ink); }
 .dd-ed-info { background: var(--ai); border: 1px solid var(--ai-line); border-left: 5px solid var(--ai-mark); border-radius: var(--radius); padding: 12px 16px; min-width: 0; }
@@ -915,3 +918,62 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-rail-text { flex: 1; min-width: 0; }
 .dd-followup-wrap { margin-top: 10px; }
 .dd-rail-list { grid-template-columns: minmax(0, 1fr); }
+
+/* Settings: a full page (after ChordMusic), not a popup. The header with Close stays put,
+   the section list on the left follows the scrolling, and the sections are cards. */
+.dd-settings-page {
+  position: fixed; inset: 0; z-index: 28; overflow-y: auto; background: var(--bg); color: var(--ink);
+  scroll-padding-top: 76px;
+}
+.dd-settings-page[hidden] { display: none; }
+.dd-set-header {
+  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  padding: 10px 24px; background: var(--panel); border-bottom: 3px solid var(--band); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.dd-set-header h1 { font-size: 1.3rem; margin: 0; }
+.dd-set-for { font-weight: 500; color: var(--muted); font-size: 1rem; }
+.dd-set-saved { color: var(--muted); }
+.dd-set-body {
+  display: grid; grid-template-columns: 220px minmax(0, 780px); gap: 28px; justify-content: center; padding: 20px 24px 90px;
+}
+.dd-set-nav { position: sticky; top: 76px; align-self: start; display: grid; gap: 2px; }
+.dd-set-nav-item {
+  text-align: left; border: 0; background: transparent; color: var(--ink); padding: 7px 10px; border-radius: 8px;
+  font: inherit; cursor: pointer;
+}
+.dd-set-nav-item:hover { background: var(--hover-panel); }
+.dd-set-nav-item.dd-active { background: var(--hover-panel); color: var(--accent); font-weight: 650; box-shadow: inset 3px 0 0 var(--accent); }
+.dd-set-nav-about { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); border-radius: 0; color: var(--muted); }
+.dd-set-content { display: grid; gap: 16px; align-content: start; }
+.dd-settings-page .dd-set-group {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px 16px; border-top: 1px solid var(--line);
+}
+.dd-settings-page .dd-set-group[hidden] { display: none; }
+.dd-settings-page .dd-set-group > h2 { font-size: 1.12rem; margin: 0 0 8px; }
+.dd-set-top {
+  position: fixed; right: 28px; bottom: 28px; z-index: 3; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink);
+  border-radius: 999px; padding: 8px 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14); cursor: pointer; font: inherit;
+}
+.dd-set-top[hidden] { display: none; }
+@media (max-width: 820px) {
+  .dd-set-body { grid-template-columns: minmax(0, 1fr); }
+  .dd-set-nav { position: static; display: flex; flex-wrap: wrap; }
+  .dd-set-nav-about { margin-top: 0; padding-top: 7px; border-top: 0; }
+}
+
+/* Drafts page: Back up and Restore at the top, beside New draft and Open a file. */
+.dd-home-backup-btns { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dd-home-backup-btns[hidden] { display: none; }
+
+/* The AI-use record, read in the app. */
+.dd-record-sheet { max-width: 900px; }
+.dd-record-body { line-height: 1.55; }
+.dd-record-body h4 { font-size: 1.15rem; margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.dd-record-body h5 { font-size: 1rem; margin: 16px 0 4px; }
+.dd-record-body blockquote { white-space: pre-wrap; }
+@media print {
+  body.dd-print-record > *:not(#dd-record) { display: none !important; }
+  body.dd-print-record #dd-record { position: static; background: none; padding: 0; display: block; overflow: visible; }
+  body.dd-print-record #dd-record .dd-sheet { box-shadow: none; max-width: none; padding: 0; }
+  body.dd-print-record #dd-record .dd-sheet-head > :not(h1) { display: none; }
+}
