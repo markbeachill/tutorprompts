@@ -9,7 +9,7 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
-    version: "0.9.0", date: "14 December 2026",
+    version: "0.9.0", tag: "v0.9.0", date: "14 December 2026",
     headline: "A clearer look, About Draft Desk and Check for new versions",
     changes: [
       "Draft Desk looks like ChordMusic: blue tabs, ribbon buttons with pictures and short names, and one style of button everywhere.",
