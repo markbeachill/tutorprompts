@@ -48,6 +48,7 @@
   /* Older saved work kept level, subject, brief and so on in shared settings. Copy them into
      each draft that has no options yet, so nothing is lost. */
   function migratePiece(p, shared) {
+    for(const step of p.steps || []) if(step.job?.phase==="running") step.job.phase="interrupted";
     if (!p.options || typeof p.options !== "object") {
       p.options = defaultOptions();
       for (const k of OPTION_KEYS) if (shared && shared[k] !== undefined) p.options[k] = shared[k];
@@ -242,8 +243,8 @@
           flash("Use Ctrl+V to paste here.");
           return true;
         }
-        navigator.clipboard.readText().then(
-          (t) => editor.insertText(t),
+        pasteCommand().then(
+          () => {},
           () => flash("Your browser blocked pasting from this menu. Use Ctrl+V instead.")
         );
         return true;
@@ -388,7 +389,9 @@
   }
 
   async function switchPiece(id) {
+    if(sending) return flash("Finish or cancel the active request first.");
     if (saveTimer) saveNow();
+    for(const id of ["dd-first","dd-headings","dd-refs"]) $(id).checked=false;
     state.currentPieceId = id;
     saveNow();
     renderPieceTitle();
@@ -410,6 +413,7 @@
   }
 
   async function createDraft(title, text) {
+    if(sending) return flash("Finish or cancel the active request first.");
     const p = newPiece(title && title.trim() ? title.trim() : "Untitled draft");
     // Start from this browser's usual level, subject and task, which students tend to keep.
     const cur = piece();
@@ -423,10 +427,14 @@
     flash(p.text.trim() ? `New draft started with your text, saved as v0.` : "New draft started.");
   }
 
-  function readTextFile(file) {
+  async function readTextFile(file) {
+    if (/\.docx$/i.test(file?.name)) {
+      if(file.size>32*1024*1024) throw Error("Choose a Word document under 32 MB.");
+      return W.docx(await file.arrayBuffer());
+    }
     return new Promise((resolve, reject) => {
       if (!file) return reject(new Error("No file."));
-      if (!/\.(txt|md|markdown)$/i.test(file.name) && !/^text\//.test(file.type)) return reject(new Error("Draft Desk can open .txt and .md files. For a Word file, copy the text and paste it in."));
+      if (!/\.(txt|md|markdown)$/i.test(file.name) && !/^text\//.test(file.type)) return reject(new Error("Choose a .docx, .txt or .md file."));
       const r = new FileReader();
       r.onload = () => resolve(String(r.result));
       r.onerror = () => reject(new Error("That file could not be read."));
@@ -453,6 +461,7 @@
 
   // ---------------------------------------------------------------- ribbon actions
   function deleteDraft() {
+    if(sending) return flash("Finish or cancel the active request first.");
     if (!confirm(`Delete "${piece().title}" and its whole history from Draft Desk? This cannot be undone. Download a record or backup first if you need one.`)) return;
     state.pieces = state.pieces.filter((p) => p.id !== state.currentPieceId);
     if (!state.pieces.length) state.pieces.push(newPiece("Untitled draft"));
@@ -601,11 +610,13 @@
   function updateScopeStatus() {
     if (!tools.length) return;
     const t = currentTool();
-    const text = chosenText();
+    const {text,offset} = reviewScope(t);
     const words = C.countWords(text);
+    $("dd-exclusions").hidden=t.code!=="WT4-S";
+    $("dd-numbered").textContent=t.code==="WT4-S"?S.numberSentences(text,S.splitDraftSentences(text)):"";
     $("dd-scope-status").textContent =
       state.ui.scope === "whole"
-        ? `Sending the whole piece: ${C.formatNumber(words)} words.`
+        ? `Sending from the draft: ${C.formatNumber(words)} words.`
         : words
           ? `Sending your selection: ${C.formatNumber(words)} words.`
           : "Nothing selected yet. Highlight a passage in your draft.";
@@ -619,7 +630,7 @@
       const n = S.splitDraftSentences(text).length;
       warnings.push({
         level: "info",
-        text: `Draft Desk will number your ${C.formatNumber(n)} sentence${n === 1 ? "" : "s"} ([S1], [S2] …) so it can match the tutor's notes to them. Paste the reply under Feedback: it opens as a review where you correct each sentence yourself.`,
+        text: `Draft Desk will number your ${C.formatNumber(n)} sentence${n === 1 ? "" : "s"} ([S1], [S2] …) so it can match the tutor's notes to them. Review each suggestion and make your own corrections.`,
       });
     }
     for (const w of warnings) {
@@ -791,7 +802,7 @@
   function buildPrompt() {
     const t = currentTool();
     if (!t) return null;
-    const text = chosenText();
+    const {text,offset} = reviewScope(t);
     const words = C.countWords(text);
     const stop = C.sendWarnings({ tool: t, scope: state.ui.scope, words }).find((w) => w.level === "stop");
     if (stop) {
@@ -828,7 +839,7 @@
     };
     if (sentences) {
       step.sentences = sentences;
-      step.offset = state.ui.scope === "whole" ? 0 : editor ? editor.getSelection().from : 0;
+      step.offset = offset+(state.ui.scope === "whole" ? 0 : editor ? editor.getSelection().from : 0);
     }
     piece().steps.push(step);
     touch();
@@ -898,37 +909,340 @@
     }
   }
 
+  const W=window.DraftDeskWord, R=window.DraftDeskReview;
+  function button(parent,label,action,primary=false) {
+    const b=el("button","dd-btn "+(primary?"dd-btn-primary":"dd-btn-quiet"));
+    b.type="button";
+    b.textContent=label;
+    b.onclick=action;
+    parent.append(b);
+    return b;
+  }
+  function popup(title,markup) {
+    const d=el("dialog","dd-pop",'<h2></h2>'+markup+'<footer></footer>');
+    d.querySelector("h2").textContent=title;
+    d.setAttribute("aria-label",title);
+    document.body.append(d);
+    d.addEventListener("close",()=>{if(!d.open)d.remove();});
+    d.add=(...args)=>button(d.querySelector("footer"),...args);
+    d.showModal();
+    return d;
+  }
+  function pasteSource(html,plain,target) {
+    const insert=text=>{
+      if(target) target.setRangeText(text,target.selectionStart,target.selectionEnd,"end");
+      else editor.insertText(text);
+    };
+    if(!html) return insert(W.clean(plain));
+    const convert=(mode,structure)=>mode==="exact"?W.clean(plain):W.htmlText(html,{format:mode==="rich",structure})||W.clean(plain);
+    let pref;
+    try {pref=JSON.parse(localStorage.getItem("dd-paste-choice"));} catch {}
+    if(pref) return insert(convert(pref.mode,pref.structure));
+    const d=popup("Paste into your draft",'<select aria-label="Paste format"><option value="rich">Formatted Markdown</option><option value="plain">Plain paragraphs</option><option value="exact">Original clipboard text</option></select><label><input type="checkbox" checked> Keep headings and lists</label><pre></pre><label><input type="checkbox"> Remember this choice on this device</label>');
+    const mode=d.querySelector("select"), [structure,remember]=d.querySelectorAll("input"), pre=d.querySelector("pre");
+    const refresh=()=>{
+      structure.disabled=mode.value==="exact";
+      pre.textContent=convert(mode.value,structure.checked);
+    };
+    d.onchange=refresh;
+    refresh();
+    d.add("Paste",()=>{
+      if(remember.checked) try {localStorage.setItem("dd-paste-choice",JSON.stringify({mode:mode.value,structure:structure.checked}));} catch {}
+      d.close();
+      insert(pre.textContent);
+    },true);
+    d.add("Cancel",()=>d.close());
+  }
+  async function pasteCommand() {
+    if(navigator.clipboard.read) {
+      try {
+        const [item]=await navigator.clipboard.read();
+        const get=async type=>item.types.includes(type)?(await item.getType(type)).text():"";
+        if(item.types.includes("text/html")) return pasteSource(await get("text/html"),await get("text/plain"));
+      } catch {}
+    }
+    pasteSource("",await navigator.clipboard.readText());
+  }
+  function wireImport() {
+    for(const id of ["dd-editor","dd-new-text"]) $(id).addEventListener("paste",e=>{
+      const html=e.clipboardData?.getData("text/html");
+      if(!html) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      pasteSource(html,e.clipboardData.getData("text/plain"),id==="dd-new-text"?$(id):null);
+    },true);
+    $("dd-paste-reset").onclick=()=>{localStorage.removeItem("dd-paste-choice");flash("Paste preview restored.");};
+    $("dd-repair").onclick=()=>{
+      const before=editorText(), after=W.repair(before);
+      if(after===before) return flash("No single line breaks to change.");
+      const d=popup("Repair paragraph breaks","<p>Insert a blank line at each single line break. Check lists and intentional line breaks before applying.</p><pre></pre>");
+      d.querySelector("pre").textContent=after;
+      d.add("Save version and apply",()=>{
+        d.close();
+        saveVersion("before repairing paragraphs",true);
+        editor.applyChange({from:0,to:before.length,insert:after,selFrom:0,selTo:0});
+        setTab("draft");
+      },true);
+      d.add("Cancel",()=>d.close());
+    };
+    $("dd-exclusions").onchange=updateScopeStatus;
+    $("dd-logs").onclick=viewLogs;
+  }
+  function reviewScope(t) {
+    const raw=chosenText();
+    return t.code==="WT4-S" ? R.scope(raw,{first:$("dd-first").checked,headings:$("dd-headings").checked,refs:$("dd-refs").checked}) : {text:raw,offset:0};
+  }
+
+  async function logs(action,entry) {
+    if(window.draftDeskDesktop?.ai?.logs) return window.draftDeskDesktop.ai.logs(action,entry);
+    const key="dd-local-diagnostics";
+    if(action==="clear") localStorage.removeItem(key);
+    let lines=(localStorage.getItem(key)||"").split("\n").filter(Boolean);
+    if(action==="append") {
+      lines.push(JSON.stringify({at:new Date().toISOString(),version:window.DraftDeskReleases[0].version,...entry}));
+      localStorage.setItem(key,lines.slice(-300).join("\n"));
+    }
+    return lines.join("\n");
+  }
+  async function viewLogs() {
+    const d=popup("Connection log","<pre></pre>"), pre=d.querySelector("pre");
+    const refresh=async action=>{pre.textContent=(await logs(action))||"No requests logged.";};
+    d.add("Export file",()=>download("draft-desk.log",pre.textContent,"text/plain"));
+    d.add("Copy",()=>copyText(pre.textContent));
+    if(IS_DESKTOP) d.add("Open logs folder",()=>logs("open"));
+    d.add("Clear",()=>{if(confirm("Clear local diagnostic logs?")) refresh("clear");});
+    d.add("Close",()=>d.close());
+    try {await refresh("read");} catch {pre.textContent="Log unavailable.";}
+  }
+
   let sending = false;
-  /* Sign in or API key: send the prompt from Draft Desk; the reply goes under Feedback. */
-  async function sendDirect() {
-    if (sending) return;
-    const st = AIC.status();
-    if (!st.ready) {
-      sendStatus(st.problem, true);
-      openOverlay("dd-settings");
+  async function monitored(step,work) {
+    if(sending) throw Error("Finish the current request first.");
+    const st=AIC.status(), ctrl=new AbortController(), start=Date.now();
+    const d=popup("Waiting for "+st.name,"<p></p><progress></progress><p role='status'></p><details><summary>Incoming reply</summary><pre></pre></details>");
+    const [label,status]=d.querySelectorAll("p"), bar=d.querySelector("progress"), preview=d.querySelector("pre");
+    const badge=$("dd-running");
+    badge.hidden=false;
+    badge.onclick=()=>{if(!d.open){document.body.append(d);d.showModal();}};
+    d.oncancel=e=>{e.preventDefault();d.style.display="";hide();};
+    // Reopen the same dialog without cancelling the active request.
+    function hide() {d.close();}
+    let last=start,phase="Connecting",section=1,partial="",firstMs,http,started=start;
+    function update() {
+      const job=step.job, idle=Math.floor((Date.now()-last)/1000), seconds=Math.floor((Date.now()-start)/1000);
+      const checked=job?.groups?Object.keys(job.records).length:0;
+      label.textContent=step.toolCode+" / "+st.model+" / Section "+section+" of "+(job?.groups?.length||1)+(job?.groups?" / "+checked+" of "+step.sentences.length+" sentences checked":"");
+      if(job?.groups) {bar.max=step.sentences.length;bar.value=checked;}
+      status.textContent=phase+". "+seconds+"s elapsed. Last activity "+idle+"s ago. "+partial.length+" characters."+
+        (idle>=180?" Long delay. You can cancel and check History.":idle>=90?" Still waiting. Check your connection.":idle>=60?" The provider may still be working.":"");
+      preview.textContent=partial.slice(-4000);
+      badge.textContent="View progress ("+seconds+"s)";
+    }
+    d.add("Refresh status",update);
+    d.add("Keep waiting",hide);
+    d.add("Cancel request",()=>{ctrl.abort();phase="Cancelling";update();});
+    const timer=setInterval(update,1000);
+    setSending(true,"Waiting for "+st.name+". Use View progress to check or cancel.");
+    const request=async (messages,num=1,consume)=>{
+      const now=AIC.status();
+      if(now.model!==st.model||now.provider!==st.provider||now.mode!==st.mode) throw Error("Connection changed. Resume from History.");
+      section=num; started=last=Date.now(); partial=""; firstMs=http=undefined; phase="Connecting";
+      update();
+      let outcome="failed",reason;
+      const progress=event=>{
+        last=Date.now();
+        if(event.headers){http=event.status;phase="Connected, waiting for text";}
+        if(event.delta){
+          firstMs??=last-started;
+          phase="Receiving";
+          partial+=event.delta;
+          consume?.(event.delta,false);
+        }
+      };
+      try {
+        ctrl.signal.throwIfAborted();
+        const reply=await AIC.ask(messages,{signal:ctrl.signal,progress});
+        ctrl.signal.throwIfAborted();
+        last=Date.now();
+        firstMs??=last-started;
+        if(!partial) partial=reply.text;
+        if(consume) {
+          outcome="invalid";
+          consume(reply.text,true);
+        }
+        outcome=reply.stop?"limited":"complete";
+        return reply;
+      } catch(e) {
+        if(ctrl.signal.aborted){outcome="cancelled";throw Error("Request cancelled locally.");}
+        reason=outcome==="invalid"?"invalid-records":http>=400?"http-error":
+          /before confirming/.test(e.message)?"incomplete-stream":
+          /no text/.test(e.message)?"empty-reply":http?"provider-error":"connection-error";
+        throw e;
+      } finally {
+        const safeModel=/^(gpt-|o[1-9]|claude-|gemini-)[a-z0-9.-]{1,28}$/i.test(st.model)?st.model:"other";
+        logs("append",{provider:st.provider,model:safeModel,tool:/^WT[\dA-Z-]+$/.test(step.toolCode)?step.toolCode:"other",outcome,reason,http,section,total:step.job?.groups?.length||1,words:step.words,elapsedMs:Date.now()-started,firstMs,lastMs:last-started,characters:partial.length,checked:Object.keys(step.job?.records||{}).length}).catch(()=>flash("Could not write diagnostic log."));
+      }
+    };
+    try {return await work(request);}
+    finally {clearInterval(timer);badge.hidden=true;d.close();d.remove();setSending(false,"");}
+  }
+  function jobPrompt(step,ids,json=false) {
+    let tool=toolByCodeAny(step.toolCode);
+    if(!tool || step.promptSha256!==tool.sha256) throw Error("The tutor prompt has changed. Start a fresh review.");
+    if(json) tool={...tool,template:R.structured(tool.template)};
+    return fillFor(tool,{...step,overrides:ids?{STUDENT_TEXT:R.input(step.sentences,ids)}:{}});
+  }
+  function resultStep(step) {
+    const raw=R.report(step,P.markers);
+    const existing=piece().steps.find(f=>f.id===step.job.feedback);
+    if(existing) {
+      existing.text=raw;
+      saveNow();
+      return existing;
+    }
+    const f=saveFeedbackText(raw,step,{via:step.via});
+    step.job.feedback=f.id;
+    saveNow();
+    return f;
+  }
+  async function runJob(step) {
+    const job=step.job,st=AIC.status();
+    if(sending) return;
+    if(!st.ready || ["provider","model","mode"].some(k=>step.via[k]!==st[k])) return alert("Choose the original connection and model in Settings to resume.");
+    job.phase="running";
+    saveNow();
+    if(storageProblem) {job.phase="interrupted";renderHistory();return alert(storageProblem);}
+    showFallback(null);
+    let feedback;
+    try {
+      await monitored(step,async request=>{
+        if(!job.groups) {
+          const reply=await request([{role:"user",content:jobPrompt(step)}]);
+          step.turns.push({role:"assistant",content:reply.text});
+          job.phase="complete";
+          feedback=saveFeedbackText(reply.text,step,{via:step.via,stop:reply.stop});
+          return;
+        }
+        for(const [i,group] of job.groups.entries()) {
+          const ids=group.filter(n=>!job.records[n]);
+          if(!ids.length) continue;
+          const allowed=new Set(ids);
+          let buffer="";
+          const seen=new Set(),duplicates=new Set();
+          const consume=(text,final)=>{
+            if(final) {
+              // Non-streaming providers and the last unterminated line.
+              buffer=text+"\n";
+              seen.clear();
+              duplicates.clear();
+              for(const n of ids) delete job.records[n];
+            } else buffer+=text;
+            const lines=buffer.split("\n");
+            buffer=lines.pop();
+            let changed=false;
+            for(const line of lines) {
+              const r=R.record(line,step.sentences,allowed);
+              if(!r) continue;
+              if(seen.has(r.n)) {duplicates.add(r.n);delete job.records[r.n];}
+              else {seen.add(r.n);job.records[r.n]=r;}
+              changed=true;
+            }
+            if(changed) saveNow();
+            if(final && (duplicates.size||ids.some(n=>!job.records[n]))) throw Error("Some sentence results were missing, duplicated or invalid.");
+          };
+          try {
+            await request([{role:"user",content:jobPrompt(step,ids,true)}],i+1,consume);
+          } catch(e) {
+            // An unconfirmed stream cannot certify the last record.
+            if(ids.every(n=>job.records[n])) delete job.records[ids.at(-1)];
+            throw e;
+          }
+          saveNow();
+          if(storageProblem) throw Error(storageProblem);
+        }
+        job.phase="complete";
+        feedback=resultStep(step);
+        step.turns.push({role:"assistant",content:feedback.text});
+      });
+    } catch(e) {
+      job.phase=e.message.includes("cancelled locally")?"cancelled":"interrupted";
+      saveNow();
+      renderAll();
+      sendStatus(e.message+" Resume from History.",true);
+      const d=popup("Request "+job.phase,"<p></p>");
+      d.querySelector("p").textContent=e.message+" Your prompt is in History. "+(job.groups?Object.keys(job.records).length+" of "+step.sentences.length+" sentences checked.":"");
+      d.add("Open History",()=>{d.close();setTab("history");},true);
+      d.add("Close",()=>d.close());
       return;
     }
-    const built = buildPrompt();
-    if (!built) return;
-    built.step.via = { mode: st.mode, provider: st.provider, model: st.model };
-    built.step.turns = [];
     saveNow();
-    showFallback(null);
-    setSending(true, `Sending to ${st.name} (${st.model}). This can take a minute or two for a long piece…`);
-    try {
-      const reply = await AIC.ask([{ role: "user", content: built.prompt }]);
-      built.step.via.model = reply.model || st.model;
-      built.step.turns.push({ role: "assistant", content: reply.text });
-      const f = saveFeedbackText(reply.text, built.step, { via: built.step.via, stop: reply.stop });
-      setSending(false, "");
-      sendStatus(`${st.name} replied. The reply is under Feedback.`);
-      afterFeedbackSaved(f, "direct");
-    } catch (e) {
-      setSending(false, "");
-      sendStatus(`${e.message} Your prompt has not been lost.`, true);
-      showFallback({ prompt: built.prompt, toolCode: built.tool.code });
-      renderAll();
+    sendStatus("Reply received. See Feedback.");
+    afterFeedbackSaved(feedback,"direct");
+  }
+  function historyJob(li,step) {
+    const job=step.job;
+    const count=Object.keys(job.records).length;
+    const row=el("div","dd-h-actions"), msg=el("p","dd-small");
+    msg.textContent="Direct request: "+job.phase+(job.groups?" / "+count+" of "+step.sentences.length+" checked":"");
+    li.append(msg,row);
+    if(job.phase!=="complete" && job.phase!=="abandoned" && !sending) {
+      button(row,"Resume",()=>runJob(step),true);
+      if(count) button(row,"Review partial results",()=>afterFeedbackSaved(resultStep(step),"direct"));
+      button(row,"Copy remaining prompt",async()=>{
+        const ids=job.groups?.flat().filter(n=>!job.records[n]);
+        try {if(!await copyText(jobPrompt(step,ids))) flash("Could not copy.");else flash("Prompt copied.");}
+        catch(e){alert(e.message);}
+      });
+      button(row,"Stop retrying",()=>{job.phase="abandoned";saveNow();renderHistory();});
     }
+    if(job.groups) {
+      const details=el("details","","<summary>Sections and results</summary>");
+      for(const [i,ids] of job.groups.entries()) {
+        const part=el("details");
+        const summary=el("summary");
+        summary.textContent="Section "+(i+1)+" / S"+ids[0]+" to S"+ids.at(-1)+" / "+ids.filter(n=>job.records[n]).length+" checked";
+        part.append(summary);
+        part.ontoggle=()=>{
+          if(!part.open||part.children.length>1) return;
+          const pre=el("pre","dd-pre");
+          try {pre.textContent=jobPrompt(step,ids,true)+"\n\nValidated results\n"+ids.map(n=>job.records[n]?JSON.stringify(job.records[n]):"S"+n+" pending").join("\n");}
+          catch(e){pre.textContent=e.message;}
+          part.append(pre);
+        };
+        details.append(part);
+      }
+      li.append(details);
+    }
+  }
+  async function sendDirect() {
+    if(sending) return;
+    const st=AIC.status();
+    if(!st.ready) {sendStatus(st.problem,true);openOverlay("dd-settings");return;}
+    const t=currentTool();
+    function begin(groups) {
+      const built=buildPrompt();
+      if(!built) return;
+      const step=built.step;
+      step.via={mode:st.mode,provider:st.provider,model:st.model};
+      step.turns=[];
+      step.job={phase:"pending",groups,records:{}};
+      runJob(step);
+    }
+    if(t.code!=="WT4-S") return begin(null);
+    const {text}=reviewScope(t),sentences=S.splitDraftSentences(text);
+    if(!sentences.length) return sendStatus("Choose some sentences to review.",true);
+    const plan=R.sections(sentences,text);
+    const d=popup("Check the review before sending","<p></p><p>Each section includes neighbouring sentences for context. Multiple requests can use more of your allowance. Your writing stays unchanged.</p><details><summary>Numbered writing</summary><pre></pre></details>");
+    d.querySelector("p").textContent=C.countWords(text)+" words / "+sentences.length+" sentences / "+plan.length+" section(s) via "+st.name+"."+($("dd-revision").checked?" Your previous version will accompany every request.":"");
+    d.querySelector("pre").textContent=S.numberSentences(text,sentences);
+    function start(groups) {
+      d.close();
+      if(reviewScope(t).text!==text) return sendStatus("Selection changed. Check it and try again.",true);
+      begin(groups);
+    }
+    d.add(plan.length>1?"Review in sections":"Send review",()=>start(plan),true);
+    if(plan.length>1) d.add("One long request",()=>start([plan.flat()]));
+    d.add("Cancel",()=>d.close());
   }
 
   function setSending(on, text) {
@@ -1375,7 +1689,7 @@
      (several turns) and "summary" work without a chat app. Only on the newest reply of
      that conversation. The student's own words go to the tutor; nothing goes into the draft. */
   function followUpBox(f, sent) {
-    if (!f.via || !sent || !Array.isArray(sent.turns)) return null;
+    if (!f.via || !sent || !Array.isArray(sent.turns) || (sent.job && sent.job.phase!=="complete")) return null;
     const latest = piece().steps.filter((x) => x.type === "feedback" && x.forSentId === sent.id).pop();
     if (!latest || latest.id !== f.id) return null;
     const box = el("div", "dd-followup");
@@ -1422,7 +1736,7 @@
     if (!t) throw new Error("That tool is no longer in Draft Desk.");
     const prompt = fillFor(t, { settings: sent.settings, scope: sent.scope === "mistake" ? "selection" : sent.scope, text: sent.text, previousText: sent.previousText, sentences: sent.sentences, overrides: sent.fillOverrides });
     const messages = [{ role: "user", content: prompt }].concat(sent.turns, [{ role: "user", content: text }]);
-    const reply = await AIC.ask(messages);
+    const reply = await monitored(sent,request=>request(messages));
     sent.turns.push({ role: "user", content: text }, { role: "assistant", content: reply.text });
     const f = saveFeedbackText(reply.text, sent, { via: { provider: reply.provider, model: reply.model }, stop: reply.stop, studentTurn: text });
     afterFeedbackSaved(f, "direct");
@@ -1464,6 +1778,7 @@
       }
       li.innerHTML =
         `<div class="dd-h-title">${C.escapeHtml(title)}</div><div class="dd-small">${C.escapeHtml(C.fmtDate(s.time))}. ${C.escapeHtml(detail)}</div>`;
+      if(s.type==="sent" && s.job) historyJob(li,s);
       if (s.type === "snapshot") {
         const row = el("div", "dd-h-actions");
         const now = el("button", "dd-btn dd-btn-quiet dd-btn-small", "Compare with your draft now");
@@ -1762,9 +2077,25 @@
     $("dd-review-progress").textContent = model.cards.length
       ? `${t.fixed || 0} of ${model.cards.length} sentences corrected · ${t.unsure || 0} not sure · ${t.skipped || 0} skipped`
       : "";
+    if(model.sent?.job?.groups) {
+      const records=Object.values(model.sent.job.records);
+      const mistakes=records.flatMap(r=>r.mistakes);
+      const summary=el("p","dd-small");
+      summary.textContent=(records.length===model.sent.sentences.length?"":"Partial review / ")+records.length+" of "+model.sent.sentences.length+" checked / "+mistakes.length+" mistakes";
+      body.append(summary);
+      const row=el("div","dd-h-actions");
+      button(row,"Full report",()=>{const d=popup("Sentence report","<pre></pre>");d.querySelector("pre").textContent=f.text;d.add("Close",()=>d.close());});
+      for(const type of new Set(mistakes.map(m=>m.type))) {
+        button(row,type+" ("+mistakes.filter(m=>m.type===type).length+")",()=>{
+          const cards=model.cards.filter(c=>c.mistakes.some(m=>m.type===type));
+          if(cards.length) goToSentence((cards.find(c=>c.n>state.ui.reviewN)||cards[0]).n);
+        });
+      }
+      body.append(row);
+    }
     body.appendChild(reviewTop(model, f));
     if (!model.cards.length) {
-      body.appendChild(el("p", "dd-empty", model.parsed.noMistakes ? "The tutor found no mistakes in what you sent." : "The tutor's reply listed no sentences with mistakes."));
+      body.appendChild(el("p", "dd-empty", model.parsed.noMistakes ? "The tutor found no mistakes in the sentences checked." : "The tutor's reply listed no sentences with mistakes."));
     } else {
       let card = model.cards.find((c) => c.n === state.ui.reviewN);
       if (!card) {
@@ -2070,7 +2401,7 @@
       step.turns = [];
       statusEl.textContent = `Asking ${st.name}…`;
       try {
-        const reply = await AIC.ask([{ role: "user", content: prompt }]);
+        const reply = await monitored(step,request=>request([{ role: "user", content: prompt }]));
         step.turns.push({ role: "assistant", content: reply.text });
         saveFeedbackText(reply.text, step, { via: { provider: reply.provider, model: reply.model }, stop: reply.stop });
         renderFeedbackList(); // not renderAll: that would redraw this review card and its message
@@ -2082,6 +2413,7 @@
         delete step.via;
         delete step.turns;
         saveNow();
+        if(e.message.includes("cancelled locally")) {statusEl.textContent=e.message;return;}
         statusEl.textContent = e.message + " Copying the prompt instead. ";
       }
     }
@@ -2512,6 +2844,7 @@
       if (v && confirm(`Replace your draft with v${v}? Your draft now is saved as a version first.`)) restoreVersion(v);
     });
     document.addEventListener("keydown", (e) => {
+      if(document.querySelector("dialog[open]")) return;
       const open = [...document.querySelectorAll(".dd-overlay")].find((o) => !o.hidden);
       if (e.key === "Escape" && open) {
         closeOverlay(open.id);
@@ -2581,6 +2914,7 @@
 
   async function start() {
     applyDesktopWording();
+    wireImport();
     wireEditorChrome();
     wireSplitter();
     if (P) $("dd-version").textContent = `Tutor prompts v${P.prompt_library_version}, released ${P.release_date}. ${tools.length} tools.`;

@@ -297,6 +297,28 @@
   }
 
   /* Read an OpenAI Responses stream (server-sent events) into { text, status, error }. */
+  async function streamResponse(body, notify) {
+    let tail="",text="",status="",error="";
+    for await (const chunk of body.pipeThrough(new TextDecoderStream())) {
+      const parts=(tail+chunk).split(/\r?\n\r?\n/);
+      tail=parts.pop();
+      const result=readOpenAiSse(parts.join("\n\n"));
+      text+=result.text;
+      if(result.text || parts.length) notify({delta:result.text});
+      status=result.status;
+      error=result.error;
+      if(status) break;
+    }
+    if(!status && tail) {
+      const last=readOpenAiSse(tail);
+      text+=last.text;
+      if(last.text) notify({delta:last.text});
+      status=last.status;
+      error=last.error;
+    }
+    return {text,status,error};
+  }
+
   function readOpenAiSse(raw) {
     let text = "";
     let status = "";
@@ -494,7 +516,7 @@
     chatAppName,
     buildRequest,
     readResponse,
-    readOpenAiSse,
+    streamResponse, readOpenAiSse,
     errorText,
     ollamaBase,
     ollamaWebHelp,

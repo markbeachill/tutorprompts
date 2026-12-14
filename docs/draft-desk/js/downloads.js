@@ -17,8 +17,8 @@
     return "";
   }
 
-  function render(version, selected) {
-    const base = "https://github.com/" + repo + "/releases/download/v" + version + "/Draft-Desk-" + version + "-";
+  function render(version, selected, tag = "v"+version) {
+    const base = "https://github.com/" + repo + "/releases/download/" + tag + "/Draft-Desk-" + version + "-";
     for (const link of document.querySelectorAll("[data-installer]")) {
       const key = link.dataset.installer || selected;
       if (!files[key]) continue;
@@ -31,15 +31,15 @@
 
   const selected = platform(navigator);
   // The last complete release stays available while the new installers are building.
-  render("0.5.0", selected);
-  const version = window.DraftDeskReleases[0].version;
-  fetch("https://api.github.com/repos/" + repo + "/releases/tags/v" + version, {
+  render("0.6.0", selected);
+  const {version, tag = "v"+version} = window.DraftDeskReleases[0];
+  fetch("https://api.github.com/repos/" + repo + "/releases/tags/" + tag, {
     credentials: "omit", referrerPolicy: "no-referrer"
   }).then(response => response.ok ? response.json() : null).then(release => {
     if (!release || release.draft || release.prerelease) return;
     const names = new Set(release.assets.map(asset => asset.name));
     if (Object.values(files).every(([, suffix]) => names.has("Draft-Desk-" + version + "-" + suffix))) {
-      render(version, selected);
+      render(version, selected, tag);
     }
   }).catch(() => { /* Use the last complete release offline or when rate limited. */ });
 })();

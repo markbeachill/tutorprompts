@@ -1,5 +1,7 @@
 # AGENTS.md — AI Personal Tutor Toolkit
 
+For AI maintenance, read [how libraries are built and used](project-docs/library-map.md) and [how to review AI connections](project-docs/connection-review.md). Start with read-only checks and keep the saved libraries unchanged during Draft Desk work.
+
 Short guide for AI coding agents. **The full reference is [`CLAUDE.md`](CLAUDE.md)**. Read it before changing prompt text or generator code. It explains how the built prompts behave inside an AI chat and how the build pipeline produces them.
 
 ## What this repository is

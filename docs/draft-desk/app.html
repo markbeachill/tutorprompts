@@ -21,6 +21,7 @@
   <span class="dd-pilot">Pilot <span data-dd-version></span></span>
   <button class="dd-btn dd-btn-quiet" id="dd-unfold" type="button" hidden title="Show the tabs again">Show tabs &#9662;</button>
   <button class="dd-btn dd-btn-primary" id="dd-save" type="button" title="Save this draft as a new version (Ctrl+S)">Save version</button>
+  <button id="dd-running" class="dd-btn dd-btn-primary" hidden>View progress</button>
   <button class="dd-btn dd-btn-quiet" id="dd-settings-btn" type="button" aria-haspopup="dialog" title="Settings for all your drafts">&#9881; Settings</button>
 </header>
 
@@ -47,7 +48,8 @@
       <span class="dd-rb-cap">Drafts</span>
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-act="newDraft">New draft</button>
-        <label class="dd-rbb dd-file" title="Open a .txt or .md file as a new draft">Open a file<input type="file" class="dd-open-file" accept=".txt,.md,.markdown,text/plain,text/markdown"/></label>
+        <button type="button" class="dd-rbb" id="dd-repair">Repair paragraph breaks</button>
+        <label class="dd-rbb dd-file" title="Open a .docx, .txt or .md file as a new draft">Open a file<input type="file" class="dd-open-file" accept=".docx,.txt,.md,.markdown,text/plain,text/markdown"/></label>
         <button type="button" class="dd-rbb" data-act="drafts">All drafts</button>
       </div>
     </div>
@@ -188,6 +190,13 @@
           </div>
           <p class="dd-scope-status" id="dd-scope-status" aria-live="polite"></p>
           <label class="dd-check" id="dd-revision-wrap" hidden><input type="checkbox" id="dd-revision"/> This is a revision: include the version I sent last time with this tool, so the tutor can review my attempt</label>
+          <div id="dd-exclusions" hidden>
+            <strong>Leave out of this review</strong>
+            <label><input type="checkbox" id="dd-first"/> Opening paragraph or question</label>
+            <label><input type="checkbox" id="dd-headings"/> Markdown headings</label>
+            <label><input type="checkbox" id="dd-refs"/> Bibliography, References or Works Cited and everything after it</label>
+            <details><summary>Preview numbered sentences</summary><pre id="dd-numbered" class="dd-pre"></pre></details>
+          </div>
           <ul class="dd-warnings" id="dd-warnings" aria-live="polite"></ul>
         </div>
         <div class="dd-wiz" data-wiz="3" hidden>
@@ -355,7 +364,7 @@
       <div class="dd-sheet-head">
         <h1 id="dd-drafts-heading">Your drafts</h1>
         <button class="dd-btn dd-btn-primary" id="dd-new-piece" type="button">&#xFF0B; New draft</button>
-        <label class="dd-btn dd-btn-quiet dd-file">Open a file<input type="file" class="dd-open-file" accept=".txt,.md,.markdown,text/plain,text/markdown"/></label>
+        <label class="dd-btn dd-btn-quiet dd-file">Open a file<input type="file" class="dd-open-file" accept=".docx,.txt,.md,.markdown,text/plain,text/markdown"/></label>
         <span class="dd-bar-gap"></span>
         <div class="dd-view" role="group" aria-label="Show drafts as">
           <button class="dd-btn dd-btn-quiet dd-btn-small" data-dview="tiles" type="button" aria-pressed="true">Tiles</button>
@@ -371,7 +380,7 @@
           <textarea id="dd-new-text" rows="10" placeholder="Paste your writing here, or leave this empty."></textarea>
         </label>
         <div class="dd-paste-row">
-          <label class="dd-btn dd-btn-quiet dd-file">Or open a file (.txt, .md)<input type="file" id="dd-new-file" accept=".txt,.md,.markdown,text/plain,text/markdown"/></label>
+          <label class="dd-btn dd-btn-quiet dd-file">Or open a file (.docx, .txt, .md)<input type="file" id="dd-new-file" accept=".docx,.txt,.md,.markdown,text/plain,text/markdown"/></label>
           <span class="dd-bar-gap"></span>
           <button class="dd-btn dd-btn-quiet" id="dd-new-cancel" type="button">Cancel</button>
           <button class="dd-btn dd-btn-primary" id="dd-new-create" type="submit">Create draft</button>
@@ -415,6 +424,13 @@
       <span class="dd-bar-gap"></span>
       <button class="dd-btn dd-btn-primary" data-close type="button">Done</button>
     </div>
+    <section class="dd-sheet-section">
+      <h2>Word and clipboard</h2>
+      <button type="button" class="dd-btn dd-btn-quiet" id="dd-paste-reset">Ask again before rich paste</button>
+      <h2>Connection diagnostics</h2>
+      <p class="dd-small">Direct requests stay in Draft Desk history. Signing in with ChatGPT does not create a chat in your sidebar. Local diagnostics include timing, provider and counts. They exclude writing, replies and keys.</p>
+      <button type="button" class="dd-btn dd-btn-quiet" id="dd-logs">View or export log</button>
+    </section>
     <section class="dd-sheet-section" id="dd-ai-section">
       <h2>How you use AI</h2>
       <fieldset class="dd-sub dd-ai-modes">
@@ -550,6 +566,8 @@
 <script src="js/layout.js"></script>
 <script src="js/docx.js"></script>
 <script src="js/editor.js"></script>
+<script src="js/word.js"></script>
+<script src="js/review.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

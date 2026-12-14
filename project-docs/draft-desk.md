@@ -310,3 +310,13 @@ Ideas for what to build next, with pros and cons, are in `roadmaps/plans/draft-d
 - The rewrite check is approximate and English-only.
 - WT4-S is untested in real chats. Sentence splitting is English-only and heuristic; when the tutor's own splitting differs, matching by the tutor's sentence copies usually recovers it.
 - Prompts are about 44–62 KB; very small free-plan context windows may struggle.
+
+## Draft Desk 0.7.0
+
+Publish with the existing desktop tag workflow using desktop-v0.7.0. The intro page uses the tag in releases.js and keeps the 0.6.0 links until all four new installers are present.
+
+Word import reads selected XML parts locally. It converts basic emphasis, headings, list labels and web links into Markdown. Page layout, footnotes, comments and complex formatting are outside its scope. Rich clipboard previews offer plain paragraphs and original text. File > Repair paragraph breaks saves a version before changing single line breaks.
+
+Direct WT4-S adapts the output layout in memory. Copy and paste retains the library format. The numbered preview shows what will be assessed. The default plan aims for 600 words per request with adjacent sentences as context. A selected previous draft goes with every section. Valid JSON Lines are saved with the sent step. History can retry missing sentences from the original snapshot on the same provider and model. An interruption can occur after the provider has processed a request, so retries may consume more allowance. Cancel stops the local request and cannot guarantee that provider processing stops.
+
+The desktop log is under Electron userData/logs/draft-desk.log with one rotated copy at 256 KiB. Settings can open, export or clear it. The web version keeps the latest 300 entries locally. Diagnostics exclude prompts, replies, keys and raw provider errors. Drafts and backups still contain student writing and feedback. Refresh status reads local progress without resending.

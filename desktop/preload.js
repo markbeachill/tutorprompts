@@ -8,7 +8,14 @@ contextBridge.exposeInMainWorld("draftDeskDesktop", {
   platform: process.platform,
   ai: {
     // Calls an AI service listed in ai.js. auth "chatgpt" adds the signed-in ChatGPT token.
-    fetch: (req, auth) => ipcRenderer.invoke("dd-ai:fetch", req, auth || ""),
+    fetch: async (req, auth, id, progress) => {
+      const listener=(_e,key,data)=>{if(key===id && progress) progress(data);};
+      if(id) ipcRenderer.on("dd-ai:progress",listener);
+      try {return await ipcRenderer.invoke("dd-ai:fetch", req, auth || "", id);}
+      finally {if(id) ipcRenderer.removeListener("dd-ai:progress",listener);}
+    },
+    cancel: id=>ipcRenderer.send("dd-ai:cancel",id),
+    logs: (action,entry)=>ipcRenderer.invoke("dd-ai:logs",action,entry),
     getSecret: (name) => ipcRenderer.invoke("dd-secret:get", name),
     setSecret: (name, value) => ipcRenderer.invoke("dd-secret:set", name, value),
     secretsEncrypted: () => ipcRenderer.invoke("dd-secret:encrypted"),

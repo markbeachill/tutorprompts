@@ -35,6 +35,12 @@
     const push = (start, end) => {
       while (start < end && /\s/.test(src[start])) start++;
       while (end > start && /\s/.test(src[end - 1])) end--;
+      const prev=out.at(-1);
+      if (prev && !src.slice(prev.end,start).includes("\n") && /^\([^()\n]*\b(?:19|20)\d{2}[a-z]?\b[^()\n]*\)[.,;]?$/.test(src.slice(start,end))) {
+        prev.end=end;
+        prev.text=src.slice(prev.start,end);
+        return;
+      }
       if (end > start && /[\p{L}\d]/u.test(src.slice(start, end))) out.push({ n: out.length + 1, start, end, text: src.slice(start, end) });
     };
     const lineRe = /[^\n]+/g;

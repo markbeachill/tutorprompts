@@ -1,5 +1,7 @@
 # CLAUDE.md — AI Personal Tutor Toolkit
 
+For AI maintenance, read [how libraries are built and used](project-docs/library-map.md) and [how to review AI connections](project-docs/connection-review.md). Start with read-only checks and keep the saved libraries unchanged during Draft Desk work.
+
 This file is the orientation guide for AI coding assistants (Claude Code and similar) working in this repository. It explains **what the project is**, **how the built prompt libraries behave when a student uses them**, and **how the source → generator → public-site architecture produces them**. `AGENTS.md` is a shorter companion for other agents and points back here.
 
 It is a map, not a replacement for the detailed docs. When this file and the detailed docs disagree, trust the code and `src/` first, then `BUILD_AND_GENERATOR_GUIDE.md` and `project-docs/`, and flag the mismatch to the user.

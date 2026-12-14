@@ -81,20 +81,21 @@ function setSecret(name, value) {
 const SECRET_NAMES = /^(key:(openai|anthropic|google|openrouter)|signin:openrouter)$/;
 
 // ------------------------------------------------------------------ fetch
-async function doFetch(req) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+async function doFetch(req, ctrl = new AbortController(), notify) {
+  const timer = notify ? null : setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(req.url, { method: req.method || "GET", headers: req.headers || {}, body: req.body, signal: ctrl.signal });
+    if (notify) notify({headers:true,status:res.status});
+    if (req.stream === "openai-sse" && res.ok) {
+      const data=await AI.streamResponse(res.body,notify || (()=>{}));
+      return {ok:true,status:res.status,data};
+    }
     const text = await res.text();
     let data = text;
-    if (req.stream === "openai-sse" && res.ok) data = AI.readOpenAiSse(text);
-    else {
-      try {
-        data = JSON.parse(text);
-      } catch (e) {
-        /* keep text */
-      }
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      /* keep text */
     }
     return { ok: res.ok, status: res.status, data };
   } catch (e) {
@@ -317,17 +318,56 @@ async function chatgptSignOut() {
 function register(webRoot) {
   AI = require(path.join(webRoot, "draft-desk", "js", "ai.js"));
 
-  ipcMain.handle("dd-ai:fetch", async (_e, req, auth) => {
+  const active=new Map();
+  ipcMain.on("dd-ai:cancel",(e,id)=>active.get(e.sender.id+":"+id)?.abort());
+  ipcMain.handle("dd-ai:logs",(_e,action,entry)=>{
+    const dir=path.join(app.getPath("userData"),"logs");
+    fs.mkdirSync(dir,{recursive:true});
+    const file=path.join(dir,"draft-desk.log"), old=file+".1";
+    if(action==="open") return shell.openPath(dir);
+    if(action==="clear") for(const f of [file,old]) fs.rmSync(f,{force:true});
+    if(action==="append") {
+      if(fs.existsSync(file)&&fs.statSync(file).size>=256*1024) fs.renameSync(file,old);
+      const row={at:new Date().toISOString(),version:app.getVersion()};
+      for(const key of ["provider","tool","outcome","model","reason"]) {
+        if(typeof entry[key]==="string" && /^[a-z0-9_.-]{1,40}$/i.test(entry[key])) row[key]=entry[key];
+      }
+      for(const key of ["http","section","total","words","elapsedMs","firstMs","lastMs","characters","checked"]) {
+        if(Number.isSafeInteger(entry[key])) row[key]=entry[key];
+      }
+      fs.appendFileSync(file,JSON.stringify(row)+"\n","utf8");
+      return;
+    }
+    return [old,file].map(f=>fs.existsSync(f)?fs.readFileSync(f,"utf8"):"").join("");
+  });
+  ipcMain.handle("dd-ai:fetch", async (_e, req, auth, id) => {
     if (!req || !AI.hostAllowed(req.url)) return { ok: false, status: 0, data: { error: { message: "Draft Desk only talks to the AI services it lists." } } };
     const r = Object.assign({}, req, { headers: Object.assign({}, req.headers) });
-    if (auth === "chatgpt") {
-      try {
-        r.headers.Authorization = "Bearer " + (await chatgptAccessToken());
-      } catch (e) {
-        return { ok: false, status: 401, data: { error: { message: e.message } } };
+    const sender=_e.sender,key=sender.id+":"+id, ctrl=new AbortController();
+    const abort=()=>ctrl.abort();
+    const notify=id ? data=>{if(!sender.isDestroyed()) sender.send("dd-ai:progress",id,data);} : null;
+    if(id) {
+      active.set(key,ctrl);
+      sender.once("destroyed",abort);
+      sender.once("did-start-navigation",abort);
+    }
+    try {
+      if (auth === "chatgpt") {
+        if(new URL(req.url).origin!=="https://api.openai.com") throw Error("Invalid sign-in destination.");
+        try {
+          r.headers.Authorization = "Bearer " + (await chatgptAccessToken());
+        } catch (e) {
+          return { ok: false, status: 401, data: { error: { message: e.message } } };
+        }
+      }
+      return await doFetch(r,ctrl,notify);
+    } finally {
+      if(id) {
+        active.delete(key);
+        sender.removeListener("destroyed",abort);
+        sender.removeListener("did-start-navigation",abort);
       }
     }
-    return doFetch(r);
   });
 
   ipcMain.handle("dd-secret:get", (_e, name) => (SECRET_NAMES.test(name) ? getSecret(name) || "" : ""));

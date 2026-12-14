@@ -563,3 +563,13 @@ body.dd-sending #dd-send-status::before { content: ""; display: inline-block; wi
 .dd-piece-list .dd-piece-tile { min-height: 0; display: grid; grid-template-columns: minmax(180px, 1.2fr) auto auto minmax(0, 2fr); align-items: center; gap: 4px 16px; padding: 9px 14px; }
 .dd-piece-list .dd-piece-start { -webkit-line-clamp: 1; margin: 0; }
 @media (max-width: 900px) { .dd-piece-list .dd-piece-tile { grid-template-columns: 1fr; } }
+
+/* Local file previews and live request controls */
+.dd-pop { width:min(42rem,90vw); max-height:85vh; overflow:auto; padding:1.5rem; border:1px solid #acbac4; border-radius:12px; color:#192e40; background:white; box-shadow:0 16px 60px #162f4633; }
+.dd-pop::backdrop { background:#10253666; }
+.dd-pop h2 { margin:0 0 .8rem; }
+.dd-pop label,#dd-exclusions label {display:block; margin:.45rem 0;}
+.dd-pop pre,#dd-numbered {white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto;background:#f1f5f8;padding:.8rem;font:inherit;}
+.dd-pop footer {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem;}
+.dd-pop progress {width:100%;accent-color:#08695b;}
+#dd-exclusions {margin:.7rem 0;}

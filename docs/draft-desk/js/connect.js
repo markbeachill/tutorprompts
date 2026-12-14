@@ -112,11 +112,19 @@
     }
 
     // ------------------------------------------------------------ transport
-    async function rawFetch(req, auth) {
-      if (desktop) return desktop.fetch({ url: req.url, method: req.method, headers: req.headers, body: req.body, stream: req.stream || "" }, auth);
+    async function rawFetch(req, auth, {signal,progress}={}) {
+      if (desktop) {
+        const id=signal ? crypto.randomUUID() : "";
+        const cancel=()=>desktop.cancel(id);
+        signal?.throwIfAborted();
+        signal?.addEventListener("abort",cancel);
+        try {return await desktop.fetch({url:req.url,method:req.method,headers:req.headers,body:req.body,stream:req.stream||""},auth,id,progress);}
+        finally {signal?.removeEventListener("abort",cancel);}
+      }
       let res;
       try {
-        res = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
+        res = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body, signal });
+        progress?.({headers:true,status:res.status});
       } catch (e) {
         const local = /localhost|127\.0\.0\.1/.test(req.url);
         return {
@@ -137,17 +145,19 @@
 
     /* Send messages ([{role, content}]) with the current connection. Resolves to
        { text, model, stop, provider } or rejects with a plain message. */
-    async function ask(messages) {
+    async function ask(messages, options={}) {
       const st = status();
       if (!st.ready) throw new Error(st.problem || "Choose how you use AI in Settings.");
       const c = current();
       const req = A.buildRequest(c.provider, { model: st.model, messages, key: keyFor(c), base: cfg().ollamaBase });
-      const res = await rawFetch(req, c.provider === "chatgpt" ? "chatgpt" : "");
+      const res = await rawFetch(req, c.provider === "chatgpt" ? "chatgpt" : "",options);
+      options.signal?.throwIfAborted();
       if (!res.ok) throw new Error(A.errorText(c.provider, res.status, res.data));
       let out;
       if (req.stream === "openai-sse") {
         const d = res.data || {};
         if (d.error) throw new Error(A.errorText(c.provider, 0, { error: { code: d.error, message: d.error } }));
+        if (d.status!=="completed") throw Error("ChatGPT stopped before confirming completion. Check History for saved results.");
         if (!String(d.text || "").trim()) throw new Error("ChatGPT answered, but with no text.");
         out = { text: d.text.trim(), model: st.model, stop: d.status === "incomplete" ? "incomplete" : "" };
       } else out = A.readResponse(c.provider, res.data);

@@ -441,5 +441,48 @@ test("Draft Desk writing tools are available in the picker", () => {
   assert.equal(visible.find(t => t.code === "WT3-P").base_code, "WT3");
 });
 
+const R=require("../../docs/draft-desk/js/review.js").DraftDeskReview;
+const W=require("../../docs/draft-desk/js/word.js").DraftDeskWord;
+test("Word gap repair is idempotent and rejects invalid archives",async()=>{
+  const text=W.repair("Title\r\nOne.\n\nTwo.");
+  assert.equal(text,"Title\n\nOne.\n\nTwo.");
+  assert.equal(W.repair(text),text);
+  await assert.rejects(W.docx(new ArrayBuffer(4)));
+});
+test("review exclusions and inline citations preserve draft offsets",()=>{
+  const raw="Question?\n\nOne claim. (Source, 2015). Next.\n\n# Title\n\nEnd.\n\n**References**\nHidden.";
+  const {text,offset}=R.scope(raw,{first:true,headings:true,refs:true});
+  const sentences=S.splitDraftSentences(text);
+  assert.deepEqual(sentences.map(s=>s.text),["One claim. (Source, 2015).","Next.","End."]);
+  for(const s of sentences) assert.equal(raw.slice(s.start+offset,s.end+offset),s.text);
+  const parts=R.sections(sentences,text,3);
+  assert.deepEqual(parts.flat(),[1,2,3]);
+  assert.equal(R.input(sentences,[2]).match(/\[S\d+\]/g).join(""),"[S2]");
+});
+test("only exact in-scope JSON records produce review cards",()=>{
+  const sentences=S.splitDraftSentences("They walks. Another line.");
+  const ids=new Set([1]);
+  const parse=x=>R.record(JSON.stringify(x),sentences,ids);
+  const mistake={words:"walks",correction:"walk",type:"Agreement",explanation:"Plural subject"};
+  assert.equal(parse({n:2,mistakes:[]}),null);
+  assert.equal(parse({n:1,mistakes:[{...mistake,words:"lost"}]}),null);
+  assert.equal(R.record('{"n":1',sentences,ids),null);
+  assert.deepEqual(parse({n:1,mistakes:[]}),{n:1,mistakes:[]});
+  const records={1:parse({n:1,mistakes:[mistake]})};
+  const parsed=S.parseSentenceReview(R.report({sentences,job:{records}},P.markers),P.markers);
+  assert.match(parsed.firstFocus,/PARTIAL/);
+  assert.equal(S.matchReview(parsed,sentences).cards[0].mistakes[0].words,"walks");
+});
+test("ChatGPT streaming handles byte splits, CRLF, and interrupted transfers",async()=>{
+  const delta='data: {"type":"response.output_text.delta","delta":"caf\u00e9"}\r\n\r\n';
+  const stream=s=>new ReadableStream({start(ctrl){for(const b of new TextEncoder().encode(s)) ctrl.enqueue(Uint8Array.of(b));ctrl.close();}});
+  let progress="";
+  const result=await A.streamResponse(stream(delta+'data: {"type":"response.completed"}\n\n'),e=>progress+=e.delta);
+  assert.equal(result.status,"completed");
+  assert.equal(result.text,"caf\u00e9");
+  assert.equal(result.text,progress);
+  assert.equal((await A.streamResponse(stream(delta),()=>{})).status,"");
+});
+
 await Promise.all(pending);
 console.log(`\n${passed} Draft Desk tests passed.`);

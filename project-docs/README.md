@@ -1,5 +1,7 @@
 # Project documentation
 
+For AI maintenance, read [how libraries are built and used](library-map.md) and [how to review AI connections](connection-review.md). Start with read-only checks and keep the saved libraries unchanged during Draft Desk work.
+
 This folder contains the current maintainer documentation for the AI Personal Tutor Toolkit repository.
 
 Use this folder when you need to understand how the repository works **now**. Historical design notes and future proposals live elsewhere.

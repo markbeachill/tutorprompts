@@ -12,15 +12,17 @@ const js = name => read("docs/draft-desk/js/"+name+".js");
 const window = {};
 vm.runInNewContext(js("releases"), {window,document:{querySelectorAll:()=>[]}});
 assert.equal(window.DraftDeskReleases[0].version,version);
+const tag=window.DraftDeskReleases[0].tag || "v"+version;
+assert.ok(["desktop-v"+version,"v"+version].includes(tag));
 const suffixes = {windows:"win-x64.exe",silicon:"mac-arm64.dmg",intel:"mac-x64.dmg",linux:"linux-x86_64.AppImage"};
 const assets = Object.values(suffixes).map(suffix=>({name:"Draft-Desk-"+version+"-"+suffix}));
 const owner = "https://github.com/markbeachill/tutorprompts/releases/download/";
-const url = (v,key) => owner+"v"+v+"/Draft-Desk-"+v+"-"+suffixes[key];
+const url = (v,key) => owner+tag+"/Draft-Desk-"+v+"-"+suffixes[key];
 async function simulate(navigator,files=assets) {
   const links = ["",...Object.keys(suffixes)].map(installer=>({dataset:{installer},href:"#desktop"}));
   const document = {querySelectorAll:()=>links,querySelector:()=>links[3]};
   const fetch = async endpoint => {
-    assert.ok(endpoint.endsWith("/releases/tags/v"+version));
+    assert.ok(endpoint.endsWith("/releases/tags/"+tag));
     if (!files) throw Error("offline");
     return {ok:true,json:()=>({assets:files})};
   };
