@@ -34,13 +34,14 @@ The default run takes a picture of every screen in `catalog.json` at four sizes.
 | T | Tool picker, later tools, scope, options, send, paste and feedback |
 | V | Word comparison and history |
 | D | Also Recently deleted (D6) |
+| R | The Review tab: overview, one sentence, one paragraph (a sample sentence review) |
 | S | Draft options, global Settings, Screen and simple view, automatic backup |
 
 Choose a size or **Compare**. Under every screen is a **Review notes** box: notes are kept in this browser only, and the **Review notes** button lists them all in screen order with **Copy all notes**, ready to paste into a written review (`project-docs/draft-desk-ui-review.md`) or to an AI assistant.
 
 **Steadiness** (after ChordMusic's practice-steady): a whole run, or `run.mjs steady`, goes through every tab, the four Ask steps, the Drafts page and Settings at the desktop, laptop and iPad sizes, and lists anything that moves or spills over: tabs that move or wrap, a ribbon of more than two rows or a group that wraps inside itself, the draft starting lower on one tab than another, Back and Next moving between Ask steps, and pages wider than the window. The **Steadiness** button shows the table. Don't add to it.
 
-**The guide's pictures.** `run.mjs --guide` copies ten of the laptop and dark pictures into `docs/draft-desk/img/` for the student guide (`guide.html`); the list is `GUIDE` in `run.mjs`. The navigation counts show which pictures are available. Click a picture to enlarge it. Use the arrow keys to move, **Z** to switch between fit and actual size, and **Esc** to close. Refer to a screen by size and ID, for example *laptop V1*.
+**The guide's pictures.** `run.mjs --guide` copies eleven of the laptop and dark pictures into `docs/draft-desk/img/` for the student guide (`guide.html`); the list is `GUIDE` in `run.mjs`. The navigation counts show which pictures are available. Click a picture to enlarge it. Use the arrow keys to move, **Z** to switch between fit and actual size, and **Esc** to close. Refer to a screen by size and ID, for example *laptop V1*.
 
 To add a screen, edit catalog.json: the next free id in its group, and keep ids stable when a screen changes, so reviews from different versions can be compared. Each entry gives the group, label, starting tab and optional button ID or wizard step; `"button#part"` presses the button, then scrolls to that part (for example a Settings section), and `"trash"` starts with a draft in Recently deleted. Add special setup to scene.js only. The script checks for the styled editor, tutor tools, tab overflow and a full-page diff before accepting the relevant captures.
 

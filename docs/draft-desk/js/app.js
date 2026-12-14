@@ -98,6 +98,7 @@
       delete s.ui.folded;
       if (s.ui.tab === "write") s.ui.tab = "draft";
       if (!s.pieces.some((p) => p.id === s.currentPieceId)) s.currentPieceId = s.pieces[0].id;
+      if (s.ui.tab === "review" && s.ui.reviewOpen === undefined) s.ui.reviewOpen = true; // saved before the Review tab
       if (!TABS.includes(s.ui.tab) && !PAGES.includes(s.ui.tab)) s.ui.tab = "draft";
       for (const p of s.pieces) migratePiece(p, s.settings);
       for (const t of s.trash) migratePiece(t.piece, s.settings);
@@ -112,8 +113,10 @@
   }
 
   // The tabs, in order. "drafts" (the home page) and "review" are pages without a tab.
-  const TABS = ["file", "draft", "ask", "paste", "feedback", "history", "options"];
-  const PAGES = ["drafts", "review"];
+  const TABS = ["file", "draft", "ask", "paste", "feedback", "history", "options", "review"];
+  const PAGES = ["drafts"];
+  // The tabs shown now: Review only while a review is open (until Finish review).
+  const shownTabs = () => TABS.filter((n) => n !== "review" || state.ui.reviewOpen);
   // What each tab shows: the draft alone, the draft with a panel beside it, or a full page.
   const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "page", paste: "page", options: "page", drafts: "page", review: "review" };
   const RIBBONS = { file: "dd-rb-file", draft: "dd-rb-draft", history: "dd-rb-history" };
@@ -248,6 +251,7 @@
       case "redo": editor.redo(); return true;
       case "selectAll": editor.selectAll(); return true;
       case "snapshot": snapshot("by hand"); return true;
+      case "rewriteBeside": rewriteBesideHere(); return true;
       case "copy":
       case "cut": {
         const sel = editor.getSelection();
@@ -379,33 +383,149 @@
     renderVersionBadge();
   }
 
-  /* The Drafts page: every draft as a tile or a row, newest first. */
+  /* The Drafts page: every draft as a tile or a table row, in the chosen order
+     (C.sortDrafts), optionally only one project's drafts. */
+  function draftRows() {
+    return state.pieces.map((p) => {
+      numberVersions(p);
+      const vs = p.steps.filter((x) => x.type === "snapshot");
+      return {
+        piece: p,
+        title: p.title || "Untitled draft",
+        project: p.project || "",
+        words: C.countWords(p.text),
+        versions: vs.length,
+        latest: vs.length ? vs[vs.length - 1].v : null,
+        replies: p.steps.filter((x) => x.type === "feedback").length,
+        updated: p.updated || p.created || "",
+      };
+    });
+  }
+
+  function draftsSort() {
+    const s = state.ui.draftsSort || {};
+    const key = C.DRAFT_SORTS[s.key] ? s.key : "updated";
+    return { key, dir: s.dir === "asc" || s.dir === "desc" ? s.dir : C.DRAFT_SORTS[key].dir };
+  }
+
+  function setDraftsSort(key, dir) {
+    state.ui.draftsSort = { key, dir: dir || C.DRAFT_SORTS[key].dir };
+    saveSoon();
+    renderPieceGrid();
+  }
+
+  function renderProjectChoices(rows) {
+    const names = C.projectNames(rows);
+    const list = $("dd-project-names");
+    list.innerHTML = "";
+    for (const n of names) {
+      const o = document.createElement("option");
+      o.value = n;
+      list.appendChild(o);
+    }
+    const sel = $("dd-project-filter");
+    let want = state.ui.draftsProject || "";
+    if (want && !names.some((n) => n.toLocaleLowerCase() === want.toLocaleLowerCase())) want = state.ui.draftsProject = "";
+    sel.innerHTML = '<option value="">All projects</option>' + names.map((n) => `<option>${C.escapeHtml(n)}</option>`).join("") + (names.length ? '<option value="\u0000none">No project</option>' : "");
+    sel.value = want;
+    $("dd-project-filter-wrap").hidden = !names.length;
+    return want;
+  }
+
+  function openDraftFromList(p) {
+    return async () => {
+      if (p.id !== state.currentPieceId) await switchPiece(p.id);
+      setTab("draft");
+    };
+  }
+
   function renderPieceGrid() {
     const host = $("dd-piece-grid");
     host.innerHTML = "";
     const view = state.ui.draftsView === "list" ? "list" : "tiles";
     host.className = view === "list" ? "dd-piece-list" : "dd-piece-grid";
     document.querySelectorAll("[data-dview]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dview === view)));
-    const sorted = [...state.pieces].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
-    for (const p of sorted) {
-      numberVersions(p);
-      const vs = p.steps.filter((x) => x.type === "snapshot");
-      const fb = p.steps.filter((x) => x.type === "feedback").length;
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "dd-piece-tile";
-      if (p.id === state.currentPieceId) b.setAttribute("aria-current", "true");
-      b.innerHTML =
-        `<span class="dd-piece-name">${C.escapeHtml(p.title || "Untitled draft")}</span>` +
-        `<span class="dd-small">${C.formatNumber(C.countWords(p.text))} words · ${vs.length ? "v" + vs[vs.length - 1].v : "no versions yet"} · ${fb} repl${fb === 1 ? "y" : "ies"}</span>` +
-        `<span class="dd-small">Changed ${C.escapeHtml(C.fmtDate(p.updated || p.created))}</span>` +
-        (p.text.trim() ? `<span class="dd-piece-start">${C.escapeHtml(C.feedbackPreview(p.text, view === "list" ? 160 : 120))}</span>` : "");
-      b.addEventListener("click", async () => {
-        if (p.id !== state.currentPieceId) await switchPiece(p.id);
-        setTab("draft");
-      });
-      host.appendChild(b);
+    const all = draftRows();
+    const project = renderProjectChoices(all);
+    const { key, dir } = draftsSort();
+    const sortSel = $("dd-drafts-sort");
+    if (!sortSel.options.length) for (const [k, v] of Object.entries(C.DRAFT_SORTS)) sortSel.add(new Option(v.label, k));
+    sortSel.value = key;
+    const rows = C.sortDrafts(
+      all.filter((r) => !project || (project === "\u0000none" ? !r.project.trim() : r.project.trim().toLocaleLowerCase() === project.toLocaleLowerCase())),
+      key,
+      dir
+    );
+    const versionText = (r) => (r.latest !== null ? "v" + r.latest : "no versions yet");
+    const repliesText = (r) => `${r.replies} repl${r.replies === 1 ? "y" : "ies"}`;
+    if (view === "tiles") {
+      for (const r of rows) {
+        const p = r.piece;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "dd-piece-tile";
+        if (p.id === state.currentPieceId) b.setAttribute("aria-current", "true");
+        b.innerHTML =
+          (r.project ? `<span class="dd-piece-project">${C.escapeHtml(r.project)}</span>` : "") +
+          `<span class="dd-piece-name">${C.escapeHtml(r.title)}</span>` +
+          `<span class="dd-small">${C.formatNumber(r.words)} words · ${versionText(r)} · ${repliesText(r)}</span>` +
+          `<span class="dd-small">Changed ${C.escapeHtml(C.fmtDate(r.updated))}</span>` +
+          (p.text.trim() ? `<span class="dd-piece-start">${C.escapeHtml(C.feedbackPreview(p.text, 120))}</span>` : "");
+        b.addEventListener("click", openDraftFromList(p));
+        host.appendChild(b);
+      }
+      if (!rows.length) host.appendChild(el("p", "dd-empty", "No drafts in this project."));
+      return;
     }
+    // The list: a table whose column headings sort it (click again to reverse).
+    const table = document.createElement("table");
+    table.className = "dd-drafts-table";
+    const cols = [
+      ["title", "Title"],
+      ["project", "Project"],
+      ["words", "Words", "num"],
+      ["versions", "Versions", "num"],
+      ["replies", "Replies", "num"],
+      ["updated", "Last changed"],
+    ];
+    const head = cols
+      .map(([k, label, cls]) => {
+        const on = k === key;
+        const sortAttr = on ? ` aria-sort="${dir === "asc" ? "ascending" : "descending"}"` : "";
+        const arrow = on ? `<span class="dd-sort-arrow" aria-hidden="true">${dir === "asc" ? "▲" : "▼"}</span>` : "";
+        const tip = on ? `Sorted by ${label.toLowerCase()}. Click to reverse.` : `Sort by ${label.toLowerCase()}`;
+        return `<th scope="col"${sortAttr}${cls ? ` class="dd-${cls}"` : ""}><button type="button" class="dd-sort" data-sort="${k}" title="${tip}">${label}${arrow}</button></th>`;
+      })
+      .join("");
+    table.innerHTML = `<thead><tr>${head}</tr></thead><tbody></tbody>`;
+    table.querySelectorAll("button[data-sort]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const k = b.dataset.sort;
+        setDraftsSort(k, k === key ? (dir === "asc" ? "desc" : "asc") : undefined);
+        const again = document.querySelector(`.dd-drafts-table button[data-sort="${k}"]`);
+        if (again) again.focus();
+      })
+    );
+    const tbody = table.querySelector("tbody");
+    for (const r of rows) {
+      const p = r.piece;
+      const tr = document.createElement("tr");
+      if (p.id === state.currentPieceId) tr.setAttribute("aria-current", "true");
+      tr.innerHTML =
+        `<td><button type="button" class="dd-row-open">${C.escapeHtml(r.title)}</button>` +
+        (p.text.trim() ? `<span class="dd-piece-start">${C.escapeHtml(C.feedbackPreview(p.text, 110))}</span>` : "") +
+        "</td>" +
+        `<td>${C.escapeHtml(r.project)}</td>` +
+        `<td class="dd-num">${C.formatNumber(r.words)}</td>` +
+        `<td class="dd-num">${r.latest !== null ? "v" + r.latest : "–"}</td>` +
+        `<td class="dd-num">${r.replies}</td>` +
+        `<td>${C.escapeHtml(C.fmtDate(r.updated))}</td>`;
+      const open = openDraftFromList(p);
+      tr.addEventListener("click", open);
+      tbody.appendChild(tr);
+    }
+    host.appendChild(table);
+    if (!rows.length) host.appendChild(el("p", "dd-empty", "No drafts in this project."));
   }
 
   async function switchPiece(id) {
@@ -424,17 +544,27 @@
   }
 
   /* New draft: a title and, if the student wants, the text they are working on (saved as v0). */
+  /* A project name as typed, tidied; an existing project's spelling wins over a new one. */
+  function cleanProject(name) {
+    const n = String(name || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!n) return "";
+    return C.projectNames(state.pieces).find((x) => x.toLocaleLowerCase() === n.toLocaleLowerCase()) || n;
+  }
+
   function showNewDraftForm(text, title) {
     if (state.ui.tab !== "drafts") setTab("drafts");
     $("dd-newdraft").hidden = false;
     $("dd-new-title").value = title || "";
+    // Start in the project the list is showing, which is usually the one being worked on.
+    $("dd-new-project").value = state.ui.draftsProject && state.ui.draftsProject !== "\u0000none" ? state.ui.draftsProject : "";
     $("dd-new-text").value = text || "";
     $("dd-new-title").focus();
   }
 
-  async function createDraft(title, text) {
+  async function createDraft(title, text, project) {
     if(sending) return flash("Finish or cancel the active request first.");
     const p = newPiece(title && title.trim() ? title.trim() : "Untitled draft");
+    p.project = cleanProject(project);
     // Start from this browser's usual level, subject and task, which students tend to keep.
     const cur = piece();
     if (cur && cur.options) for (const k of ["level", "subject", "taskType"]) p.options[k] = cur.options[k];
@@ -761,6 +891,8 @@
   function writeOptionsToForm() {
     const o = piece().options;
     $("dd-options-title").textContent = piece().title;
+    $("dd-project").value = piece().project || "";
+    renderProjectChoices(draftRows());
     $("dd-english").value = o.englishVariety || "";
     $("dd-eal").value = o.eal || "";
     $("dd-level").value = o.level || "";
@@ -1712,7 +1844,7 @@
       state.ui.reviewId = step.id;
       state.ui.reviewN = 0;
       renderAll();
-      openReview("sentences");
+      openReview("overview");
       return;
     }
     pasteStatus(
@@ -1749,7 +1881,7 @@
     const items = piece().steps.filter((s) => s.type === "feedback").reverse();
     $("dd-feedback-count").textContent = items.length ? String(items.length) : "";
     if (!items.length) {
-      host.innerHTML = '<p class="dd-empty">No feedback yet. After you work with the tutor in your AI chat, paste its reply above.</p>';
+      host.innerHTML = '<p class="dd-empty">No feedback yet. Ask the tutor in your AI chat, then paste its reply in the <strong>Paste reply</strong> tab.</p>';
       return;
     }
     if (items.length > 1) {
@@ -1855,7 +1987,21 @@
     if (!f.via || !sent || !Array.isArray(sent.turns) || (sent.job && sent.job.phase!=="complete")) return null;
     const latest = piece().steps.filter((x) => x.type === "feedback" && x.forSentId === sent.id).pop();
     if (!latest || latest.id !== f.id) return null;
+    // A sentence review is worked through on the Review tab, not by replying.
+    if (f.kind === "sentence_review") return null;
+    // Closed until the student chooses to reply, so a reply does not end with an empty box.
+    const wrap = el("div", "dd-followup-wrap");
+    const open = el("button", "dd-btn dd-btn-small", "Reply to the tutor");
+    open.type = "button";
+    open.title = "Answer the tutor, try what it asked, or ask a question. The tutor carries on this conversation.";
     const box = el("div", "dd-followup");
+    box.hidden = true;
+    open.addEventListener("click", () => {
+      open.hidden = true;
+      box.hidden = false;
+      box.querySelector("textarea").focus();
+    });
+    wrap.append(open, box);
     box.innerHTML =
       '<label class="dd-small"><strong>Reply to the tutor</strong> (your answer, attempt or question)</label>' +
       '<textarea rows="3" placeholder="Type your reply. The tutor continues this conversation."></textarea>' +
@@ -1891,7 +2037,7 @@
         go(ta.value);
       }
     });
-    return box;
+    return wrap;
   }
 
   async function sendFollowUp(sent, text) {
@@ -1984,6 +2130,7 @@
   //  - Rewrite paragraphs beside the original: the original paragraph, read-only, next to an
   //    editable copy. Works without AI feedback; shows the tutor's notes when a review is loaded.
 
+  const REVIEW_MODES = ["overview", "sentences", "paragraphs"];
   const STATUS_LABEL = { fixed: "Fixed", skipped: "Skipped", unsure: "Not sure", open: "To do", rewritten: "Rewritten", kept: "Kept" };
 
   function reviewSteps() {
@@ -2115,13 +2262,116 @@
   }
 
   function renderReview() {
-    const mode = state.ui.reviewMode === "paragraphs" ? "paragraphs" : "sentences";
-    document.querySelectorAll("button[data-review-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.reviewMode === mode)));
-    const scrollTop = $("dd-review-pane").scrollTop;
-    if (mode === "sentences") renderSentenceReview();
+    const mode = REVIEW_MODES.includes(state.ui.reviewMode) ? state.ui.reviewMode : "sentences";
+    const scrollTop = $("dd-review-content").scrollTop;
+    if (mode === "overview") renderOverview();
+    else if (mode === "sentences") renderSentenceReview();
     else renderParagraphRewrite();
+    renderRail(mode);
     renderPending();
-    $("dd-review-pane").scrollTop = scrollTop;
+    $("dd-review-content").scrollTop = scrollTop;
+  }
+
+  /* The sidebar: the three views, with every sentence and paragraph under its view. */
+  function renderRail(mode) {
+    const rail = $("dd-review-rail");
+    rail.innerHTML = "";
+    const head = (m, label, count) => {
+      const b = el("button", "dd-rail-view", `${label}${count !== undefined ? ` <span class="dd-rail-count">${count}</span>` : ""}`);
+      b.type = "button";
+      b.dataset.reviewMode = m;
+      b.setAttribute("aria-current", String(m === mode));
+      b.addEventListener("click", () => setReviewMode(m));
+      rail.appendChild(b);
+    };
+    const list = (items) => {
+      const ul = el("ul", "dd-rail-list");
+      for (const it of items) {
+        const li = el("li");
+        const b = el("button", "dd-rail-item");
+        b.type = "button";
+        b.dataset.status = it.status;
+        b.setAttribute("aria-current", String(it.current));
+        if (it.unsaved) b.classList.add("dd-unsaved");
+        b.title = it.title;
+        b.innerHTML = `<span class="dd-rail-n">${it.label}</span><span class="dd-rail-text">${C.escapeHtml(it.text)}</span>`;
+        b.addEventListener("click", it.go);
+        li.appendChild(b);
+        ul.appendChild(li);
+      }
+      rail.appendChild(ul);
+    };
+    head("overview", "Overview");
+    const f = currentReviewStep();
+    const model = f ? reviewModel(f) : null;
+    head("sentences", "Sentences", model ? model.cards.length : 0);
+    if (model && model.cards.length) {
+      f.review = f.review || {};
+      list(
+        model.cards.map((c) => {
+          const e = f.review[c.n] || {};
+          const status = e.status || "open";
+          return {
+            label: "S" + c.n,
+            text: C.feedbackPreview(c.original, 48),
+            status,
+            unsaved: hasUnsaved(e, c),
+            current: mode === "sentences" && c.n === state.ui.reviewN,
+            title: `Sentence ${c.n}: ${STATUS_LABEL[status]}${hasUnsaved(e, c) ? ", changed but not yet in your draft" : ""}`,
+            go: () => goToSentence(c.n),
+          };
+        })
+      );
+    }
+    const paras = S.splitParagraphs(editorText());
+    head("paragraphs", "Paragraphs", paras.length);
+    if (paras.length) {
+      const store = rewriteStore();
+      list(
+        paras.map((p) => {
+          const status = store.status[p.text] || "open";
+          const copy = store.copies[p.text];
+          const unsaved = copy !== undefined && norm(copy) !== norm(p.text);
+          return {
+            label: "P" + p.n,
+            text: C.feedbackPreview(p.text, 48),
+            status,
+            unsaved,
+            current: mode === "paragraphs" && p.n === state.ui.reviewP,
+            title: `Paragraph ${p.n}: ${STATUS_LABEL[status]}${unsaved ? ", changed but not yet in your draft" : ""}`,
+            go: () => goToParagraph(p.n),
+          };
+        })
+      );
+    }
+  }
+
+  function setReviewMode(mode) {
+    state.ui.reviewMode = mode;
+    saveSoon();
+    renderReview();
+    $("dd-review-content").scrollTop = 0;
+  }
+
+  /* Big Previous and Next buttons with the place between them, for sentences and paragraphs. */
+  function stepNav(label, i, count, go, cls) {
+    const nav = el("nav", "dd-step-nav" + (cls ? " " + cls : ""));
+    nav.setAttribute("aria-label", label);
+    const prev = el("button", "dd-btn dd-btn-big dd-step-prev", "Previous");
+    prev.type = "button";
+    prev.dataset.icon = "prev";
+    prev.disabled = i <= 0;
+    prev.addEventListener("click", () => go(i - 1));
+    const next = el("button", "dd-btn dd-btn-big dd-step-next", "Next");
+    next.type = "button";
+    next.dataset.icon = "next";
+    next.disabled = i >= count - 1;
+    next.addEventListener("click", () => go(i + 1));
+    prev.title = "Previous (Alt+Left)";
+    next.title = "Next (Alt+Right)";
+    nav.append(prev, el("span", "dd-step-pos", `${label.replace(/s$/, "")} ${i + 1} of ${count}`), next);
+    if (window.DraftDeskIcons && window.DraftDeskIcons.apply) window.DraftDeskIcons.apply(nav);
+    return nav;
   }
 
   function el(tag, cls, html) {
@@ -2170,23 +2420,16 @@
     );
   }
 
+  /* The review picker and the tutor's overview (first focus, patterns), for the Overview tab. */
   function reviewTop(model, f) {
-    const box = el("details", "dd-rv-top");
-    box.open = !!state.ui.reviewTopOpen;
-    box.addEventListener("toggle", () => (state.ui.reviewTopOpen = box.open));
+    const box = el("div", "dd-rv-top");
     const r = model.parsed;
-    box.innerHTML = '<summary class="dd-small"><strong>Overview from the tutor</strong>' + (r.firstFocus ? `<span class="dd-rv-top-preview">: ${C.escapeHtml(C.feedbackPreview(r.firstFocus, 90))}</span>` : "") + "</summary>";
     const list = reviewSteps();
+    const p = el("p", "dd-rv-using");
     if (list.length > 1) {
-      const p = el("p");
-      p.innerHTML = '<label class="dd-small">Review <select></select></label>';
+      p.innerHTML = '<label>Review <select></select></label>';
       const sel = p.querySelector("select");
-      for (const x of list.slice().reverse()) {
-        const o = document.createElement("option");
-        o.value = x.id;
-        o.textContent = `${x.toolCode || "Sentence review"} at ${C.fmtDate(x.time)}`;
-        sel.appendChild(o);
-      }
+      for (const x of list.slice().reverse()) sel.add(new Option(`${x.toolCode || "Sentence"} sentence review, ${C.fmtDate(x.time)}`, x.id));
       sel.value = f.id;
       sel.addEventListener("change", () => {
         state.ui.reviewId = sel.value;
@@ -2194,8 +2437,8 @@
         saveSoon();
         renderReview();
       });
-      box.appendChild(p);
-    }
+    } else p.innerHTML = `<span><strong>${C.escapeHtml(f.toolCode || "Sentence")}</strong> sentence review, ${C.escapeHtml(C.fmtDate(f.time))}</span>`;
+    box.appendChild(p);
     let html = "";
     if (r.firstFocus) html += `<p><strong>First focus:</strong> ${C.escapeHtml(r.firstFocus)}</p>`;
     if (r.patterns.length) html += `<p><strong>Patterns:</strong> ${r.patterns.map((x) => `${C.escapeHtml(x.type)} ${x.count}`).join(", ")}</p>`;
@@ -2203,8 +2446,93 @@
     if (!model.sent)
       html +=
         '<p class="dd-small">This reply is not linked to a prompt sent from Draft Desk, so the sentences come from the tutor\'s own copies. Check each one against your draft.</p>';
-    box.insertAdjacentHTML("beforeend", html || '<p class="dd-small">AI sentence review.</p>');
+    box.insertAdjacentHTML("beforeend", html);
     return box;
+  }
+
+  /* Overview: what the tutor found, and every sentence it marked; choose one to correct it. */
+  function renderOverview() {
+    const body = $("dd-review-body");
+    body.innerHTML = "";
+    const f = currentReviewStep();
+    $("dd-review-lead").textContent = "What the tutor found, and every sentence it marked. Choose a sentence to correct it, or rewrite whole paragraphs.";
+    if (!f) {
+      $("dd-review-progress").textContent = "";
+      body.appendChild(
+        el(
+          "p",
+          "dd-empty",
+          "No sentence review yet. In <strong>Ask tutor</strong>, choose <strong>WT4-S Find My Mistakes, sentence by sentence</strong>, and bring the reply back in <strong>Paste reply</strong>. You can rewrite paragraphs without one: choose <strong>Paragraphs</strong> above."
+        )
+      );
+      return;
+    }
+    const model = reviewModel(f);
+    f.review = f.review || {};
+    $("dd-review-progress").textContent = sentenceProgress(f, model);
+    body.appendChild(reviewTop(model, f));
+    if (model.sent?.job?.groups) {
+      const records = Object.values(model.sent.job.records);
+      const mistakes = records.flatMap((r) => r.mistakes);
+      const summary = el("p", "dd-small");
+      summary.textContent = (records.length === model.sent.sentences.length ? "" : "Partial review / ") + records.length + " of " + model.sent.sentences.length + " checked / " + mistakes.length + " mistakes";
+      body.append(summary);
+      const row = el("div", "dd-h-actions");
+      button(row, "Full report", () => {
+        const d = popup("Sentence report", "<pre></pre>");
+        d.querySelector("pre").textContent = f.text;
+        d.add("Close", () => d.close());
+      });
+      for (const type of new Set(mistakes.map((m) => m.type))) {
+        button(row, type + " (" + mistakes.filter((m) => m.type === type).length + ")", () => {
+          const cards = model.cards.filter((c) => c.mistakes.some((m) => m.type === type));
+          if (cards.length) goToSentence((cards.find((c) => c.n > state.ui.reviewN) || cards[0]).n);
+        });
+      }
+      body.append(row);
+    }
+    if (!model.cards.length) {
+      body.appendChild(el("p", "dd-empty", model.parsed.noMistakes ? "The tutor found no mistakes in the sentences checked." : "The tutor's reply listed no sentences with mistakes."));
+    } else {
+      const start = el("div", "dd-ov-start");
+      const next = model.cards.find((c) => !(f.review[c.n] || {}).status || f.review[c.n].status === "open");
+      const go = el("button", "dd-btn dd-btn-primary dd-btn-big", next ? (next === model.cards[0] ? "Start correcting" : `Carry on at sentence ${next.n}`) : "Look through the sentences again");
+      go.type = "button";
+      go.dataset.icon = "next";
+      go.addEventListener("click", () => goToSentence((next || model.cards[0]).n));
+      start.append(go, el("span", "dd-small", `${model.cards.length} sentence${model.cards.length === 1 ? "" : "s"} with mistakes. Choose one below to go straight to it.`));
+      body.appendChild(start);
+      const ol = el("ol", "dd-ov-list");
+      for (const c of model.cards) {
+        const e = f.review[c.n] || {};
+        const status = e.status || "open";
+        const li = el("li");
+        const b = el("button", "dd-ov-item");
+        b.type = "button";
+        b.dataset.status = status;
+        b.innerHTML =
+          `<span class="dd-ov-n">S${c.n}</span>` +
+          `<span class="dd-ov-text">${markedHtml(c.original, c.mistakes)}</span>` +
+          `<span class="dd-ov-meta"><span class="dd-rv-pill">${STATUS_LABEL[status]}</span> ${c.mistakes.length} mistake${c.mistakes.length === 1 ? "" : "s"}${hasUnsaved(e, c) ? ' <span class="dd-ed-unsaved">Not in your draft yet</span>' : ""}</span>`;
+        b.addEventListener("click", () => goToSentence(c.n));
+        li.appendChild(b);
+        ol.appendChild(li);
+      }
+      body.appendChild(ol);
+    }
+    if (model.unmatched.length) {
+      const box = el("div", "dd-rv-top");
+      box.innerHTML =
+        "<p><strong>Notes Draft Desk could not match to one of your sentences</strong></p>" +
+        model.unmatched.map((it) => `<p class="dd-small">S${it.n}${it.sentence ? `: “${C.escapeHtml(it.sentence)}”` : ""}</p>` + mistakesHtml(it.mistakes)).join("");
+      body.appendChild(box);
+    }
+    if (window.DraftDeskIcons && window.DraftDeskIcons.apply) window.DraftDeskIcons.apply(body);
+  }
+
+  function sentenceProgress(f, model) {
+    const t = S.tally(model.cards.map((c) => (f.review[c.n] || {}).status));
+    return model.cards.length ? `${t.fixed || 0} of ${model.cards.length} sentences corrected · ${t.unsure || 0} not sure · ${t.skipped || 0} skipped` : "";
   }
 
   // ---- the sentence editor: one sentence at a time.
@@ -2224,98 +2552,47 @@
     body.innerHTML = "";
     const f = currentReviewStep();
     $("dd-review-lead").textContent =
-      "Work on one sentence at a time. Change it in the box using the tutor's information on the right. Nothing goes into your draft until you choose Update your draft with changes at the top, and you can undo or revert first. The tutor's words never go into your draft.";
+      "One sentence at a time. Change it in the box using the tutor's information on the right. Nothing goes into your draft until you choose Update your draft with changes, and you can undo or revert first. The tutor's words never go into your draft.";
     if (!f) {
       $("dd-review-progress").textContent = "";
       body.appendChild(
         el(
           "p",
           "dd-empty",
-          "No sentence review yet. In <strong>Ask the tutor</strong>, choose <strong>WT4-S Find My Mistakes, sentence by sentence</strong>, copy the prompt, and paste the reply under <strong>Feedback</strong>. You can rewrite paragraphs beside the originals without one: choose <strong>Rewrite paragraphs beside the original</strong> above."
+          "No sentence review yet. In <strong>Ask tutor</strong>, choose <strong>WT4-S Find My Mistakes, sentence by sentence</strong>, and bring the reply back in <strong>Paste reply</strong>. You can rewrite paragraphs without one: choose <strong>Paragraphs</strong> above."
         )
       );
       return;
     }
     const model = reviewModel(f);
     f.review = f.review || {};
-    const t = S.tally(model.cards.map((c) => (f.review[c.n] || {}).status));
-    $("dd-review-progress").textContent = model.cards.length
-      ? `${t.fixed || 0} of ${model.cards.length} sentences corrected · ${t.unsure || 0} not sure · ${t.skipped || 0} skipped`
-      : "";
-    if(model.sent?.job?.groups) {
-      const records=Object.values(model.sent.job.records);
-      const mistakes=records.flatMap(r=>r.mistakes);
-      const summary=el("p","dd-small");
-      summary.textContent=(records.length===model.sent.sentences.length?"":"Partial review / ")+records.length+" of "+model.sent.sentences.length+" checked / "+mistakes.length+" mistakes";
-      body.append(summary);
-      const row=el("div","dd-h-actions");
-      button(row,"Full report",()=>{const d=popup("Sentence report","<pre></pre>");d.querySelector("pre").textContent=f.text;d.add("Close",()=>d.close());});
-      for(const type of new Set(mistakes.map(m=>m.type))) {
-        button(row,type+" ("+mistakes.filter(m=>m.type===type).length+")",()=>{
-          const cards=model.cards.filter(c=>c.mistakes.some(m=>m.type===type));
-          if(cards.length) goToSentence((cards.find(c=>c.n>state.ui.reviewN)||cards[0]).n);
-        });
-      }
-      body.append(row);
-    }
-    body.appendChild(reviewTop(model, f));
+    $("dd-review-progress").textContent = sentenceProgress(f, model);
     if (!model.cards.length) {
       body.appendChild(el("p", "dd-empty", model.parsed.noMistakes ? "The tutor found no mistakes in the sentences checked." : "The tutor's reply listed no sentences with mistakes."));
-    } else {
-      let card = model.cards.find((c) => c.n === state.ui.reviewN);
-      if (!card) {
-        card = model.cards.find((c) => !(f.review[c.n] || {}).status || f.review[c.n].status === "open") || model.cards[0];
-        state.ui.reviewN = card.n;
-      }
-      body.appendChild(sentenceNav(f, model, card));
-      body.appendChild(sentenceEditor(f, model, card));
+      return;
     }
-    if (model.unmatched.length) {
-      const box = el("div", "dd-rv-top");
-      box.innerHTML =
-        "<p><strong>Notes Draft Desk could not match to one of your sentences</strong></p>" +
-        model.unmatched
-          .map((it) => `<p class="dd-small">S${it.n}${it.sentence ? `: “${C.escapeHtml(it.sentence)}”` : ""}</p>` + mistakesHtml(it.mistakes))
-          .join("");
-      body.appendChild(box);
+    let card = model.cards.find((c) => c.n === state.ui.reviewN);
+    if (!card) {
+      card = model.cards.find((c) => !(f.review[c.n] || {}).status || f.review[c.n].status === "open") || model.cards[0];
+      state.ui.reviewN = card.n;
     }
+    const i = model.cards.indexOf(card);
+    const go = (j) => goToSentence(model.cards[j].n);
+    body.appendChild(stepNav("Sentences", i, model.cards.length, go));
+    body.appendChild(sentenceEditor(f, model, card));
+    body.appendChild(stepNav("Sentences", i, model.cards.length, go, "dd-step-nav-end"));
   }
 
   function goToSentence(n) {
     state.ui.reviewN = n;
+    if (state.ui.reviewMode !== "sentences") {
+      state.ui.reviewMode = "sentences";
+      $("dd-review-content").scrollTop = 0;
+    }
     saveSoon();
     renderReview();
     const box = document.querySelector(".dd-ed-box");
     if (box) box.focus();
-  }
-
-  function sentenceNav(f, model, card) {
-    const nav = el("nav", "dd-ed-nav");
-    nav.setAttribute("aria-label", "Sentences with mistakes");
-    const i = model.cards.indexOf(card);
-    const prev = el("button", "dd-btn dd-btn-quiet dd-btn-small", "&larr; Previous");
-    prev.type = "button";
-    prev.disabled = i <= 0;
-    prev.addEventListener("click", () => goToSentence(model.cards[i - 1].n));
-    const next = el("button", "dd-btn dd-btn-quiet dd-btn-small", "Next &rarr;");
-    next.type = "button";
-    next.disabled = i >= model.cards.length - 1;
-    next.addEventListener("click", () => goToSentence(model.cards[i + 1].n));
-    const chips = el("div", "dd-ed-chips");
-    for (const c of model.cards) {
-      const e = f.review[c.n] || {};
-      const b = el("button", "dd-ed-chip");
-      b.type = "button";
-      b.dataset.status = e.status || "open";
-      if (hasUnsaved(e, c)) b.classList.add("dd-unsaved");
-      b.setAttribute("aria-current", String(c === card));
-      b.title = `Sentence ${c.n}: ${STATUS_LABEL[e.status || "open"]}${hasUnsaved(e, c) ? ", changed but not yet in your draft" : ""}`;
-      b.textContent = `S${c.n}`;
-      b.addEventListener("click", () => goToSentence(c.n));
-      chips.appendChild(b);
-    }
-    nav.append(prev, el("span", "dd-small dd-ed-pos", `Sentence ${i + 1} of ${model.cards.length}`), chips, next);
-    return nav;
   }
 
   function sentenceEditor(f, model, card) {
@@ -2381,7 +2658,7 @@
     const refreshUnsaved = () => {
       const e = f.review[card.n] || {};
       unsavedTag.hidden = !hasUnsaved(e, card);
-      const chip = [...document.querySelectorAll(".dd-ed-chip")].find((c) => c.textContent === `S${card.n}`);
+      const chip = [...document.querySelectorAll(".dd-rail-item")].find((c) => c.querySelector(".dd-rail-n")?.textContent === `S${card.n}`);
       if (chip) chip.classList.toggle("dd-unsaved", !unsavedTag.hidden);
     };
     box.addEventListener("input", () => {
@@ -2612,58 +2889,111 @@
     return p.rewrite;
   }
 
+  /* The sentence review whose notes the paragraphs show: the student's choice, the newest
+     by default, or none. */
+  function paraReviewStep() {
+    const want = state.ui.paraReview || "";
+    if (want === "none") return null;
+    const list = reviewSteps();
+    return list.find((s) => s.id === want) || list[list.length - 1] || null;
+  }
+
+  /* Paragraphs: pick one on the left; rewrite it in a big box, with the original and the
+     tutor's notes on it below. */
   function renderParagraphRewrite() {
     const body = $("dd-review-body");
     body.innerHTML = "";
     $("dd-review-lead").textContent =
-      "Each paragraph of your draft is on the left, as it is now. Rewrite the copy on the right while you look at the original. Nothing changes in your draft until you choose Update your draft with changes at the top.";
+      "Pick a paragraph. Rewrite it in the big box, with your original and the tutor's notes below it. Nothing changes in your draft until you choose Update your draft with changes.";
     const store = rewriteStore();
     const paras = S.splitParagraphs(editorText());
-    const f = currentReviewStep();
+    const f = paraReviewStep();
     const model = f ? reviewModel(f) : null;
     const t = S.tally(paras.map((p) => store.status[p.text]));
     $("dd-review-progress").textContent = paras.length
       ? `${paras.length} paragraph${paras.length === 1 ? "" : "s"} · ${t.rewritten || 0} rewritten · ${t.kept || 0} kept · ${t.unsure || 0} not sure`
       : "";
-    if (model && model.cards.length) {
-      body.appendChild(
-        el("div", "dd-rv-top", `<p class="dd-small">Showing the mistakes from the sentence review of ${C.escapeHtml(C.fmtDate(f.time))} beside the paragraphs they are in.</p>`)
-      );
-    }
+
+    // Which review's notes are shown, said plainly, with a choice.
+    const using = el("div", "dd-rv-using");
+    const list = reviewSteps();
+    if (list.length) {
+      using.innerHTML = '<label>Tutor\'s notes from <select id="dd-para-review"></select></label>';
+      const sel = using.querySelector("select");
+      for (const x of list.slice().reverse()) sel.add(new Option(`${x.toolCode || "Sentence review"} sentence review, ${C.fmtDate(x.time)}`, x.id));
+      sel.add(new Option("No review: just rewrite", "none"));
+      sel.value = f ? f.id : "none";
+      sel.addEventListener("change", () => {
+        state.ui.paraReview = sel.value;
+        saveSoon();
+        renderReview();
+      });
+    } else using.innerHTML = '<span class="dd-small">No sentence review for this draft yet, so there are no tutor\'s notes to show. You can still rewrite any paragraph.</span>';
+    body.appendChild(using);
     if (!paras.length) {
       body.appendChild(el("p", "dd-empty", "Your draft has no paragraphs yet. Write in the draft first, with a blank line between paragraphs."));
       return;
     }
-    paras.forEach((para) => body.appendChild(paragraphCard(para, model, store)));
+    const notesFor = (para) => {
+      const out = [];
+      if (model) for (const c of model.cards) if (para.text.includes(c.original) && ((f.review || {})[c.n] || {}).status !== "fixed") out.push(...c.mistakes);
+      return out;
+    };
+    let para = paras.find((p) => p.n === state.ui.reviewP);
+    if (!para) para = paras.find((p) => !store.status[p.text] || store.status[p.text] === "open") || paras[0];
+    state.ui.reviewP = para.n;
+
+    const i = paras.indexOf(para);
+    const go = (j) => goToParagraph(paras[j].n);
+    body.append(stepNav("Paragraphs", i, paras.length, go), paragraphEditor(para, notesFor(para), store, !!model), stepNav("Paragraphs", i, paras.length, go, "dd-step-nav-end"));
   }
 
-  function paragraphCard(para, model, store) {
+  function goToParagraph(n) {
+    state.ui.reviewP = n;
+    if (state.ui.reviewMode !== "paragraphs") {
+      state.ui.reviewMode = "paragraphs";
+      $("dd-review-content").scrollTop = 0;
+    }
+    saveSoon();
+    renderReview();
+    const box = document.querySelector(".dd-pw-box");
+    if (box) box.focus();
+  }
+
+  function paragraphEditor(para, mistakes, store, hasReview) {
     const status = store.status[para.text] || "open";
-    const mistakes = [];
-    if (model) for (const c of model.cards) if (para.text.includes(c.original) && (((currentReviewStep() || {}).review || {})[c.n] || {}).status !== "fixed") mistakes.push(...c.mistakes);
-    const art = el("article", "dd-rv-card");
+    const art = el("section", "dd-pw-card");
     art.dataset.status = status;
-    const left = el("div");
-    left.innerHTML =
-      `<h2>Paragraph ${para.n} <span class="dd-rv-pill">${STATUS_LABEL[status]}</span> <span class="dd-ed-unsaved" hidden>Not in your draft yet</span></h2>` +
-      '<p class="dd-rv-label">Original (read only)</p>' +
-      `<p class="dd-rv-original">${mistakes.length ? markedHtml(para.text, mistakes) : C.escapeHtml(para.text)}</p>` +
-      (mistakes.length ? mistakesHtml(mistakes) : "");
-    const right = el("div", "dd-rv-edit");
+    art.setAttribute("aria-label", `Paragraph ${para.n}`);
     const taId = `dd-rw-ta-${para.n}`;
-    right.innerHTML =
-      `<label for="${taId}">Your rewrite</label>` +
-      `<textarea id="${taId}" rows="${Math.min(14, Math.max(4, Math.ceil(para.text.length / 70) + 1))}" spellcheck="true"></textarea>` +
-      '<div class="dd-rv-actions">' +
-      '<button type="button" class="dd-btn dd-btn-small" data-act="unsure">Not sure</button>' +
-      '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-act="kept">Keep the original</button>' +
-      '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-act="reset">Start the copy again</button>' +
+    art.innerHTML =
+      `<h2>Paragraph ${para.n} <span class="dd-rv-pill">${STATUS_LABEL[status]}</span> <span class="dd-ed-unsaved" hidden>Not in your draft yet</span></h2>` +
+      `<label class="dd-ed-label" for="${taId}">Your rewrite: change it here</label>` +
+      `<textarea id="${taId}" class="dd-pw-box" rows="${Math.min(18, Math.max(7, Math.ceil(para.text.length / 60) + 3))}" spellcheck="true"></textarea>` +
+      '<div class="dd-rv-actions dd-ed-actions">' +
+      '<button type="button" class="dd-btn" data-act="reset">Start the copy again</button>' +
+      '<span class="dd-ed-gap"></span>' +
+      '<button type="button" class="dd-btn dd-btn-quiet" data-act="unsure">Not sure</button>' +
+      '<button type="button" class="dd-btn dd-btn-quiet" data-act="kept">Keep the original</button>' +
       "</div>" +
-      '<p class="dd-rv-msg" role="status" aria-live="polite"></p>';
-    const ta = right.querySelector("textarea");
+      '<p class="dd-rv-msg" role="status" aria-live="polite"></p>' +
+      '<div class="dd-ed-orig">' +
+      `<p class="dd-ed-label">Your original, as it is in your draft now${mistakes.length ? ": the numbers match the tutor's notes below" : ""}</p>` +
+      `<p class="dd-rv-original">${mistakes.length ? markedHtml(para.text, mistakes) : C.escapeHtml(para.text)}</p>` +
+      "</div>" +
+      (mistakes.length
+        ? `<div class="dd-pw-notes"><h3>The tutor's notes on this paragraph</h3>${mistakesHtml(mistakes)}</div>`
+        : hasReview
+          ? '<p class="dd-small">The review has no notes left on this paragraph.</p>'
+          : "");
+    const ta = art.querySelector("textarea");
     ta.value = store.copies[para.text] !== undefined ? store.copies[para.text] : para.text;
-    const tag = left.querySelector(".dd-ed-unsaved");
-    const refresh = () => (tag.hidden = norm(ta.value) === norm(para.text));
+    const tag = art.querySelector(".dd-ed-unsaved");
+    const refresh = () => {
+      tag.hidden = norm(ta.value) === norm(para.text);
+      const item = [...document.querySelectorAll(".dd-rail-item")].find((c) => c.querySelector(".dd-rail-n")?.textContent === `P${para.n}`);
+      if (item) item.classList.toggle("dd-unsaved", !tag.hidden);
+    };
     ta.addEventListener("input", () => {
       store.copies[para.text] = ta.value;
       saveSoon();
@@ -2671,12 +3001,11 @@
       renderPending();
     });
     refresh();
-    const msg = right.querySelector(".dd-rv-msg");
-    right.querySelector(".dd-rv-actions").addEventListener("click", (e) => {
+    const msg = art.querySelector(".dd-rv-msg");
+    art.querySelector(".dd-rv-actions").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-act]");
       if (b) paragraphAction(para, b.dataset.act, ta, msg, store);
     });
-    art.append(left, right);
     return art;
   }
 
@@ -2811,6 +3140,8 @@
      Drafts). The review is a report in place of the draft. */
   function setTab(tab) {
     if (!TABS.includes(tab) && !PAGES.includes(tab)) tab = "draft";
+    if (tab === "review") state.ui.reviewOpen = true;
+    $("dd-tab-review").hidden = !state.ui.reviewOpen;
     const prev = state.ui.tab;
     state.ui.tab = tab;
     const main = $("dd-main");
@@ -2848,19 +3179,64 @@
     saveSoon();
   }
 
-  function openReview(mode) {
+  /* Open the Review tab: "overview", "sentences" or "paragraphs" (opts.at: a place in the
+     draft, to start on the paragraph there). */
+  function openReview(mode, opts) {
     if (state.ui.tab !== "review") state.ui.returnTab = state.ui.tab;
-    state.ui.reviewMode = mode === "paragraphs" ? "paragraphs" : "sentences";
+    state.ui.reviewMode = REVIEW_MODES.includes(mode) ? mode : "sentences";
+    if (opts && typeof opts.at === "number") {
+      const para = S.splitParagraphs(editorText()).find((p) => opts.at >= p.start && opts.at <= p.end + 1);
+      if (para) state.ui.reviewP = para.n;
+    }
     if (state.ui.bar === "hidden") setBar("full");
     updateMsg("");
     setTab("review");
-    $("dd-review-pane").scrollTop = 0;
+    $("dd-review-content").scrollTop = 0;
   }
 
-  function leaveReview() {
-    const back = state.ui.returnTab && TABS.includes(state.ui.returnTab) ? state.ui.returnTab : "feedback";
+  /* Rewrite beside (Draft ribbon, editor menu): the paragraph where the cursor is. */
+  function rewriteBesideHere() {
+    const at = editor ? editor.getSelection().from : undefined;
+    state.ui.paraReview = state.ui.paraReview || "";
+    openReview("paragraphs", { at });
+  }
+
+  function closeReview() {
+    state.ui.reviewOpen = false;
+    const back = state.ui.returnTab && TABS.includes(state.ui.returnTab) && state.ui.returnTab !== "review" ? state.ui.returnTab : "draft";
     setTab(back);
     if (back === "draft" && editor) editor.focus();
+  }
+
+  /* Finish review: close the tab. Changes not yet in the draft: put them in, keep them for
+     another time (they are saved with the draft), or throw them away. */
+  function finishReview() {
+    const pend = pendingChanges();
+    const n = pend.sentences.length + pend.paragraphs.length;
+    if (!n) return closeReview();
+    const d = popup(
+      "Finish the review",
+      `<p>You have changed ${n === 1 ? "something" : n + " things"} here that ${n === 1 ? "is" : "are"} not in your draft yet.</p>` +
+        '<p class="dd-small">Changes you keep for later are here next time you open the review.</p>'
+    );
+    d.add("Update the draft now", () => {
+      d.close();
+      updateDraftFromReview();
+      closeReview();
+    }, true);
+    d.add("Keep them for later", () => {
+      d.close();
+      closeReview();
+    });
+    d.add("Throw them away", () => {
+      d.close();
+      for (const { f, card } of pend.sentences) if (f.review[card.n]) delete f.review[card.n].draft;
+      const store = rewriteStore();
+      for (const { para } of pend.paragraphs) delete store.copies[para.text];
+      touch();
+      saveNow();
+      closeReview();
+    });
   }
 
   /* The tab bar: "full" (tabs and ribbon), "tabs" (ribbon collapsed) or "hidden" (just the draft). */
@@ -2941,7 +3317,7 @@
     });
     $("dd-newdraft").addEventListener("submit", (e) => {
       e.preventDefault();
-      createDraft($("dd-new-title").value, $("dd-new-text").value);
+      createDraft($("dd-new-title").value, $("dd-new-text").value, $("dd-new-project").value);
     });
     $("dd-new-cancel").addEventListener("click", () => ($("dd-newdraft").hidden = true));
     document.querySelectorAll("[data-dview]").forEach((b) =>
@@ -2951,6 +3327,18 @@
         renderPieceGrid();
       })
     );
+    $("dd-drafts-sort").addEventListener("change", (e) => setDraftsSort(e.target.value));
+    $("dd-project-filter").addEventListener("change", (e) => {
+      state.ui.draftsProject = e.target.value;
+      saveSoon();
+      renderPieceGrid();
+    });
+    $("dd-project").addEventListener("change", (e) => {
+      piece().project = cleanProject(e.target.value);
+      e.target.value = piece().project;
+      touch();
+      saveSoon();
+    });
     document.querySelectorAll("#dd-stepper button").forEach((b) => b.addEventListener("click", () => setAskStep(b.dataset.step)));
     $("dd-wiz-back").addEventListener("click", () => setAskStep(state.ui.askStep - 1));
     $("dd-wiz-next").addEventListener("click", () => setAskStep(state.ui.askStep + 1));
@@ -2959,7 +3347,6 @@
       pasteStatus("");
       $("dd-paste-text").focus();
     });
-    $("dd-go-paste").addEventListener("click", () => setTab("paste"));
     document.querySelectorAll("[data-match]").forEach((b) =>
       b.addEventListener("click", () => {
         piece().options.fbMatch = b.dataset.match;
@@ -2980,24 +3367,25 @@
     for (const name of TABS) $("dd-tab-" + name).addEventListener("click", () => setTab(name));
     document.querySelector(".dd-tabs").addEventListener("keydown", (e) => {
       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-      const i = Math.max(0, TABS.indexOf(state.ui.tab));
-      const next = TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+      const tabs = shownTabs();
+      const i = Math.max(0, tabs.indexOf(state.ui.tab));
+      const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
       setTab(next);
       $("dd-tab-" + next).focus();
       e.preventDefault();
     });
     $("dd-fold").addEventListener("click", () => setBar("hidden"));
     $("dd-unfold").addEventListener("click", () => setBar("full"));
-    $("dd-rewrite-beside").addEventListener("click", () => openReview("paragraphs"));
-    $("dd-review-back").addEventListener("click", leaveReview);
+    $("dd-rewrite-beside").addEventListener("click", rewriteBesideHere);
+    $("dd-review-finish").addEventListener("click", finishReview);
     $("dd-update-draft").addEventListener("click", updateDraftFromReview);
-    document.querySelectorAll("button[data-review-mode]").forEach((b) =>
-      b.addEventListener("click", () => {
-        state.ui.reviewMode = b.dataset.reviewMode;
-        saveSoon();
-        renderReview();
-      })
-    );
+    // Alt+Left and Alt+Right: the previous or next sentence or paragraph on the Review tab.
+    document.addEventListener("keydown", (e) => {
+      if (state.ui.tab !== "review" || !e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      const b = document.querySelector(`#dd-review-body .dd-step-nav .dd-step-${e.key === "ArrowLeft" ? "prev" : "next"}`);
+      if (b && !b.disabled) b.click();
+      e.preventDefault();
+    });
     $("dd-cmp-a").addEventListener("change", (e) => {
       state.ui.cmpA = e.target.value;
       renderCompare();

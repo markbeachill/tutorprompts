@@ -9,7 +9,20 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
-    version: "0.9.0", date: "14 December 2026",
+    version: "0.10.0", date: "14 December 2026",
+    headline: "A Review tab, projects, and sorting on the Drafts page",
+    changes: [
+      "Sentence reviews and paragraph rewriting open in their own Review tab, with Overview, Sentences and Paragraphs listed down the left.",
+      "Big Previous and Next buttons (or Alt+Left and Alt+Right) move between sentences and paragraphs.",
+      "Rewrite beside opens the paragraph you are in, one at a time in a big box, and says which review's notes it shows.",
+      "Finish review closes the Review tab and asks what to do with changes that are not in your draft yet.",
+      "Give a draft a project, then sort the Drafts page by any column or show one project's drafts.",
+      "Back up and Restore are on the Drafts page, and File has Close to go back to your drafts.",
+      "Reply to the tutor is a button under replies that came back directly, instead of an empty box."
+    ]
+  },
+  {
+    version: "0.9.0", tag: "v0.9.0", date: "14 December 2026",
     headline: "A clearer look, About Draft Desk and Check for new versions",
     changes: [
       "Draft Desk looks like ChordMusic: blue tabs, ribbon buttons with pictures and short names, and one style of button everywhere.",

@@ -497,7 +497,51 @@
     );
   }
 
+  // ---------------------------------------------------------------- the Drafts page
+  // Columns the Drafts page can sort by, with the direction a first click gives.
+  const DRAFT_SORTS = {
+    title: { label: "Title", dir: "asc" },
+    project: { label: "Project", dir: "asc" },
+    words: { label: "Words", dir: "desc" },
+    versions: { label: "Versions", dir: "desc" },
+    replies: { label: "Replies", dir: "desc" },
+    updated: { label: "Last changed", dir: "desc" },
+  };
+
+  /* Rows ({ title, project, words, versions, replies, updated }) in the chosen order.
+     Text sorts ignore case; blank projects go last either way; ties keep the newest first. */
+  function sortDrafts(rows, key, dir) {
+    const k = DRAFT_SORTS[key] ? key : "updated";
+    const sign = (dir || DRAFT_SORTS[k].dir) === "asc" ? 1 : -1;
+    const text = (v) => String(v || "").trim().toLocaleLowerCase();
+    const newest = (a, b) => String(b.updated || "").localeCompare(String(a.updated || ""));
+    return [...(rows || [])].sort((a, b) => {
+      let c;
+      if (k === "title" || k === "project") {
+        const x = text(a[k]);
+        const y = text(b[k]);
+        if (!x !== !y) return x ? -1 : 1;
+        c = x.localeCompare(y, undefined, { numeric: true });
+      } else if (k === "updated") c = String(a.updated || "").localeCompare(String(b.updated || ""));
+      else c = (Number(a[k]) || 0) - (Number(b[k]) || 0);
+      return c * sign || newest(a, b);
+    });
+  }
+
+  /* The projects in use, each once (first spelling wins, case ignored), in A-Z order. */
+  function projectNames(rows) {
+    const seen = new Map();
+    for (const r of rows || []) {
+      const name = String((r && r.project) || "").replace(/\s+/g, " ").trim();
+      if (name && !seen.has(name.toLocaleLowerCase())) seen.set(name.toLocaleLowerCase(), name);
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }));
+  }
+
   return {
+    DRAFT_SORTS,
+    sortDrafts,
+    projectNames,
     countWords,
     formatNumber,
     checkTemplate,

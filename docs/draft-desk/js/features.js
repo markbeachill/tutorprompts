@@ -27,15 +27,17 @@
     { id: "tab-feedback", where: "Tabs", name: "Feedback tab" },
     { id: "tab-history", where: "Tabs", name: "Versions tab" },
     { id: "tab-options", where: "Tabs", name: "Options tab" },
+    { id: "tab-review", where: "Tabs", name: "Review tab (shown while a review is open)" },
     // ── File ──
-    { id: "file-drafts", where: "File", name: "Drafts: new draft, open a file, repair paragraph breaks", keep: true },
+    { id: "file-drafts", where: "File", name: "Draft: close this draft, repair paragraph breaks", keep: true },
     { id: "file-edit", where: "File", name: "Edit: cut, copy, paste, select all" },
     { id: "file-save", where: "File", name: "Save: save version, download (.md and Word)", keep: true },
-    { id: "file-backup", where: "File", name: "Backup: back up all drafts, restore a backup" },
     { id: "file-record", where: "File", name: "Record: AI-use record, delete this draft" },
     // ── Draft ──
     { id: "draft-format", where: "Draft", name: "Format: bold, italic, headings, lists" },
     { id: "draft-redraft", where: "Draft", name: "Redraft: rewrite beside the original" },
+    // ── Drafts page ──
+    { id: "drafts-backup", where: "Drafts page", name: "Back up all drafts, restore a backup" },
     { id: "draft-screen", where: "Draft", name: "Screen only: font, size, line spacing, width" },
     // ── Versions ──
     { id: "history-versions", where: "Versions", name: "Versions: save, compare, go back" },

@@ -1,7 +1,7 @@
 {
   "name": "draft-desk",
   "productName": "Draft Desk",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Draft Desk from the AI Personal Tutor Toolkit: write, ask your own AI chat for tutor feedback, and revise with the feedback beside your draft.",
   "author": "AI Personal Tutor Toolkit",
   "license": "UNLICENSED",
@@ -18,6 +18,10 @@
     "dist:win": "npm run copy-web && electron-builder --publish never --win",
     "dist:mac": "npm run copy-web && electron-builder --publish never --mac",
     "dist:linux": "npm run copy-web && electron-builder --publish never --linux"
+  },
+  "allowScripts": {
+    "electron@39.8.10": true,
+    "electron-winstaller@5.4.0": true
   },
   "devDependencies": {
     "electron": "^39.0.0",

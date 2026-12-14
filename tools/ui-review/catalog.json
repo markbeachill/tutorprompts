@@ -32,6 +32,24 @@
     "drafts",
     "trash"
   ],
+  "R1": [
+    "Review",
+    "Review overview",
+    "review",
+    "review-overview"
+  ],
+  "R2": [
+    "Review",
+    "Review one sentence",
+    "review",
+    "review-sentences"
+  ],
+  "R3": [
+    "Review",
+    "Review one paragraph",
+    "review",
+    "review-paragraphs"
+  ],
   "T1": [
     "Tutor",
     "Choose a tool",
