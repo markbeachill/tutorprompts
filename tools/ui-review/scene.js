@@ -21,8 +21,31 @@
     {type:"feedback", id:"f1", forSentId:"s1", time, kind:"feedback", text:feedback, toolCode:"WT3-P", toolTitle:"Map my paragraph", version:0},
     {type:"snapshot", id:"v1", v:1, text, time, note:"Clarified the link"}
   ];
-  const piece = { id:"example", title:"Access to study spaces", created:time, updated:time, text, steps, options:{subject:"Education", level:"First-year undergraduate"} };
+  const piece = { id:"example", title:"Access to study spaces", project:"Education module 1", created:time, updated:time, text, steps, options:{subject:"Education", level:"First-year undergraduate"} };
   const ui = { tab, scope:"whole", tool:"ST2", askStep:typeof action === "number" ? action : 1, cmpA:"0", cmpB:"1" };
+  // R: the Review tab, with a sentence review of a version of the draft that has mistakes.
+  const reviewMode = typeof action === "string" && action.startsWith("review-") ? action.slice(7) : "";
+  if (reviewMode) {
+    piece.text = text.replace("The library stays", "The library stay").replace("bus to the village leaves", "bus to the village leave").replace("hours make little", "hours makes little").replace("usually wait.", "usually waits.");
+    const units = ["Access to study spaces", ...piece.text.split("\n\n").slice(1).flatMap(p => p.match(/[^.]+\./g).map(s => s.trim()))];
+    const sentences = units.map((s, i) => ({n:i + 1, text:s, start:piece.text.indexOf(s), end:piece.text.indexOf(s) + s.length}));
+    const mistake = (words, correction, explanation, note) => `Words: ${words}\nType: grammar\nCorrection: ${correction}\nExplanation: ${explanation}\nGrammar note: ${note}\n`;
+    const reply = "=== DRAFT DESK SENTENCE REVIEW ===\nTool: WT4-S — Find My Mistakes, sentence by sentence\n" +
+      "First focus: Most of the mistakes are verbs that do not agree with their subjects.\n\n" +
+      `S3\nSentence: ${sentences[2].text}\n` + mistake("stay", "stays", "\"The library\" is one thing, so the verb takes -s.", "One person or thing: \"it stays\".") + "\n" +
+      mistake("leave", "leaves", "\"The last bus\" is one thing.", "Made-up example: the train leaves at noon.") + "\n" +
+      `S4\nSentence: ${sentences[3].text}\n` + mistake("makes", "make", "\"Hours\" is plural, so the verb has no -s.", "More than one thing: \"they make\".") + "\n" +
+      `S6\nSentence: ${sentences[5].text}\n` + mistake("waits", "wait", "\"They\" is plural.", "More than one person: \"they wait\".") + "\n" +
+      "Patterns:\n- grammar: 4\n=== END DRAFT DESK SENTENCE REVIEW ===";
+    steps.push(
+      {type:"sent", id:"s2", toolCode:"WT4-S", toolTitle:"Find My Mistakes, sentence by sentence", scope:"whole", text:piece.text, sentences, offset:0, time, version:1,
+        words:piece.text.split(/\s+/).length, settings:{englishVariety:"UK English"}, promptVersion:window.DRAFT_DESK_PROMPTS.prompt_library_version},
+      {type:"feedback", id:"f2", forSentId:"s2", time, kind:"sentence_review", toolCode:"WT4-S", toolTitle:"Find My Mistakes, sentence by sentence", text:reply, version:1,
+        review:{3:{status:"fixed", original:sentences[2].text, revised:sentences[2].text.replace("stay", "stays").replace("leave at", "leaves at"), applied:true, time}, 4:{draft:sentences[3].text.replace("makes", "make")}}}
+    );
+    piece.text = piece.text.replace("The library stay", "The library stays").replace("leave at six", "leaves at six");
+    Object.assign(ui, {reviewOpen:true, reviewMode, reviewId:"f2", reviewN:4, reviewP:2, returnTab:"feedback"});
+  }
   // D6: a draft in Recently deleted, deleted yesterday.
   const trash = action === "trash" ? [{deleted:new Date(Date.now()-864e5).toISOString(), piece:{id:"old", title:"Essay plan (old)", created:time, updated:time, text:"An earlier plan.", steps:[]}}] : [];
   localStorage.setItem("draftDesk.v1", JSON.stringify({version:1, pieces:[piece], currentPieceId:piece.id, ui, trash}));
@@ -41,7 +64,7 @@
     if (!get("dd-main").dataset.view) throw Error("Draft Desk did not initialise its main view");
     if (!document.querySelector(".cm-editor") || !get("dd-tool-WT9")) throw Error("Editor or app prompts failed to load");
     if (action === "steady") return steady();
-    if (typeof action === "string" && action !== "trash") {
+    if (typeof action === "string" && action !== "trash" && !reviewMode) {
       // "button#part": press the button, then show that part (for example a Settings section).
       const [button, part] = action.split("#");
       const target = button === "showHistory" ? document.querySelector('[data-act="showHistory"]') : get(button);
@@ -71,6 +94,8 @@
     if (tab === "ask" && get("dd-wiz-content").getBoundingClientRect().bottom > document.querySelector(".dd-wiz-nav").getBoundingClientRect().top + 1) throw Error("Tutor navigation overlaps content");
     if (action === "dd-fold" && Math.abs(get("dd-unfold").offsetTop - get("dd-save").offsetTop) > 5) throw Error("Focus header wrapped");
     if (get("dd-main").dataset.tab !== (action === "dd-rewrite-beside" ? "review" : tab)) throw Error("Wrong tab");
+    if (reviewMode && !document.querySelector(`#dd-review-rail [data-review-mode="${reviewMode}"][aria-current="true"]`)) throw Error("Wrong review view");
+    if (reviewMode === "sentences" && !document.querySelector(".dd-ed-info .dd-mi")) throw Error("Missing the tutor's information");
     if (tab === "drafts" && document.body.dataset.home !== "yes") throw Error("The Drafts page shows a draft's top bar");
     const tabs = document.querySelector(".dd-tabs");
     if (tabs.scrollHeight > tabs.clientHeight || tabs.scrollWidth > tabs.clientWidth) throw Error("Tab strip overflow");

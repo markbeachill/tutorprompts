@@ -14,7 +14,7 @@ const catalog = JSON.parse(read("catalog.json"));
 // "dark" is the desktop size with Settings > Screen set to Dark.
 const sizes = {desktop:[1440,900], laptop:[1280,720], ipad:[1024,768], dark:[1440,900]};
 // The pictures the student guide (docs/draft-desk/guide.html) uses, copied by --guide.
-const GUIDE = {"laptop-D1":"draft","laptop-D4":"drafts","laptop-T1":"ask-tool","laptop-T3":"ask-send-what","laptop-T5":"ask-send","laptop-T6":"paste","laptop-T7":"feedback","laptop-V1":"versions","laptop-S1":"options","dark-D1":"dark"};
+const GUIDE = {"laptop-D1":"draft","laptop-D4":"drafts","laptop-R2":"review","laptop-T1":"ask-tool","laptop-T3":"ask-send-what","laptop-T5":"ask-send","laptop-T6":"paste","laptop-T7":"feedback","laptop-V1":"versions","laptop-S1":"options","dark-D1":"dark"};
 // The steadiness check: scene "steady" measures each screen instead of taking a picture.
 const STEADY = ["Steadiness","Steadiness","draft","steady"];
 const args = process.argv.slice(2);
@@ -192,7 +192,7 @@ async function capture() {
         new Script(html.split("<script>")[1].split("</script>")[0]);
         assert.equal(results.get(key),"ready");
         const action = scene[3];
-        if (typeof action === "string" && !action.startsWith("dd-tool-") && action !== "trash") {
+        if (typeof action === "string" && !action.startsWith("dd-tool-") && action !== "trash" && !action.startsWith("review-")) {
           for (const part of action.split("#")) assert.ok(html.includes('="'+part+'"'),part);
         }
       }

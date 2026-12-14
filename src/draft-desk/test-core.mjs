@@ -522,5 +522,26 @@ test("ChatGPT streaming handles byte splits, CRLF, and interrupted transfers",as
   assert.equal((await A.streamResponse(stream(delta),()=>{})).status,"");
 });
 
+test("the Drafts page sorts by any column, and lists projects once", () => {
+  const rows = [
+    { id: "a", title: "essay 10", project: "History", words: 900, versions: 2, replies: 1, updated: "2026-12-10" },
+    { id: "b", title: "Essay 9", project: "", words: 300, versions: 5, replies: 0, updated: "2026-12-14" },
+    { id: "c", title: "Report", project: "biology", words: 300, versions: 0, replies: 3, updated: "2026-12-12" },
+    { id: "d", title: "Notes", project: "history ", words: 50, versions: 1, replies: 0, updated: "2026-12-01" },
+  ];
+  const ids = (key, dir) => C.sortDrafts(rows, key, dir).map((r) => r.id).join("");
+  assert.equal(ids(), "bcad", "newest first by default");
+  assert.equal(ids("updated", "asc"), "dacb");
+  assert.equal(ids("title"), "badc", "A-Z, case ignored, numbers in order (9 before 10)");
+  assert.equal(ids("title", "desc"), "cdab");
+  assert.equal(ids("project"), "cadb", "blank projects last, ties newest first");
+  assert.equal(ids("project", "desc"), "adcb", "blank projects last either way");
+  assert.equal(ids("words"), "abcd", "most words first; equal words keep the newest first");
+  assert.equal(ids("replies"), "cabd");
+  assert.equal(ids("nonsense"), "bcad");
+  assert.deepEqual(C.projectNames(rows), ["biology", "History"]);
+  assert.deepEqual(C.projectNames([]), []);
+});
+
 await Promise.all(pending);
 console.log(`\n${passed} Draft Desk tests passed.`);

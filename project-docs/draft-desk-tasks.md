@@ -14,7 +14,7 @@ How to run every job that keeps Draft Desk working: the tests, the UI review, th
 | `node tools/ui-review/run.mjs laptop D` | Just one size and group (or one screen: `laptop D4`) | under a minute | the same page, those pictures retaken |
 | `node tools/ui-review/run.mjs steady` | Just the Steadiness check, at each size | under a minute | the review page's Steadiness view |
 | `node tools/ui-review/run.mjs --check` | Checks the review's scenes and files without a browser (CI runs it) | seconds | `Checked NN scenes …` |
-| `node tools/ui-review/run.mjs --guide` | Copies the guide's pictures from the last review into `docs/draft-desk/img/` | a second | `Copied 10 pictures …` |
+| `node tools/ui-review/run.mjs --guide` | Copies the guide's pictures from the last review into `docs/draft-desk/img/` | a second | `Copied 11 pictures …` |
 | `cd desktop`, then `npm install`, then `npm start` | Runs the desktop app from the code (Node 22) | a minute the first time | the app opens |
 | `npm run smoke` (in `desktop/`) | Opens the real desktop window with a temporary profile and checks the app starts; on Linux without a screen, `xvfb-run -a npm run smoke` | 10–20 s | `Draft Desk smoke test passed: ok …` |
 | `npm run check` (in `desktop/`) | Copies the web files into `desktop/web/` and checks nothing is missing | seconds | `desktop/web OK` |
@@ -28,7 +28,7 @@ How to run every job that keeps Draft Desk working: the tests, the UI review, th
 | changed what a screen looks like | the UI review for that screen (`node tools/ui-review/run.mjs laptop D4`, and `dark D4`), then look at it and at the Steadiness view |
 | added a screen | a `catalog.json` entry (next free id in its group), then the review for it |
 | added a button, ribbon group or Settings section | give it a `data-feature` row in `js/features.js`, follow the ribbon rules and the names table (`project-docs/draft-desk.md`), then `test-ui.mjs` |
-| changed a screen the guide shows (drafts, draft, Ask steps 1, 2 and 4, paste, feedback, versions, options, dark) | `node tools/ui-review/run.mjs laptop D1 D4 T1 T3 T5 T6 T7 V1 S1`, `node tools/ui-review/run.mjs dark D1`, then `node tools/ui-review/run.mjs --guide`, and read `guide.html` again |
+| changed a screen the guide shows (drafts, draft, Ask steps 1, 2 and 4, paste, feedback, review, versions, options, dark) | `node tools/ui-review/run.mjs laptop D1 D4 R2 T1 T3 T5 T6 T7 V1 S1`, `node tools/ui-review/run.mjs dark D1`, then `node tools/ui-review/run.mjs --guide`, and read `guide.html` again |
 | changed `desktop/` | `npm run smoke` and `npm run check` in `desktop/` |
 | finished a version | the release steps below |
 
