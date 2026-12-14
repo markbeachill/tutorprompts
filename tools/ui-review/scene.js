@@ -45,6 +45,7 @@
       // "button#part": press the button, then show that part (for example a Settings section).
       const [button, part] = action.split("#");
       const target = button === "showHistory" ? document.querySelector('[data-act="showHistory"]') : get(button);
+      if (target?.closest("#dd-help-menu")) get("dd-help-btn").click(); // a Help menu item: open the menu first
       if (!target?.getClientRects().length) throw Error("Missing control " + button);
       target.click();
       if (action === "dd-tool-WT9") target.scrollIntoView({block:"center"});
@@ -97,11 +98,12 @@
       const groups = [...document.querySelectorAll(".dd-rb:not([hidden]) .dd-rb-group")].filter(visible);
       // Rows: groups whose tops are within 12px of each other share a row.
       const rows = groups.map(top).sort((a,b)=>a-b).filter((t,i,all)=>i===0 || t-all[i-1]>12).length;
-      if (rows > 2) notes.push("the ribbon takes "+rows+" rows");
+      if (rows > (innerWidth >= 1180 ? 1 : 2)) notes.push("the ribbon takes "+rows+" rows");
+      // Every group's tools fit the standard 64px (large buttons, or two rows of small controls).
       for (const g of groups) {
         const cap = g.querySelector(".dd-rb-cap");
-        const height = g.getBoundingClientRect().height;
-        if (height > 56) notes.push("the "+(cap ? cap.textContent : "word count")+" group wraps inside itself ("+Math.round(height)+"px)");
+        const height = g.querySelector(".dd-rb-btns").getBoundingClientRect().height;
+        if (height > 70) notes.push("the "+(cap ? cap.textContent : "word count")+" group wraps inside itself ("+Math.round(height)+"px)");
       }
       const start = top(get("dd-main"));
       // The draft starts at the same place on File and Draft (same ribbon height).
@@ -109,7 +111,7 @@
       if (name === "draft" && mainTop !== null && Math.abs(start - mainTop) > 2) notes.push("the draft starts "+Math.abs(start-mainTop)+"px lower than on File (the ribbons differ in height)");
       items.push({id:"tab-"+name, title:get("dd-tab-"+name).textContent.trim()+" tab", ok:!notes.length, notes});
     }
-    // Ask AI tutor: the Back and Next row stays in place through the four steps.
+    // Ask tutor: the Back and Next row stays in place through the four steps.
     get("dd-tab-ask").click();
     await frame();
     let navTop = null;
@@ -124,7 +126,7 @@
       else if (Math.abs(top(nav) - navTop) > 2) askNotes.push("step "+(i+1)+": Back and Next moved "+(top(nav)-navTop)+"px");
       if (overflow()) askNotes.push("step "+(i+1)+": the page is wider than the window");
     }
-    items.push({id:"ask-steps", title:"Ask AI tutor, steps 1 to "+steps.length, ok:!askNotes.length, notes:askNotes});
+    items.push({id:"ask-steps", title:"Ask tutor, steps 1 to "+steps.length, ok:!askNotes.length, notes:askNotes});
     // The Drafts page and Settings.
     get("dd-drafts-btn").click();
     await frame();

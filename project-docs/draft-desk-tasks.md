@@ -37,7 +37,7 @@ How to run every job that keeps Draft Desk working: the tests, the UI review, th
 1. Raise the version in `desktop/package.json` and `desktop/package-lock.json` (`npm version X.Y.Z --no-git-tag-version` in `desktop/`).
 2. Add an entry at the top of `docs/draft-desk/js/releases.js`: a headline in plain words, the date, and one line per change saying what the student can now do (rules at the top of the file). A release of fixes only is `minor: true`, headline "Minor updates: …".
 3. Run `test-release.mjs`, `test-ui.mjs`, `test-core.mjs` and the UI review.
-4. After the change is on `main`, push a tag `desktop-vX.Y.Z` (or publish a GitHub release with it). The **Build Draft Desk desktop app** workflow builds the three installers, after a smoke test on Linux, and attaches them. The intro page offers the new downloads once all four files are there.
+4. After the change is on `main`, publish a GitHub release (tag `vX.Y.Z` or `desktop-vX.Y.Z`: either works). Then raise `FALLBACK` in `js/downloads.js` and the links in `index.html` to it in the next change, so the page starts at a release that exists. The **Build Draft Desk desktop app** workflow builds the three installers, after a smoke test on Linux, and attaches them. The intro page offers the new downloads once all four files are there.
 
 ## Before the first time
 

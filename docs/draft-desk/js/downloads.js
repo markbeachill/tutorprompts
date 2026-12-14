@@ -1,12 +1,10 @@
 // Only the public intro page checks GitHub. The editor never calls this endpoint.
+// The links start at the last complete release this page was published with (FALLBACK,
+// the same as the links in index.html), then move to the newest release on GitHub that has
+// all four installers, whatever its tag is called (v0.9.0 or desktop-v0.9.0): js/updates.js.
 (function () {
-  const repo = "markbeachill/tutorprompts";
-  const files = {
-    windows: ["Windows", "win-x64.exe"],
-    silicon: ["Mac (Apple silicon)", "mac-arm64.dmg"],
-    intel: ["Mac (Intel)", "mac-x64.dmg"],
-    linux: ["Linux", "linux-x86_64.AppImage"]
-  };
+  const U = window.DraftDeskUpdates;
+  const FALLBACK = { version: "0.8.0", tag: "v0.8.0" };
   function platform(nav) {
     const os = nav.userAgentData?.platform || nav.platform || "";
     const ua = nav.userAgent || "";
@@ -17,29 +15,23 @@
     return "";
   }
 
-  function render(version, selected, tag = "v"+version) {
-    const base = "https://github.com/" + repo + "/releases/download/" + tag + "/Draft-Desk-" + version + "-";
+  function render(found, selected) {
     for (const link of document.querySelectorAll("[data-installer]")) {
       const key = link.dataset.installer || selected;
-      if (!files[key]) continue;
-      const [name, suffix] = files[key];
-      link.href = base + suffix;
-      link.textContent = "Download for " + name + " · " + version;
+      if (!U.FILES[key]) continue;
+      link.href = U.downloadUrl(found, key);
+      link.textContent = "Download for " + U.FILES[key][0] + " · " + found.version;
     }
     document.querySelector("#dd-intel").hidden = selected !== "silicon";
   }
 
   const selected = platform(navigator);
-  // The last complete release stays available while the new installers are building.
-  render("0.6.0", selected);
-  const {version, tag = "v"+version} = window.DraftDeskReleases[0];
-  fetch("https://api.github.com/repos/" + repo + "/releases/tags/" + tag, {
-    credentials: "omit", referrerPolicy: "no-referrer"
-  }).then(response => response.ok ? response.json() : null).then(release => {
-    if (!release || release.draft || release.prerelease) return;
-    const names = new Set(release.assets.map(asset => asset.name));
-    if (Object.values(files).every(([, suffix]) => names.has("Draft-Desk-" + version + "-" + suffix))) {
-      render(version, selected, tag);
-    }
-  }).catch(() => { /* Use the last complete release offline or when rate limited. */ });
+  render(FALLBACK, selected);
+  fetch(U.RELEASES_API + "?per_page=20", { credentials: "omit", referrerPolicy: "no-referrer" })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((releases) => {
+      const found = U.newestDownload(releases);
+      if (found && U.compareVersions(found.version, FALLBACK.version) >= 0) render(found, selected);
+    })
+    .catch(() => { /* Use the last complete release offline or when rate limited. */ });
 })();

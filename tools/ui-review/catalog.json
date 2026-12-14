@@ -101,8 +101,14 @@
   ],
   "S4": [
     "Settings",
-    "Automatic backup and what's new",
+    "Automatic backup",
     "draft",
     "dd-settings-btn#dd-autobackup-section"
+  ],
+  "S5": [
+    "Settings",
+    "About Draft Desk",
+    "draft",
+    "dd-about-open"
   ]
 }

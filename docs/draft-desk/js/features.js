@@ -22,10 +22,10 @@
     // ── Tabs ──
     { id: "tab-file", where: "Tabs", name: "File tab", keep: true },
     { id: "tab-draft", where: "Tabs", name: "Draft tab", keep: true },
-    { id: "tab-ask", where: "Tabs", name: "Ask AI tutor tab" },
+    { id: "tab-ask", where: "Tabs", name: "Ask tutor tab" },
     { id: "tab-paste", where: "Tabs", name: "Paste reply tab" },
     { id: "tab-feedback", where: "Tabs", name: "Feedback tab" },
-    { id: "tab-history", where: "Tabs", name: "Versions and history tab" },
+    { id: "tab-history", where: "Tabs", name: "Versions tab" },
     { id: "tab-options", where: "Tabs", name: "Options tab" },
     // ── File ──
     { id: "file-drafts", where: "File", name: "Drafts: new draft, open a file, repair paragraph breaks", keep: true },
@@ -37,9 +37,9 @@
     { id: "draft-format", where: "Draft", name: "Format: bold, italic, headings, lists" },
     { id: "draft-redraft", where: "Draft", name: "Redraft: rewrite beside the original" },
     { id: "draft-screen", where: "Draft", name: "Screen only: font, size, line spacing, width" },
-    // ── Versions and history ──
-    { id: "history-versions", where: "Versions and history", name: "Versions: save, compare, go back" },
-    { id: "history-history", where: "Versions and history", name: "History: show history, AI-use record" },
+    // ── Versions ──
+    { id: "history-versions", where: "Versions", name: "Versions: save, compare, go back" },
+    { id: "history-history", where: "Versions", name: "History: show history, AI-use record" },
     // ── Settings ──
     { id: "set-screen", where: "Settings", name: "Screen: light or dark" },
     { id: "set-ai", where: "Settings", name: "How you use AI" },

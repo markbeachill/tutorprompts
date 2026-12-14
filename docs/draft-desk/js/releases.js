@@ -9,7 +9,19 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
-    version: "0.8.0", tag: "desktop-v0.8.0", date: "14 December 2026",
+    version: "0.9.0", date: "14 December 2026",
+    headline: "A clearer look, About Draft Desk and Check for new versions",
+    changes: [
+      "Draft Desk looks like ChordMusic: blue tabs, ribbon buttons with pictures and short names, and one style of button everywhere.",
+      "Coloured headers show which side is your draft, which is the tutor and which is the AI's feedback, so they no longer run together.",
+      "Help is now a menu: How to use Draft Desk (F1), Check for new versions and About Draft Desk.",
+      "About Draft Desk shows your version, what's new and what Draft Desk is made with. In the desktop app, Check for new versions tells you when a new version is out.",
+      "The Draft Desk web page offers the newest desktop downloads again (it had stayed at 0.6.0).",
+      "Shorter tab names: Ask tutor and Versions."
+    ]
+  },
+  {
+    version: "0.8.0", tag: "v0.8.0", date: "14 December 2026",
     headline: "Dark colours, Recently deleted and a guide with pictures",
     changes: [
       "Choose light or dark colours, or follow your computer, in Settings under Screen. Only the screen changes: downloads and Word files stay the same.",

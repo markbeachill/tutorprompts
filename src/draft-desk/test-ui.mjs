@@ -41,7 +41,7 @@ test("every tab, ribbon group and Settings section carries a feature row", () =>
     if (m[0].includes("dd-rb-end")) continue;
     assert.match(m[0], /data-feature="/, m[0]);
   }
-  const settings = app.slice(app.indexOf('id="dd-settings"'));
+  const settings = app.slice(app.indexOf('id="dd-settings"'), app.indexOf('id="dd-about"'));
   for (const m of settings.matchAll(/<section class="dd-sheet-section"[^>]*>\s*<h2>([^<]+)/g)) {
     if (m[1] === "Simple view") assert.ok(!m[0].includes("data-feature"), "the Simple view section can never be hidden");
     else assert.match(m[0], /data-feature="set-/, m[1]);
@@ -164,9 +164,34 @@ test("the guide's pictures are the UI review's guide pictures", () => {
   const html = read("docs/draft-desk/guide.html");
   for (const name of Object.values(guide)) assert.ok(html.includes(`img/guide-${name}.png`), name);
 });
-test("Help opens the guide, and F1 does too", () => {
-  assert.match(app, /id="dd-help-btn" href="guide.html"/);
-  assert.match(read("docs/draft-desk/js/app.js"), /e\.key === "F1"/);
+test("Help opens the guide (F1 too), Check for new versions and About", () => {
+  const menu = app.slice(app.indexOf('id="dd-help-menu"'), app.indexOf("</div>\n  </div>", app.indexOf('id="dd-help-menu"')));
+  assert.match(menu, /id="dd-guide-link" href="guide.html"/);
+  assert.match(menu, /id="dd-check-open"/);
+  assert.match(menu, /id="dd-about-open"/);
+  const js = read("docs/draft-desk/js/app.js");
+  assert.match(js, /e\.key === "F1"/);
+  assert.match(app, /id="dd-about"[\s\S]*id="dd-check-btn"[\s\S]*data-dd-changes[\s\S]*Made with/);
+  const main = read("desktop/main.js");
+  assert.match(main, /dd-app:check-version/);
+  assert.match(main, /About Draft Desk", click: \(\) => sendToPage\("dd-menu:about"\)/);
+});
+test("every data-icon has a drawing, and every large ribbon button has one", () => {
+  const I = require(join(dd, "js/icons.js"));
+  for (const m of app.matchAll(/data-icon="([^"]+)"/g)) assert.ok(I.ICONS[m[1]], "no drawing for " + m[1]);
+  const ribbons = app.slice(app.indexOf('<div class="dd-ribbon"'), app.indexOf('<div class="dd-narrow-note"'));
+  for (const m of ribbons.matchAll(/<(?:button|label)[^>]*class="dd-rbb[^"]*"[^>]*>/g)) {
+    assert.match(m[0], /data-icon="/, m[0]);
+    assert.match(m[0], /title="[^"]{8,}"/, "a large ribbon button says what it does in its title: " + m[0]);
+  }
+  for (const m of ribbons.matchAll(/<(?:button|label)[^>]*class="dd-rbb[^"]*"[^>]*>([^<]*)/g)) {
+    assert.ok(m[1].trim().length <= 16, "ribbon words fit two short lines: " + m[1]);
+  }
+});
+test("buttons come from one set: no retired button styles", () => {
+  const css = read("docs/draft-desk/css/draft-desk.css");
+  assert.ok(!/\.dd-pilot\b/.test(css + app), "the Pilot badge is gone (the version is in About)");
+  assert.ok(!/class="dd-view"/.test(app + read("docs/draft-desk/js/app.js")), "rows of choices are dd-seg groups");
 });
 test("Draft Desk uses its own message boxes, not the browser's", () => {
   const js = read("docs/draft-desk/js/app.js").replace(/\/\*[\s\S]*?\*\//g, "");

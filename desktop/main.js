@@ -205,6 +205,21 @@ ipcMain.handle("dd-backup:stop", () => {
   return true;
 });
 
+// ---------------------------------------------------------------- About and new versions
+// Check for new versions (About Draft Desk, and Help in the menu): asks GitHub for the latest
+// release, only when the student asks. The words come from js/updates.js (shared with the website).
+const updates = require(path.join(WEB_ROOT, "draft-desk", "js", "updates.js"));
+ipcMain.handle("dd-app:info", () => ({ version: app.getVersion(), platform: process.platform, electron: process.versions.electron }));
+ipcMain.handle("dd-app:check-version", async () => {
+  const response = await net.fetch(updates.LATEST_API, { headers: { Accept: "application/vnd.github+json", "User-Agent": "Draft-Desk" } });
+  if (!response.ok) throw new Error("GitHub answered " + response.status);
+  return updates.versionCheck(app.getVersion(), await response.json());
+});
+function sendToPage(channel) {
+  const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+  if (win) win.webContents.send(channel);
+}
+
 function buildAppMenu() {
   const isMac = process.platform === "darwin";
   const template = [
@@ -227,9 +242,13 @@ function buildAppMenu() {
     {
       role: "help",
       submenu: [
-        { label: "About Draft Desk", click: () => shell.openExternal(SITE + "draft-desk/") },
+        { label: "How to use Draft Desk (F1)", click: () => sendToPage("dd-menu:guide") },
+        { label: "Check for new versions…", click: () => sendToPage("dd-menu:check") },
+        { type: "separator" },
+        { label: "Draft Desk website", click: () => shell.openExternal(SITE + "draft-desk/") },
         { label: "AI Personal Tutor Toolkit website", click: () => shell.openExternal(SITE) },
-        { label: "Desktop app downloads", click: () => shell.openExternal(SITE + "draft-desk/#desktop") },
+        { type: "separator" },
+        { label: "About Draft Desk", click: () => sendToPage("dd-menu:about") },
       ],
     },
   ];

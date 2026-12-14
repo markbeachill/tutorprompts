@@ -6,6 +6,13 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("draftDeskDesktop", {
   isDesktop: true,
   platform: process.platform,
+  // About Draft Desk: the app's version, and Check for new versions (desktop/main.js).
+  appInfo: () => ipcRenderer.invoke("dd-app:info"),
+  checkVersion: () => ipcRenderer.invoke("dd-app:check-version"),
+  // Help in the menu bar: "guide", "about" or "check".
+  onMenu: (callback) => {
+    for (const what of ["guide", "about", "check"]) ipcRenderer.on("dd-menu:" + what, () => callback(what));
+  },
   // Light or dark (js/theme.js): "auto", "light" or "dark", so the window frame matches.
   setTheme: (choice) => ipcRenderer.send("dd-theme:set", String(choice)),
   // Automatic backup to a folder the student chose (desktop/main.js).

@@ -1544,7 +1544,7 @@
   function showComparison(visible) {
     $("dd-compare").hidden = !visible;
     const toggle = $("dd-history-toggle");
-    toggle.textContent = visible ? "Show history" : "Show comparison";
+    toggle.lastChild.textContent = visible ? "Show history" : "Show comparison";
     toggle.setAttribute("aria-expanded", String(visible));
     $("dd-panel-history").scrollTop = 0;
   }
@@ -2330,7 +2330,7 @@
     main.setAttribute("aria-label", `Sentence ${card.n}`);
     main.innerHTML =
       `<div class="dd-ed-head"><h2>Sentence ${card.n} <span class="dd-rv-pill">${STATUS_LABEL[status]}</span> <span class="dd-ed-unsaved" hidden>Not in your draft yet</span></h2>` +
-      '<div class="dd-view" role="group" aria-label="What to show">' +
+      '<div class="dd-seg" role="group" aria-label="What to show">' +
       `<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-ctx="0" aria-pressed="${!inContext}">Sentence only</button>` +
       `<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-ctx="1" aria-pressed="${inContext}">Sentence in context</button>` +
       "</div></div>";
@@ -2807,7 +2807,7 @@
   }
 
   /* What is on screen. Each tab shows the draft alone (File, Draft), the draft with a panel
-     beside it (Ask AI tutor, Feedback, Versions), or a full page (Paste reply, Options,
+     beside it (Ask tutor, Feedback, Versions), or a full page (Paste reply, Options,
      Drafts). The review is a report in place of the draft. */
   function setTab(tab) {
     if (!TABS.includes(tab) && !PAGES.includes(tab)) tab = "draft";
@@ -3095,10 +3095,7 @@
       applyFeatures();
     });
     $("dd-toast-close").addEventListener("click", () => ($("dd-toast").hidden = true));
-    $("dd-help-btn").addEventListener("click", (e) => {
-      e.preventDefault();
-      openHelp();
-    });
+    wireHelpMenu();
     wireAutoBackup();
     window.addEventListener("storage", (e) => {
       if (e.key === STORE_KEY) showSaved("Draft Desk is open in another tab. Use one tab at a time to avoid losing changes.", true);
@@ -3108,7 +3105,80 @@
 
   // Help: the student guide (guide.html), in a new tab or, in the desktop app, the browser.
   function openHelp() {
-    window.open($("dd-help-btn").href, "_blank", "noopener");
+    window.open($("dd-guide-link").href, "_blank", "noopener");
+  }
+
+  // ---------------------------------------------------------------- Help menu and About
+  /* Help ▾ in the top bar (and Help in the desktop app's menu bar): the guide, Check for new
+     versions and About Draft Desk. About shows the version, what's new and what Draft Desk is
+     made with. Checking asks GitHub for the newest release, only when the student presses it:
+     the desktop app through desktop/main.js; the website is always the newest version. */
+  function setHelpMenu(open) {
+    $("dd-help-menu").hidden = !open;
+    $("dd-help-btn").setAttribute("aria-expanded", String(open));
+    if (open) $("dd-help-menu").querySelector("[role=menuitem]").focus();
+  }
+  function wireHelpMenu() {
+    $("dd-help-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      setHelpMenu($("dd-help-menu").hidden);
+    });
+    $("dd-help-menu").addEventListener("click", () => setHelpMenu(false));
+    $("dd-help-menu").addEventListener("keydown", (e) => {
+      const items = [...$("dd-help-menu").querySelectorAll("[role=menuitem]")];
+      const i = items.indexOf(document.activeElement);
+      if (e.key === "Escape") { e.stopPropagation(); setHelpMenu(false); $("dd-help-btn").focus(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (!$("dd-help-menu").hidden && !e.target.closest(".dd-menu-wrap")) setHelpMenu(false);
+    });
+    $("dd-about-open").addEventListener("click", () => openAbout());
+    $("dd-check-open").addEventListener("click", () => openAbout(true));
+    $("dd-check-btn").addEventListener("click", checkNewVersion);
+    document.querySelectorAll("[data-about]").forEach((b) => b.addEventListener("click", () => { closeOverlay("dd-settings"); openAbout(); }));
+    if (IS_DESKTOP && window.draftDeskDesktop.onMenu) {
+      window.draftDeskDesktop.onMenu((what) => (what === "guide" ? openHelp() : openAbout(what === "check")));
+    }
+  }
+  function openAbout(check) {
+    const top = window.DraftDeskReleases[0];
+    $("dd-about-version").textContent = top.version;
+    $("dd-about-edition").textContent = IS_DESKTOP ? "Desktop app" : "Website";
+    $("dd-about-release").textContent = `Released ${top.date}: ${top.headline}.`;
+    document.querySelectorAll("[data-desktop-only]").forEach((n) => (n.hidden = !IS_DESKTOP));
+    $("dd-check-line").hidden = true;
+    openOverlay("dd-about");
+    if (check) checkNewVersion();
+  }
+  async function checkNewVersion() {
+    const button = $("dd-check-btn"), line = $("dd-check-line"), text = $("dd-check-text"), link = $("dd-check-link");
+    const current = window.DraftDeskReleases[0].version;
+    line.hidden = false;
+    link.hidden = true;
+    if (!IS_DESKTOP || !window.draftDeskDesktop.checkVersion) {
+      text.textContent = `On the website you always have the newest version (${current}). The desktop app is updated by downloading it again.`;
+      link.textContent = "Desktop downloads";
+      link.hidden = false;
+      return;
+    }
+    button.disabled = true;
+    text.textContent = "Checking…";
+    try {
+      const result = await window.draftDeskDesktop.checkVersion();
+      text.textContent = result.message;
+      link.hidden = !(result.newer || !result.ok);
+      link.textContent = result.newer ? "Download it from the website" : "The website";
+    } catch (e) {
+      text.textContent = "Couldn’t check just now. You can also look on the website.";
+      link.textContent = "The website";
+      link.hidden = false;
+    } finally {
+      button.disabled = false;
+    }
   }
 
   // ---------------------------------------------------------------- automatic backup (desktop app)
@@ -3169,6 +3239,7 @@
   }
 
   async function start() {
+    if (window.DraftDeskIcons) window.DraftDeskIcons.apply(document);
     applyDesktopWording();
     wireImport();
     wireEditorChrome();

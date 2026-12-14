@@ -3,22 +3,22 @@
    ([data-theme="dark"], set by js/theme.js). Add a colour as a variable in both sets. */
 :root {
   color-scheme: light;
-  --bg: #f8f6f1;
-  --paper: #fffefa;
+  --bg: #f3f4f6;
+  --paper: #ffffff;
   --panel: #ffffff;
-  --ink: #24292f;
-  --muted: #59636e;
-  --faint: #8b949e;
-  --line: #e3ddd2;
-  --line-strong: #d2c8b8;
-  --accent: #245a73;
-  --accent-hover: #1c4a5f;
+  --ink: #111827;
+  --muted: #4b5563;
+  --faint: #9ca3af;
+  --line: #e5e7eb;
+  --line-strong: #d1d5db;
+  --accent: #1e50b4;
+  --accent-hover: #173b85;
   --on-accent: #ffffff;
   --accent2: #9d563b;
-  --soft: #eef5f7;
-  --hover-panel: #fbfdfe;
-  --focus: rgba(36, 90, 115, 0.35);
-  --focus-strong: #275bb5;
+  --soft: #e9f0ff;
+  --hover-panel: #f5f8ff;
+  --focus: rgba(30, 80, 180, 0.35);
+  --focus-strong: #1e50b4;
   --warn: #fff7e5;
   --warn-line: #ecd9a8;
   --warn-ink: #6b4d12;
@@ -46,23 +46,30 @@
   --inline-ring: #9cc3d3;
   --glass: rgba(255, 255, 255, 0.7);
   --shade: rgba(0, 0, 0, 0.05);
-  --tab-hover: #f2f5fa;
-  --tab-on-bg: #e6edfa;
-  --tab-on-ink: #194b9e;
-  --split-hover: #b9c4d3;
-  --split-focus: #8fb3d9;
-  --split-ring: #1f5fa8;
-  --rb-bg: #f1f4fa;
-  --rb-line: #dce3ef;
-  --rb-blue: #204fa6;
-  --rb-cap: #50617a;
-  --rb-ink: #192943;
-  --rb-sep: #cbd5e4;
-  --rb-disabled: #68758a;
-  --rb-hover: #f9fbff;
-  --rb-hover-line: #91aee1;
-  --rb-active: #e2ebfc;
+  --tab-hover: rgba(255, 255, 255, 0.14);
+  --tab-on-bg: #fafbfc;
+  --tab-on-ink: #1d4ed8;
+  --split-hover: #c9d8f5;
+  --split-focus: #9db8ea;
+  --split-ring: #1e50b4;
+  --rb-bg: #fafbfc;
+  --rb-line: #e5e7eb;
+  --rb-blue: #1e50b4;
+  --rb-cap: #374151;
+  --rb-ink: #111827;
+  --rb-sep: #d1d5db;
+  --rb-disabled: #9ca3af;
+  --rb-hover: #e9f0ff;
+  --rb-hover-line: #c9d8f5;
+  --rb-active: #d7e3fb;
   --radius: 12px;
+  --band: #1d4ed8;
+  --band-ink: rgba(255, 255, 255, 0.88);
+  --head-ask: #1e50b4;
+  --head-ai: #5b3f86;
+  --head-draft: #14532d;
+  --head-ink: #ffffff;
+  --shadow: rgba(17, 24, 39, 0.08);
 }
 
 /* The easy-to-read font (Options > Font), bundled: fonts/OFL.txt */
@@ -91,30 +98,33 @@ code { background: var(--soft); padding: 0 4px; border-radius: 4px; font-size: 0
 .dd-skip:focus { left: 8px; }
 .dd-small { font-size: 0.86rem; color: var(--muted); }
 
-/* Top bar: the piece, its version and the actions used all the time */
+/* Top bar (after ChordMusic's app bar): Drafts, the draft's name with its version and saved
+   state, then the actions used all the time. */
 .dd-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
-  padding: 7px 14px; background: var(--paper); border-bottom: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  padding: 8px 14px; background: var(--paper); border-bottom: 1px solid var(--line-strong);
 }
 .dd-bar .dd-btn { white-space: nowrap; }
 .dd-bar-gap { flex: 1 1 0; }
 .dd-bar > .dd-bar-gap { flex: none; margin-left: auto; }
-.dd-title {
-  flex: 1 1 120px; max-width: 380px; min-width: 120px; font-weight: 700; font-size: 1.05rem;
-  border-color: transparent !important; background: transparent !important; padding: 4px 6px;
+.dd-bar input.dd-title {
+  flex: 0 1 auto; width: 26ch; max-width: 380px; min-width: 120px; font-weight: 700; font-size: 1.1rem;
+  border-color: transparent !important; background: transparent !important; padding: 4px 6px; margin-left: 4px;
 }
-.dd-title:hover { border-color: var(--line) !important; }
-.dd-title:focus { background: var(--panel) !important; border-color: var(--line-strong) !important; }
-.dd-vbadge { font-size: 0.78rem; font-weight: 700; border-radius: 999px; padding: 1px 9px; border: 1px solid var(--line-strong); color: var(--muted); white-space: nowrap; }
-.dd-vbadge[data-state="saved"] { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-ink); }
-.dd-vbadge[data-state="edited"] { background: var(--warn); border-color: var(--warn-line); color: var(--warn-ink); }
-.dd-pilot { font-size: 0.72rem; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.06em; background: var(--warn); border: 1px solid var(--warn-line); border-radius: 999px; padding: 1px 8px; color: var(--warn-ink); }
+.dd-bar input.dd-title:hover { border-color: var(--line-strong) !important; }
+.dd-bar input.dd-title:focus { background: var(--panel) !important; border-color: var(--accent) !important; }
+.dd-vbadge, .dd-pill { font-size: 0.78rem; font-weight: 700; border-radius: 999px; padding: 2px 9px; background: var(--soft); color: var(--accent-hover); white-space: nowrap; }
+.dd-vbadge[data-state="saved"] { background: var(--ok-bg); color: var(--ok-ink); }
+.dd-vbadge[data-state="edited"] { background: var(--warn); color: var(--warn-ink); }
 .dd-saved { font-size: 0.82rem; color: var(--muted); max-width: 340px; }
 .dd-saved.dd-bad { color: var(--bad-ink); font-weight: 600; }
 .dd-view { display: flex; gap: 4px; }
 
-/* Tabs bar, which can be hidden ("Hide") to leave just the draft */
-.dd-tabs-bar { display: flex; align-items: center; gap: 8px; padding: 5px 14px; background: var(--paper); border-bottom: 1px solid var(--line); }
+/* Tabs: a coloured band, the open tab joined to its ribbon (after ChordMusic). The band can be
+   hidden ("Hide") to leave just the draft. */
+.dd-tabs-bar { display: flex; align-items: flex-end; gap: 8px; padding: 6px 10px 0; background: var(--band); }
+.dd-tabs-bar > .dd-btn { align-self: center; margin-bottom: 4px; background: transparent; color: var(--band-ink); border-color: transparent; }
+.dd-tabs-bar > .dd-btn:hover { background: var(--tab-hover); color: var(--head-ink); border-color: transparent; }
 body[data-ribbon="no"] #dd-ribbon-toggle { display: none; }
 body.dd-folded .dd-tabs-bar, body.dd-folded .dd-ribbon, body.dd-folded .dd-editor-note { display: none; }
 body.dd-noribbon .dd-ribbon, body[data-ribbon="no"] .dd-ribbon { display: none; }
@@ -128,22 +138,46 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .dd-btn:focus
   outline: 3px solid var(--focus); outline-offset: 1px;
 }
 
+/* Buttons: one set for the whole app (after ChordMusic). An ordinary button is white with a grey
+   edge; the one main action on a screen is filled (dd-btn-primary); dd-btn-small is only for
+   buttons inside a card or a list. A row of choices where one is on is a dd-seg group. */
 .dd-btn {
-  font: inherit; font-size: 0.9rem; font-weight: 620; cursor: pointer;
-  border: 1px solid var(--accent); color: var(--accent); background: var(--panel);
-  border-radius: 8px; padding: 5px 12px; line-height: 1.35; display: inline-block;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px;
+  font: inherit; font-size: 0.9rem; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--line-strong); color: var(--ink); background: var(--panel);
+  border-radius: 8px; padding: 6px 13px;
 }
 a.dd-btn { text-decoration: none; }
-.dd-btn:hover { background: var(--soft); }
-.dd-btn-primary { background: var(--accent); color: var(--on-accent); }
-.dd-btn-primary:hover { background: var(--accent-hover); }
-.dd-btn-quiet { border-color: var(--line-strong); color: var(--ink); }
-.dd-btn-quiet[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); color: var(--accent); }
-.dd-btn-danger { border-color: var(--danger-line); color: var(--danger-ink); }
-.dd-btn-small { font-size: 0.8rem; padding: 2px 8px; }
-.dd-btn:disabled { opacity: 0.5; cursor: default; }
-.dd-btn-primary:disabled:hover { background: var(--accent); }
-.dd-linkbtn { font: inherit; font-size: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.dd-btn .dd-icon { flex: none; color: var(--accent); }
+.dd-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--soft); }
+.dd-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.dd-btn-primary .dd-icon { color: inherit; }
+.dd-btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.dd-btn-quiet { }
+.dd-btn[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); color: var(--accent-hover); }
+.dd-btn-danger { color: var(--danger-ink); }
+.dd-btn-danger:hover:not(:disabled) { border-color: var(--danger-line); background: var(--danger-bg); }
+.dd-btn-small { min-height: 30px; font-size: 0.84rem; padding: 3px 10px; border-radius: 7px; }
+.dd-btn:disabled { opacity: 0.45; cursor: default; }
+.dd-linkbtn { font: inherit; font-size: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* Joined choices (Tiles | List, the feedback text style, review modes) */
+.dd-seg { display: inline-flex; gap: 0; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.dd-seg > .dd-btn { border: 0; border-radius: 0; min-height: 30px; font-size: 0.84rem; padding: 3px 11px; }
+.dd-seg > .dd-btn + .dd-btn { border-left: 1px solid var(--line-strong); }
+.dd-seg > .dd-btn[aria-pressed="true"] { background: var(--soft); color: var(--accent-hover); box-shadow: inset 0 -2px 0 var(--accent); }
+
+/* Help menu (top bar) */
+.dd-menu-wrap { position: relative; }
+.dd-menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 25; min-width: 240px; padding: 5px;
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 14px 34px var(--shadow);
+}
+.dd-menu [role="menuitem"] {
+  display: flex; justify-content: space-between; gap: 18px; width: 100%; text-align: left; text-decoration: none;
+  font: inherit; font-size: 0.9rem; color: var(--ink); background: transparent; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer;
+}
+.dd-menu [role="menuitem"]:hover, .dd-menu [role="menuitem"]:focus-visible { background: var(--soft); outline: none; }
+.dd-menu kbd { font: inherit; font-size: 0.78rem; color: var(--muted); }
 
 .dd-file input { display: none; }
 
@@ -219,16 +253,17 @@ a.dd-btn { text-decoration: none; }
 }
 
 /* Tabs */
-.dd-tabs { display: flex; gap: 2px; min-width: 0; flex-wrap: wrap; }
+.dd-tabs { display: flex; gap: 4px; min-width: 0; flex-wrap: wrap; }
 .dd-tabs-bar > button { flex: none; }
 .dd-tab {
-  font: inherit; font-size: 0.92rem; font-weight: 620; cursor: pointer; white-space: nowrap; flex: none; color: var(--muted);
-  background: transparent; border: 1px solid transparent; border-radius: 9px; padding: 5px 12px;
+  font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; white-space: nowrap; flex: none; color: var(--band-ink);
+  background: transparent; border: 0; border-radius: 8px 8px 0 0; padding: 7px 16px 8px;
 }
-.dd-tab:hover { background: var(--tab-hover); color: var(--ink); }
-.dd-tab[aria-selected="true"] { background: var(--tab-on-bg); color: var(--tab-on-ink); font-weight: 700; }
+.dd-tab:hover { background: var(--tab-hover); color: var(--head-ink); }
+.dd-tab[aria-selected="true"] { background: var(--tab-on-bg); color: var(--tab-on-ink); }
+.dd-tab .dd-badge:not(:empty) { background: var(--accent2); color: var(--head-ink); }
 .dd-step { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: var(--soft); color: var(--accent); font-size: 0.8em; margin-right: 3px; }
-.dd-badge:not(:empty) { background: var(--accent2); color: var(--on-accent); border-radius: 999px; padding: 0 7px; font-size: 0.75rem; margin-left: 3px; }
+.dd-badge:not(:empty) { background: var(--accent2); color: var(--head-ink); border-radius: 999px; padding: 0 7px; font-size: 0.75rem; margin-left: 3px; }
 .dd-panel { flex: 1; min-height: 0; overflow: auto; padding: 12px 16px 24px; }
 .dd-panel[hidden] { display: none; }
 .dd-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
@@ -308,7 +343,7 @@ summary.dd-fb-head::before { content: "\25B8"; color: var(--ai-ink); font-size: 
 .dd-fb-body blockquote { margin: 6px 0; padding: 4px 10px; border-left: 3px solid var(--ai-line); background: var(--glass); }
 .dd-fb-body p { margin: 6px 0; }
 .dd-fb-body ul, .dd-fb-body ol { margin: 6px 0; padding-left: 22px; }
-.dd-fb-actions { text-align: right; margin-top: 4px; }
+.dd-fb-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 6px; }
 .dd-empty { color: var(--muted); font-size: 0.9rem; }
 
 /* History */
@@ -344,10 +379,10 @@ summary.dd-fb-head::before { content: "\25B8"; color: var(--ai-ink); font-size: 
   .dd-grid { grid-template-columns: 1fr; }
 }
 
-/* Formatting toolbar (in the Draft ribbon) */
-.dd-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+/* Formatting buttons (in the Draft ribbon and the review) */
+.dd-toolbar { display: flex; align-items: flex-start; }
 .dd-tb {
-  font: inherit; font-size: 0.86rem; font-weight: 620; min-width: 32px; height: 30px; padding: 0 8px;
+  font: inherit; font-size: 0.86rem; font-weight: 600; min-width: 32px; height: 30px; padding: 0 7px;
   color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 7px; cursor: pointer;
 }
 .dd-tb:hover { background: var(--soft); border-color: var(--line); }
@@ -355,7 +390,6 @@ summary.dd-fb-head::before { content: "\25B8"; color: var(--ai-ink); font-size: 
 .dd-tb-b { font-weight: 800; }
 .dd-tb-i { font-style: italic; font-family: Georgia, serif; }
 .dd-tb-sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
-.dd-tb-hint { margin-left: auto; padding-right: 4px; }
 
 /* Right-click menu */
 .dd-ctx {
@@ -526,49 +560,67 @@ body.dd-sending #dd-send-status::before { content: ""; display: inline-block; wi
 .dd-followup { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--ai-line); display: flex; flex-direction: column; gap: 4px; }
 .dd-followup textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 8px; resize: vertical; }
 
-/* Ribbon groups share a tinted surround, with raised controls inside. */
-.dd-ribbon {
-  background: var(--paper); border-bottom: 1px solid var(--line);
-  flex: none; max-height: 40vh; overflow: auto;
-}
-.dd-rb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 14px; }
+/* Ribbons (after ChordMusic's 4.53 ribbon; rules in the comment above them in app.html):
+   groups side by side with a line between, each the same height, tools at the top and the
+   group's name underneath. Large buttons are a drawing over one or two words. */
+.dd-ribbon { background: var(--rb-bg); border-bottom: 1px solid var(--line-strong); flex: none; max-height: 40vh; overflow: auto; }
+.dd-rb { display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px 0; padding: 6px 6px 0; }
 .dd-rb-group {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
-  max-width: 100%; padding: 4px 5px 4px 11px;
-  border: 1px solid var(--rb-line); border-radius: 12px; background: var(--rb-bg);
+  display: grid; grid-template-rows: 64px auto; gap: 2px; justify-items: center;
+  padding: 0 9px; border-right: 1px solid var(--rb-line);
 }
-.dd-rb-cap {
-  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.065em;
-  text-transform: uppercase; color: var(--rb-cap); white-space: nowrap;
-}
-.dd-rb-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.dd-rb-end { margin-left: auto; border: 0; background: transparent; font-variant-numeric: tabular-nums; }
-.dd-rb-display { flex-basis: 100%; padding-right: 12px; }
-.dd-rb-display .dd-linkbtn { margin-left: auto; color: var(--rb-blue); font-size: 0.8rem; text-underline-offset: 3px; }
+.dd-rb-group:last-child, .dd-rb-group:has(+ .dd-rb-end) { border-right: 0; }
+.dd-rb-cap { font-size: 0.75rem; color: var(--rb-cap); white-space: nowrap; padding-bottom: 4px; align-self: end; }
+.dd-rb-btns { display: flex; align-items: flex-start; gap: 2px; height: 64px; }
+.dd-rb-end { margin-left: auto; border: 0; font-variant-numeric: tabular-nums; grid-template-rows: 64px; }
+.dd-rb-end .dd-rb-btns { align-items: center; }
 .dd-rbb {
-  display: inline-flex; align-items: center; font: inherit; font-size: 0.85rem;
-  font-weight: 650; padding: 0 10px; cursor: pointer; white-space: nowrap;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
+  width: max-content; min-width: 58px; max-width: 84px; height: 64px; padding: 6px 4px 2px;
+  font: inherit; font-size: 0.8rem; font-weight: 500; line-height: 1.15; text-align: center; white-space: normal;
+  color: var(--rb-ink); background: transparent; border: 1px solid transparent; border-radius: 9px; cursor: pointer;
 }
-.dd-ribbon :is(.dd-rbb, .dd-tb, select) {
-  height: 34px; color: var(--rb-ink); background: var(--panel); border: 1px solid var(--rb-line);
-  border-radius: 8px; box-shadow: 0 1px 2px rgb(24 49 90 / 6%);
+.dd-rbb .dd-icon { color: var(--rb-blue); flex: none; }
+.dd-rbb:hover:not(:disabled) { background: var(--rb-hover); border-color: var(--rb-hover-line); }
+.dd-rbb:active:not(:disabled) { background: var(--rb-active); }
+.dd-rbb:disabled { opacity: 0.45; cursor: default; }
+.dd-rbb-danger, .dd-rbb-danger .dd-icon { color: var(--danger-ink); }
+.dd-rbb-danger:hover:not(:disabled) { background: var(--danger-bg); border-color: var(--danger-line); }
+/* Small controls: two rows of the same height */
+.dd-tb-rows { display: grid; grid-auto-rows: 30px; row-gap: 4px; }
+.dd-tb-row { display: flex; align-items: center; gap: 2px; }
+.dd-ribbon :is(.dd-tb, select) {
+  height: 30px; color: var(--rb-ink); background: var(--panel); border: 1px solid var(--rb-line); border-radius: 7px;
 }
-.dd-ribbon .dd-tb { min-width: 34px; }
-.dd-ribbon .dd-tb-sep { background: var(--rb-sep); margin: 0 2px; }
-.dd-ribbon .dd-rbb-danger { color: var(--danger-ink); }
-.dd-ribbon .dd-rbb:disabled { color: var(--rb-disabled); background: transparent; box-shadow: none; cursor: default; }
-.dd-ribbon :is(.dd-rbb, .dd-tb, select):not(:disabled):hover { background: var(--rb-hover); color: var(--rb-blue); border-color: var(--rb-hover-line); }
-.dd-ribbon .dd-rbb-danger:hover { color: var(--danger-ink); background: var(--danger-bg); border-color: var(--danger-line); }
-.dd-ribbon :is(.dd-rbb, .dd-tb):not(:disabled):active { background: var(--rb-active); box-shadow: none; }
-.dd-ribbon :is(button, select):focus-visible, .dd-rbb:focus-within, .dd-tab:focus-visible {
-  outline: 2px solid var(--focus-strong); outline-offset: 1px;
-}
-.dd-tab:focus-visible { outline-offset: -2px; }
+.dd-ribbon .dd-tb { min-width: 30px; display: inline-flex; align-items: center; justify-content: center; }
+.dd-ribbon .dd-tb .dd-icon { color: var(--rb-blue); }
+.dd-ribbon .dd-tb-sep { background: var(--rb-sep); margin: 0 3px; height: 18px; }
+.dd-ribbon :is(.dd-tb, select):not(:disabled):hover { background: var(--rb-hover); border-color: var(--rb-hover-line); }
+.dd-ribbon :is(.dd-tb):not(:disabled):active { background: var(--rb-active); }
+.dd-ribbon :is(button, select):focus-visible, .dd-rbb:focus-within, .dd-tab:focus-visible { outline: 2px solid var(--focus-strong); outline-offset: 1px; }
+.dd-tab:focus-visible { outline-color: var(--head-ink); outline-offset: -3px; }
 /* Retain keyboard access to the native file pickers. */
 .dd-rbb.dd-file { position: relative; }
 .dd-rbb.dd-file input { display: block; position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
-.dd-ribbon .dd-lay-size { background: transparent; border: 0; color: var(--rb-ink); }
-.dd-ribbon .dd-lay select { color: var(--rb-ink); font-weight: 600; }
+/* Screen only: font, size, spacing and width in two rows, labels lined up */
+.dd-rb-display .dd-rb-btns { gap: 12px; }
+.dd-ribbon .dd-layout { display: grid; grid-template-columns: auto auto; grid-auto-rows: 30px; gap: 4px 16px; align-items: center; }
+.dd-ribbon .dd-lay { justify-content: flex-end; font-size: 0.78rem; font-weight: 500; color: var(--rb-cap); }
+.dd-ribbon .dd-lay select { font-size: 0.82rem; padding: 0 6px; max-width: 190px; }
+.dd-ribbon .dd-lay-size { background: transparent; border: 0; }
+.dd-ribbon .dd-rb-display .dd-linkbtn { align-self: flex-end; margin-bottom: 4px; font-size: 0.78rem; white-space: nowrap; }
+/* Narrower windows: large buttons become small ones, in two rows of the same 64px, so every
+   ribbon keeps one height and the draft does not move between tabs */
+@media (max-width: 1180px) {
+  .dd-rb-btns:has(> .dd-rbb) { display: grid; grid-auto-flow: column; grid-template-rows: 30px 30px; gap: 4px 2px; align-content: start; }
+  .dd-rbb { flex-direction: row; height: 30px; max-width: none; min-width: 0; padding: 0 8px; gap: 6px; font-size: 0.82rem; white-space: nowrap; justify-content: flex-start; }
+  .dd-rbb .dd-icon { width: 16px; height: 16px; }
+  .dd-rb-group { padding: 0 6px; }
+  .dd-rb { position: relative; }
+  .dd-rb-end { position: absolute; right: 10px; bottom: 2px; }
+  .dd-rb-end .dd-rb-btns { height: auto; }
+  .dd-ribbon .dd-lay select { max-width: 140px; }
+}
 .dd-layout { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .dd-lay { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
 .dd-lay select { font-size: 0.85rem; padding: 3px 6px; }
@@ -577,7 +629,7 @@ body.dd-sending #dd-send-status::before { content: ""; display: inline-block; wi
 .dd-layout-wide .dd-lay { font-size: 0.9rem; }
 .dd-h3 { font-size: 0.95rem; margin: 12px 0 6px; }
 
-/* Ask AI tutor: steps */
+/* Ask tutor: steps */
 .dd-stepper { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 0; margin: 0 0 12px; }
 .dd-stepper button {
   font: inherit; font-size: 0.86rem; font-weight: 620; cursor: pointer; color: var(--muted);
@@ -658,26 +710,66 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-feature-table label { display: flex; gap: 6px; align-items: flex-start; break-inside: avoid; }
 .dd-feature-table input:disabled + span { color: var(--muted); }
 
+/* Pane headers (after ChordMusic's Preview bar): a coloured band says what each side holds, so
+   the draft, the tutor and the feedback never blend into one. Blue for asking, purple for the
+   AI's words, green for the student's own draft. */
+.dd-head { display: flex; align-items: baseline; gap: 10px; flex: none; padding: 7px 14px; color: var(--head-ink); font-size: 0.85rem; }
+.dd-head strong { font-size: 0.95rem; }
+.dd-head span { opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-head-ask { background: var(--head-ask); }
+.dd-head-ai { background: var(--head-ai); }
+.dd-head-draft { background: var(--head-draft); }
+.dd-panel > .dd-head { margin: -12px -16px 12px; position: sticky; top: -12px; z-index: 3; }
+.dd-draft > .dd-head { display: none; margin-bottom: 10px; }
+.dd-main[data-view="side"] .dd-draft > .dd-head { display: flex; }
+.dd-main[data-view="side"] .dd-draft .dd-editor { padding-top: 0; }
+/* Page headings: the page's name over a firm line */
+.dd-page h1 { font-size: 1.45rem; margin: 0 0 4px; padding-bottom: 8px; border-bottom: 3px solid var(--band); }
+.dd-page h1 + .dd-small { margin-top: 8px; }
+.dd-step-title { font-size: 1.05rem; }
+.dd-sheet-head { border-bottom: 3px solid var(--band); padding-bottom: 10px; }
+.dd-sheet-section h2 { font-size: 1.05rem; }
+
+/* The Drafts page (after ChordMusic's song library): a big heading, the main action beside it */
+.dd-home-head { border-bottom: 1px solid var(--line-strong); padding-bottom: 14px; margin-bottom: 18px; gap: 12px; }
+.dd-page .dd-home-head h1 { font-size: 2rem; border: 0; padding: 0; margin: 0 10px 0 0; }
+.dd-btn-big { min-height: 44px; font-size: 1rem; padding: 8px 18px; border-radius: 10px; }
+.dd-btn-big .dd-icon { width: 18px; height: 18px; }
+.dd-home-name { font-size: 1.2rem !important; letter-spacing: -0.01em; }
+.dd-piece-tile { background: var(--panel); border-color: var(--line-strong); box-shadow: 0 1px 2px var(--shadow); }
+
+/* About Draft Desk */
+.dd-about { max-width: 720px; }
+.dd-about-head p { margin: 6px 0; }
+.dd-about-version { font-size: 1.15rem; display: flex; align-items: center; gap: 10px; }
+.dd-check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.dd-check-row p { margin: 0; }
+.dd-about-changes { max-height: 34vh; overflow: auto; font-size: 0.92rem; }
+.dd-sheet-head + .dd-sheet-section, .dd-sheet-head + .dd-about-head + .dd-sheet-section { border-top: 0; }
+.dd-about-changes :is(h2, h3, h4) { font-size: 1rem; margin: 10px 0 2px; }
+.dd-credits { margin: 6px 0; padding-left: 20px; font-size: 0.92rem; }
+.dd-credits li { margin: 4px 0; }
+
 /* Dark theme (Settings > How Draft Desk looks). Screen only: downloads, Word files and
    prompts are never affected. Keep every variable of :root here too. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #15191e;
-  --paper: #1b2026;
-  --panel: #20262d;
-  --ink: #e4e8ec;
-  --muted: #a3adb8;
-  --faint: #7c8792;
-  --line: #333b44;
-  --line-strong: #46505b;
-  --accent: #7cc0dd;
-  --accent-hover: #9ad0e7;
-  --on-accent: #0f1a20;
+  --bg: #111418;
+  --paper: #181c21;
+  --panel: #1e2329;
+  --ink: #e5e7eb;
+  --muted: #a7b0bb;
+  --faint: #7c8692;
+  --line: #2d343c;
+  --line-strong: #434c57;
+  --accent: #8ab4ff;
+  --accent-hover: #a9c7ff;
+  --on-accent: #0b1530;
   --accent2: #e0987a;
-  --soft: #1f3540;
-  --hover-panel: #243039;
-  --focus: rgba(124, 192, 221, 0.45);
-  --focus-strong: #7cc0dd;
+  --soft: #1d2a44;
+  --hover-panel: #222b38;
+  --focus: rgba(138, 180, 255, 0.45);
+  --focus-strong: #8ab4ff;
   --warn: #3a3020;
   --warn-line: #6e5a2c;
   --warn-ink: #f0d79c;
@@ -705,22 +797,29 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
   --inline-ring: #3f7f99;
   --glass: rgba(255, 255, 255, 0.04);
   --shade: rgba(255, 255, 255, 0.06);
-  --tab-hover: #262e37;
-  --tab-on-bg: #1f3540;
-  --tab-on-ink: #a8dcf0;
-  --split-hover: #46505b;
-  --split-focus: #3f7f99;
-  --split-ring: #7cc0dd;
-  --rb-bg: #1f252c;
-  --rb-line: #353e48;
-  --rb-blue: #8cc8e3;
-  --rb-cap: #93a0ae;
-  --rb-ink: #dde3ea;
-  --rb-sep: #46505b;
-  --rb-disabled: #6d7884;
-  --rb-hover: #27303a;
-  --rb-hover-line: #4f7f98;
-  --rb-active: #1f3540;
+  --tab-hover: rgba(255, 255, 255, 0.1);
+  --tab-on-bg: #1b2027;
+  --tab-on-ink: #a9c7ff;
+  --split-hover: #434c57;
+  --split-focus: #3b5a95;
+  --split-ring: #8ab4ff;
+  --rb-bg: #1b2027;
+  --rb-line: #2d343c;
+  --rb-blue: #a9c7ff;
+  --rb-cap: #b4bcc6;
+  --rb-ink: #e5e7eb;
+  --rb-sep: #434c57;
+  --rb-disabled: #6b7480;
+  --rb-hover: #1d2a44;
+  --rb-hover-line: #3b5a95;
+  --rb-active: #24345a;
+  --band: #1e3a8a;
+  --band-ink: rgba(255, 255, 255, 0.85);
+  --head-ask: #24427f;
+  --head-ai: #4a3470;
+  --head-draft: #1f4d33;
+  --head-ink: #f3f4f6;
+  --shadow: rgba(0, 0, 0, 0.4);
 }
 [data-theme="dark"] .dd-editor .cm-editor .cm-selectionBackground,
 [data-theme="dark"] .dd-editor .cm-editor.cm-focused .cm-selectionBackground { background: #2f4f63 !important; }
