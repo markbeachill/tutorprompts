@@ -1,7 +1,7 @@
 // Only the public intro page checks GitHub. The editor never calls this endpoint.
 // The links start at the last complete release this page was published with (FALLBACK,
 // the same as the links in index.html), then move to the newest release on GitHub that has
-// all four installers, whatever its tag is called (v0.9.0 or desktop-v0.9.0): js/updates.js.
+// the Windows and Linux installers, whatever its tag is called (v0.9.0 or desktop-v0.9.0): js/updates.js.
 (function () {
   const U = window.DraftDeskUpdates;
   const FALLBACK = { version: "0.8.0", tag: "v0.8.0" };
@@ -10,7 +10,7 @@
     const ua = nav.userAgent || "";
     if (/Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(os) && nav.maxTouchPoints > 1)) return "";
     if (/^Win/i.test(os) || /Windows NT/i.test(ua)) return "windows";
-    if (/Mac/i.test(os) || /Macintosh/i.test(ua)) return "silicon";
+    // No Mac build during early development: a Mac gets the installation help instead.
     if (/Linux/i.test(os + ua) && !/arm|aarch|CrOS/i.test(os + ua)) return "linux";
     return "";
   }
@@ -22,7 +22,6 @@
       link.href = U.downloadUrl(found, key);
       link.textContent = "Download for " + U.FILES[key][0] + " · " + found.version;
     }
-    document.querySelector("#dd-intel").hidden = selected !== "silicon";
   }
 
   const selected = platform(navigator);

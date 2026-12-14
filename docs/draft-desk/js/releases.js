@@ -17,7 +17,8 @@ window.DraftDeskReleases = [
       "Help is now a menu: How to use Draft Desk (F1), Check for new versions and About Draft Desk.",
       "About Draft Desk shows your version, what's new and what Draft Desk is made with. In the desktop app, Check for new versions tells you when a new version is out.",
       "The Draft Desk web page offers the newest desktop downloads again (it had stayed at 0.6.0).",
-      "Shorter tab names: Ask tutor and Versions."
+      "Shorter tab names: Ask tutor and Versions.",
+      "The desktop app is for Windows and Linux for now. On a Mac, use Draft Desk in your browser."
     ]
   },
   {
