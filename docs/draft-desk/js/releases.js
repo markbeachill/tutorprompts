@@ -9,7 +9,19 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
-    version: "0.10.0", date: "14 December 2026",
+    version: "0.11.0", date: "14 December 2026",
+    headline: "Settings as a full page, and save comparisons and your AI record",
+    changes: [
+      "Settings opens as a full page: its sections are listed on the left, Close stays at the top, and Top takes you back to the start.",
+      "About Draft Desk is at the foot of the Settings list, and still in the Help menu.",
+      "Back up all drafts and Restore a backup are at the top of the Drafts page.",
+      "Save a comparison of two versions as a web page that opens in any browser and prints well.",
+      "View record shows your AI-use record in Draft Desk, with Print, Download .md and Save as a web page.",
+      "When you correct a sentence or rewrite a paragraph, your original is above the box, so you read it first and then write."
+    ]
+  },
+  {
+    version: "0.10.0", tag: "v0.10.0", date: "14 December 2026",
     headline: "A Review tab, projects, and sorting on the Drafts page",
     changes: [
       "Sentence reviews and paragraph rewriting open in their own Review tab, with Overview, Sentences and Paragraphs listed down the left.",

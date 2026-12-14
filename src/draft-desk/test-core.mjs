@@ -543,5 +543,14 @@ test("the Drafts page sorts by any column, and lists projects once", () => {
   assert.deepEqual(C.projectNames([]), []);
 });
 
+test("a saved web page stands on its own and escapes its title", () => {
+  const html = C.webPage({ title: "Essay <1> & notes", meta: ["From v1 to v2."], body: '<div class="dd-diff">a <ins>b</ins></div>', foot: "Saved." });
+  assert.ok(html.startsWith("<!DOCTYPE html>"));
+  assert.ok(html.includes("<title>Essay &lt;1&gt; &amp; notes</title>"));
+  assert.ok(html.includes("<h1>Essay &lt;1&gt; &amp; notes</h1>"));
+  assert.ok(html.includes("From v1 to v2.") && html.includes("<ins>b</ins>") && html.includes("Saved."));
+  assert.ok(!/<script|<link|src=/i.test(html), "no scripts or outside files");
+});
+
 await Promise.all(pending);
 console.log(`\n${passed} Draft Desk tests passed.`);

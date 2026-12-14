@@ -150,7 +150,8 @@
     <div class="dd-rb-group" data-feature="history-history">
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-icon="list" id="dd-history-toggle" data-act="showHistory" aria-controls="dd-compare" aria-expanded="true" title="Show every step: versions, what you sent and the feedback">Show history</button>
-        <button type="button" class="dd-rbb" data-icon="record" data-act="record" title="Download the AI-use record for this draft (.md)">AI-use record</button>
+        <button type="button" class="dd-rbb" id="dd-view-record" data-icon="record" data-act="viewRecord" title="Read the AI-use record for this draft here, then print it or save it">View record</button>
+        <button type="button" class="dd-rbb" data-icon="markdown" data-act="record" title="Download the AI-use record for this draft (.md)">Download record</button>
       </div>
       <span class="dd-rb-cap">History</span>
     </div>
@@ -274,6 +275,8 @@
           <label class="dd-small">From <select id="dd-cmp-a"></select></label>
           <label class="dd-small">to <select id="dd-cmp-b"></select></label>
           <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-cmp-swap" type="button" title="Swap versions" aria-label="Swap versions">&#8646;</button>
+          <span class="dd-bar-gap"></span>
+          <button class="dd-btn dd-btn-small" id="dd-cmp-save" type="button" title="Save this comparison as one .html file that opens in any browser and prints well">Save as a web page</button>
         </div>
         <p class="dd-small" id="dd-cmp-stats" aria-live="polite"></p>
         <div class="dd-diff" id="dd-diff" tabindex="0" aria-label="Changes between the two versions"></div>
@@ -283,7 +286,7 @@
         </div>
       </div>
       <h2 class="dd-step-title" id="dd-history-heading">History</h2>
-      <p class="dd-small">Every step is kept: each version of your draft, what you sent, the tool and settings, and the feedback. Download it as an AI-use record from the buttons above.</p>
+      <p class="dd-small">Every step is kept: each version of your draft, what you sent, the tool and settings, and the feedback. <button class="dd-linkbtn" type="button" data-act="viewRecord">View the AI-use record</button> to read it all in one place, then print it or save it.</p>
       <ol class="dd-history" id="dd-history"></ol>
     </div>
   </section>
@@ -391,6 +394,10 @@
         <h1 id="dd-drafts-heading">Your drafts</h1>
         <button class="dd-btn dd-btn-primary dd-btn-big" id="dd-new-piece" type="button" data-icon="plus">New draft</button>
         <label class="dd-btn dd-btn-big dd-file" data-icon="open">Open a file<input type="file" class="dd-open-file" accept=".docx,.txt,.md,.markdown,text/plain,text/markdown"/></label>
+        <span class="dd-home-backup-btns" data-feature="drafts-backup">
+          <button class="dd-btn" type="button" data-icon="backup" data-act="backup" title="Download one file that holds all your drafts, with their versions and feedback">Back up all drafts</button>
+          <label class="dd-btn dd-file" data-icon="restore" title="Add the drafts from a backup file">Restore a backup<input id="dd-restore" type="file" accept=".json,application/json"/></label>
+        </span>
         <span class="dd-bar-gap"></span>
         <label class="dd-home-pick" id="dd-project-filter-wrap" hidden>Project
           <select id="dd-project-filter"><option value="">All projects</option></select>
@@ -428,13 +435,9 @@
         <p class="dd-small">Deleted drafts stay here for 30 days, with their versions and feedback. Bring one back, or delete it for good.</p>
         <ul class="dd-trash-list" id="dd-trash-list"></ul>
       </section>
-      <section class="dd-home-backup" data-feature="drafts-backup" aria-labelledby="dd-backup-heading">
+      <section class="dd-home-backup" aria-labelledby="dd-backup-heading">
         <h2 id="dd-backup-heading">Back up your drafts</h2>
-        <p class="dd-small" id="dd-storage-note">Everything is saved in this browser on this computer only, and clearing browser data deletes it. Back up regularly: one file holds all your drafts, with their versions and feedback.</p>
-        <div class="dd-paste-row">
-          <button class="dd-btn" type="button" data-icon="backup" data-act="backup" title="Download a backup of all your drafts">Back up all drafts</button>
-          <label class="dd-btn dd-file" data-icon="restore" title="Add the drafts from a backup file">Restore from a backup<input id="dd-restore" type="file" accept=".json,application/json"/></label>
-        </div>
+        <p class="dd-small" id="dd-storage-note">Everything is saved in this browser on this computer only, and clearing browser data deletes it. Back up regularly with Back up all drafts at the top of this page: one file holds all your drafts, with their versions and feedback. Restore a backup adds the drafts from that file.</p>
       </section>
       <datalist id="dd-project-names"></datalist>
     </div>
@@ -467,15 +470,21 @@
   </section>
 </main>
 
-<!-- Settings: for all drafts. -->
-<div class="dd-overlay" id="dd-settings" hidden>
-  <div class="dd-sheet" role="dialog" aria-modal="true" aria-labelledby="dd-settings-heading">
-    <div class="dd-sheet-head">
-      <h1 id="dd-settings-heading">Settings for all drafts</h1>
-      <span class="dd-bar-gap"></span>
-      <button class="dd-btn dd-btn-primary" data-close type="button">Done</button>
-    </div>
-    <section class="dd-sheet-section" data-feature="set-screen">
+<!-- Settings: a full page for what applies to all drafts (after ChordMusic): a header that stays
+     put with Close, a list of sections on the left, the sections as cards, and a Top button.
+     Each draft's own choices stay on its Options tab. -->
+<div class="dd-settings-page" id="dd-settings" role="dialog" aria-modal="true" aria-labelledby="dd-settings-heading" hidden>
+  <div class="dd-set-header">
+    <h1 id="dd-settings-heading">Settings <span class="dd-set-for">for all drafts</span></h1>
+    <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-set-options" type="button" title="Project, tutor settings and how the draft that is open looks">This draft&rsquo;s options</button>
+    <span class="dd-bar-gap"></span>
+    <span class="dd-small dd-set-saved">Changes are saved as you make them</span>
+    <button class="dd-btn dd-btn-primary" data-close type="button" data-icon="close">Close</button>
+  </div>
+  <div class="dd-set-body">
+    <nav class="dd-set-nav" id="dd-set-nav" aria-label="Settings sections"></nav>
+    <div class="dd-set-content">
+    <section class="dd-sheet-section dd-set-group" id="dd-set-screen" data-feature="set-screen">
       <h2>Screen</h2>
       <div class="dd-grid">
         <label>Colours
@@ -484,14 +493,17 @@
       </div>
       <p class="dd-small">Only changes the screen. Downloads, Word files and what is sent to the tutor stay the same.</p>
     </section>
-    <section class="dd-sheet-section" data-feature="set-word">
+    <section class="dd-sheet-section dd-set-group" id="dd-set-word" data-feature="set-word">
       <h2>Word and clipboard</h2>
+      <p class="dd-small">When you paste text with formatting, such as from Word, Draft Desk asks how to paste it. If you ticked "Don't ask again", this brings the question back.</p>
       <button type="button" class="dd-btn dd-btn-quiet" id="dd-paste-reset">Ask again before rich paste</button>
+    </section>
+    <section class="dd-sheet-section dd-set-group" id="dd-set-diag" data-feature="set-diag">
       <h2>Connection diagnostics</h2>
       <p class="dd-small">Direct requests stay in Draft Desk history. Signing in with ChatGPT does not create a chat in your sidebar. Local diagnostics include timing, provider and counts. They exclude writing, replies and keys.</p>
       <button type="button" class="dd-btn dd-btn-quiet" id="dd-logs">View or export log</button>
     </section>
-    <section class="dd-sheet-section" id="dd-ai-section" data-feature="set-ai">
+    <section class="dd-sheet-section dd-set-group" id="dd-ai-section" data-feature="set-ai">
       <h2>How you use AI</h2>
       <fieldset class="dd-sub dd-ai-modes">
         <legend class="dd-sr">How Draft Desk reaches the AI</legend>
@@ -591,7 +603,7 @@
 
       <p class="dd-note" id="dd-ai-safety" hidden>With sign-in or an API key, Draft Desk sends your writing and settings to that AI service, under its terms and privacy policy, and any cost is charged to your account there. These options are meant for adults, or for younger students with a parent's or guardian's agreement. Follow your course rules on AI use. If a request fails, you can always copy the prompt into a chat instead.</p>
     </section>
-    <section class="dd-sheet-section" data-feature="set-defaults">
+    <section class="dd-sheet-section dd-set-group" id="dd-set-defaults" data-feature="set-defaults">
       <h2>Defaults for every draft</h2>
       <p class="dd-small">A draft can change these in its own Options.</p>
       <div class="dd-grid">
@@ -608,11 +620,11 @@
       <h3 class="dd-h3">How drafts look</h3>
       <div class="dd-layout dd-layout-wide" data-layout-host="default"></div>
     </section>
-    <section class="dd-sheet-section" data-feature="set-backup" id="dd-autobackup-section">
+    <section class="dd-sheet-section dd-set-group" data-feature="set-backup" id="dd-autobackup-section">
       <h2>Automatic backup to a folder</h2>
-      <p class="dd-small" id="dd-autobackup-web">In the desktop app, Draft Desk can keep a backup of all your drafts in a folder you choose, such as a OneDrive, Google Drive or Dropbox folder, so it is copied to your other computers too. In a browser, use File, then Back up all drafts.</p>
+      <p class="dd-small" id="dd-autobackup-web">In the desktop app, Draft Desk can keep a backup of all your drafts in a folder you choose, such as a OneDrive, Google Drive or Dropbox folder, so it is copied to your other computers too. In a browser, use Back up all drafts at the top of the Drafts page.</p>
       <div id="dd-autobackup-desk" hidden>
-        <p class="dd-small">Each time you save a version, and when you close Draft Desk, it writes <code>draft-desk-backup.json</code> to the folder, and keeps one copy a day for the last 14 days. Restore one with File, then Restore a backup.</p>
+        <p class="dd-small">Each time you save a version, and when you close Draft Desk, it writes <code>draft-desk-backup.json</code> to the folder, and keeps one copy a day for the last 14 days. Restore one with Restore a backup, at the top of the Drafts page.</p>
         <p class="dd-ai-state" id="dd-autobackup-state"></p>
         <div class="dd-sheet-buttons">
           <button class="dd-btn dd-btn-quiet" id="dd-autobackup-choose" type="button">Choose a folder…</button>
@@ -621,14 +633,30 @@
         </div>
       </div>
     </section>
-    <section class="dd-sheet-section">
+    <section class="dd-sheet-section dd-set-group" id="dd-set-simple">
       <h2>Simple view</h2>
       <p class="dd-small">The simple view hides parts of Draft Desk that a student does not need yet. Nothing is hidden for now: this is where a parent or teacher will later choose what to show. Untick a part to hide it while the simple view is on.</p>
       <label class="dd-check"><input type="checkbox" id="dd-simple-on"/> Use the simple view</label>
       <div id="dd-feature-table" class="dd-feature-table"></div>
       <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-feature-reset" type="button">Show everything again</button>
     </section>
-    <p class="dd-small"><button class="dd-linkbtn" type="button" data-about>About Draft Desk and what&rsquo;s new</button></p>
+    </div>
+  </div>
+  <button class="dd-set-top" id="dd-set-top" type="button" hidden title="Back to the top of Settings">&uarr; Top</button>
+</div>
+
+<!-- The AI-use record, read in the app; Print, Download (.md) and Save as a web page. -->
+<div class="dd-overlay" id="dd-record" hidden>
+  <div class="dd-sheet dd-record-sheet" role="dialog" aria-modal="true" aria-labelledby="dd-record-heading">
+    <div class="dd-sheet-head">
+      <h1 id="dd-record-heading">AI-use record</h1>
+      <span class="dd-bar-gap"></span>
+      <button class="dd-btn dd-btn-small" id="dd-record-print" type="button">Print</button>
+      <button class="dd-btn dd-btn-small" id="dd-record-md" type="button" title="The same record as a Markdown (.md) file">Download .md</button>
+      <button class="dd-btn dd-btn-small" id="dd-record-html" type="button" title="One .html file that opens in any browser">Save as a web page</button>
+      <button class="dd-btn dd-btn-primary" data-close type="button">Close</button>
+    </div>
+    <div class="dd-record-body dd-fb-body" id="dd-record-body" tabindex="0"></div>
   </div>
 </div>
 
