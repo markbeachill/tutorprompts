@@ -4,6 +4,10 @@ Ideas for Draft Desk (web and desktop) that are not built yet. Nothing here is l
 
 Status words: **idea** (not agreed), **agreed** (Mark wants it, not started), **in progress**, **done** (move a line to `project-docs/draft-desk.md` and delete it here).
 
+## Next steps (to-do)
+
+- **Give the Drafts page its own look.** Status: done in 0.8.0 (raised by Mark, 14 December 2026; see `project-docs/draft-desk.md`). The page where you choose which draft to work on is laid out like a draft: it keeps the draft's top bar (title, version badge, Save version) and the File, Draft, Ask AI tutor and other tabs, even though no draft is open. It should be a home page of its own, as ChordMusic's Songs screen is: its own simple header (Draft Desk, Settings), the list or tiles of drafts, **+ New draft** and **Open a file**, and nothing that belongs to one draft. Opening a draft brings in the draft's top bar and tabs; **‹ Drafts** goes back. Check D4 in the UI review before and after. Rough size: small to medium (markup in `app.html`, `#dd-main[data-tab="drafts"]` rules in the CSS, the top bar and tab row hidden in `app.js`).
+
 ## Writing-process history ("show my process")
 
 Status: idea (raised by Mark, 12 December 2026).
@@ -59,3 +63,51 @@ Built as a pilot in December 2026 (current truth: `project-docs/draft-desk.md`, 
 - **Real AI-chat testing of the app prompts.** Status: agreed next step. Run the manual test cards in `project-docs/draft-desk.md` for WT3, WT4, WT2 and ST2 in at least ChatGPT, Claude, Gemini and Copilot, including free plans.
 - **App test cards in the audit pack.** Status: idea. The audit pack's cards assume the menu route; add cards for app prompts once the manual tests settle.
 - **More tools.** Status: idea. Candidates once the pilot is tested: SW3 (AI-use record), AT3 (descriptive vs analytical), WT8 (flow).
+
+## Ideas from ChordMusic
+
+Status: all **idea**, for discussion (raised by Mark, 14 December 2026). Compared ChordMusic 5.67.0 (github.com/markbeachill/chordmusic: `AGENTS.md`, `CHANGELOG.md`, `tools/`, `docs/`, `src/feature-levels.js`) with Draft Desk 0.7.0 (`docs/draft-desk/`, `desktop/`, `tools/ui-review/`, `project-docs/draft-desk.md`). Nothing here changes the prompt libraries or app prompts: every item is app, tooling or docs work.
+
+Sizes: **S** about a day or less, **M** a few days, **L** a week or more.
+
+### Bigger ideas: ChordMusic features turned into writing features
+
+Mark asked for imagination (14 December 2026): these take what ChordMusic does for a player and ask what the same idea does for a student writer. All keep the rules: the student does the writing, nothing from the AI goes into the draft, and nothing here changes the prompt libraries. Listed most promising first.
+
+A. **My Practice → My writing practice.** *ChordMusic:* My Practice has exercises in families, a routine for today, a plan you can edit, progress by day and trends. *Draft Desk:* every WT4-S review already records each mistake with its type. Keep a running list of **the mistakes I keep making** across all drafts (comma splices, apostrophes, tense shifts…), with trends ("8 in Essay 1, 2 in Essay 3"). A short **practice routine** for today drills the top one or two with made-up sentences (as WT5's examples do), never the student's assessed work. This is the strongest idea: it turns one-off feedback into learning over time. **Size: L** (a new app prompt variant for drills, the mistake store, the practice screen).
+
+B. **Practise this song → Work on this draft.** *ChordMusic:* Practise this song builds a plan from the song: its trouble spots, the hard changes, then play it through. The review of it says: start from the real passage, work on what's hard, then play it again in context. *Draft Desk:* **Work on this draft** builds a plan from the draft's feedback: the two or three issues that matter most, each linked to the sentences it is about, with a step to fix it, then **Ask again** on just those paragraphs to check. Close to SW2 (feedback to action plan), but done in the app with ticks. **Size: M.**
+
+C. **Trouble spots → feedback pinned to the draft.** *ChordMusic:* you mark a trouble spot on a line, and karaoke and the practice plan know where it is. *Draft Desk:* each point in the feedback links to the sentence or paragraph it is about: click it and the draft scrolls there and highlights it; a margin marker in the draft shows where feedback is waiting. The WT4-S JSON already gives sentence numbers; for other tools, match quoted phrases. **Size: M.**
+
+D. **Karaoke → Read it aloud.** *ChordMusic:* karaoke highlights each line as the song plays. *Draft Desk:* **Read aloud** reads the student's own draft with the computer's voice (the browser's speech, no AI, nothing sent) and highlights each sentence as it goes. Hearing a draft is the classic way to catch missing words and tangled sentences, and it helps EAL and dyslexic students. Speed control and "read this paragraph". **Size: S–M.**
+
+E. **Music stand → Read-through mode.** *ChordMusic:* the Music stand shows a song a page at a time on an iPad on a stand, with big text. *Draft Desk:* a read-only, full-screen **Read through** that shows one paragraph at a time with the paragraph's role (from WT3-P, if the student asked for it) under it, so the student checks the line of argument without being tempted to tinker. **Size: S.**
+
+F. **Session screen → Tutor session screen.** *ChordMusic:* the Session screen puts the whole song on a TV for a group. *Draft Desk:* for the later classroom stage, a **Show to my tutor** screen: big text, numbered sentences and paragraphs, so a teacher and student (or a class looking at a made-up example) can talk about "paragraph 3, sentence 2". **Size: S–M.**
+
+G. **The Songbook → Practice drafts.** *ChordMusic:* public-domain songs come with the app, so a new user can try everything before adding their own. *Draft Desk:* a few **practice drafts** written for the purpose (a weak paragraph with typical mistakes, a descriptive essay that needs analysis, a muddled structure), at GCSE, A level and university level, so a student can try each tool safely and a teacher can demo it. They also make the UI review and real-chat testing repeatable. **Size: S–M** (writing them is most of the work).
+
+H. **Editions → Draft Desk for school or university.** *ChordMusic:* Guitar or Ukulele Edition sets the starting setup, with an edition link on the website. *Draft Desk:* a first-run choice (**School: GCSE or A level**, **College**, **University**) sets the level default, the tools shown first, the words used ("essay", "assignment", "dissertation") and the practice drafts offered. **Size: S.**
+
+I. **Setlists and songbooks → Assignments and a portfolio.** *ChordMusic:* setlists group songs, and a songbook is a PDF of a setlist. *Draft Desk:* group drafts into an **assignment or module** folder, and export a **portfolio**: the final versions, the version history summary and the AI-use record for each, in one file, for a course that asks how AI was used. Goes well with "show my process" above. **Size: M.**
+
+J. **AI Helper's "what the AI changed or guessed" → "what the tutor wasn't sure about".** *ChordMusic 5.13:* every AI answer ends with a list of what it changed or guessed, so the player can check those spots. *Draft Desk:* feedback can end with **what the tutor was unsure of** (for example "I don't know your marking criteria", "this may be a subject term"), shown as a short list the student checks, which teaches that the tutor can be wrong. This needs an app-pack change (paste-back rules or variant), not a library change. **Size: S–M**, plus real-chat testing.
+
+K. **The website's paste box → paste on the TutorPrompts home page.** *ChordMusic 5.66:* the home page has a paste box that hands the sheet straight to the web player. *Draft Desk:* a box on the Draft Desk intro page (and maybe the TutorPrompts home page): paste a paragraph, choose what you want help with, and Draft Desk opens with it as a new draft on the Ask step. It's the shortest path from "I have a paragraph" to the tutor. Kept in the browser; nothing is sent. **Size: S.**
+
+L. **The microphone → talk it through.** *ChordMusic:* the app listens to the player. *Draft Desk:* **Talk it through** lets a stuck student say what they mean into the computer (the browser's own dictation) into a notes box beside the draft, not the draft, then write it themselves. Speaking first is a known way past a blank page. Check browser support and privacy (some browsers send speech to a server) before going further. **Size: M.**
+
+M. **The sound test kit → a reply test kit.** *ChordMusic 5.63:* recordings are registered, every detector runs on them, and each run's results are kept to compare. *Draft Desk:* register real AI replies (by provider and model) and run Draft Desk's paste-back and WT4-S readers over them, with results per run: which chats keep the format, which break it, and whether a change to the reader helps. It is the tool for the agreed "test WT4-S in real chats" step. **Size: M.**
+
+### Tooling and polish
+
+Status: **done** in Draft Desk 0.8.0 (Mark: "do all the tooling and polish changes", 14 December 2026). The current truth is `project-docs/draft-desk.md` ("Screen: home page, dark theme, simple view, help", "The names we use"), `project-docs/draft-desk-tasks.md` and `tools/ui-review/README.md`. Built: dark theme; review notes, dark captures and a Steadiness check in the UI review; written UI review papers (`project-docs/draft-desk-ui-review.md`); the "when you change a screen" rule in `CLAUDE.md`; Recently deleted with Undo and app message boxes; the names table and test; the simple view as an empty frame (Mark: later for a parent to restrict features and settings, empty for now); the bundled Atkinson Hyperlegible Next font; ribbon layout rules and test; the student guide with pictures from the UI review, and Help (F1); release notes rules and test; a desktop smoke test in CI; the maintenance tasks page; a check of the intro and guide pages; automatic backup to a folder in the desktop app (the first step towards sync).
+
+Still open from that list:
+
+- **Simple view for parents.** Status: idea. Choose what to hide, settings included, and lock it (for example with a parent PIN), now that the frame exists.
+- **Sync between computers.** Status: idea. Automatic backup to a cloud folder covers one direction; real sync (merging two computers' changes) is still a later step, after "Save pieces as files in a folder".
+- **Website style rules for the whole TutorPrompts site.** Status: idea. Only the Draft Desk intro and guide pages are checked now.
+
+**Not carried over:** phone and iPhone layouts (Draft Desk is for laptops and desktops), the microphone and practice features, and the shared desktop/web fragment syncing (Draft Desk's desktop app already loads the same web files).

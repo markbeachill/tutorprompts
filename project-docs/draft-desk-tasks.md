@@ -1,0 +1,46 @@
+# Draft Desk: maintenance tasks
+
+How to run every job that keeps Draft Desk working: the tests, the UI review, the guide's pictures, the desktop app and a release. After ChordMusic's `docs/how-to/maintenance-tasks.md`. Run commands from the repository root. In PowerShell type **one command per line** (PowerShell does not understand `&&`).
+
+## Commands at a glance
+
+| Command | What it does | Time | Result |
+|---|---|---|---|
+| `node src/draft-desk/test-core.mjs` | Contract tests: prompt filling, reading replies, sentences, diffs, layout, Word | seconds | `NN Draft Desk tests passed.` |
+| `node src/draft-desk/test-ui.mjs` | Screen rules: simple view table, ribbon rules, names, dark colours, the intro and guide pages, fonts, guide pictures | a second | `NN Draft Desk screen tests passed.` |
+| `node src/draft-desk/test-release.mjs` | The version, the changelog rules and the installer links | a second | `Draft Desk X.Y.Z release … passed` |
+| `python scripts/library_fingerprint.py` | Checks the prompt libraries are byte-for-byte unchanged | seconds | `Library outputs unchanged (300 files).` |
+| `node tools/ui-review/run.mjs` | Pictures of every screen at desktop, laptop, iPad and dark sizes, the Steadiness check, and the review page | about 3–5 min | `UI review/index.html` |
+| `node tools/ui-review/run.mjs laptop D` | Just one size and group (or one screen: `laptop D4`) | under a minute | the same page, those pictures retaken |
+| `node tools/ui-review/run.mjs steady` | Just the Steadiness check, at each size | under a minute | the review page's Steadiness view |
+| `node tools/ui-review/run.mjs --check` | Checks the review's scenes and files without a browser (CI runs it) | seconds | `Checked NN scenes …` |
+| `node tools/ui-review/run.mjs --guide` | Copies the guide's pictures from the last review into `docs/draft-desk/img/` | a second | `Copied 10 pictures …` |
+| `cd desktop`, then `npm install`, then `npm start` | Runs the desktop app from the code (Node 22) | a minute the first time | the app opens |
+| `npm run smoke` (in `desktop/`) | Opens the real desktop window with a temporary profile and checks the app starts; on Linux without a screen, `xvfb-run -a npm run smoke` | 10–20 s | `Draft Desk smoke test passed: ok …` |
+| `npm run check` (in `desktop/`) | Copies the web files into `desktop/web/` and checks nothing is missing | seconds | `desktop/web OK` |
+| `cd src/draft-desk/editor`, then `npm install`, then `npm run build` | Rebuilds the vendored CodeMirror editor | a minute | `docs/draft-desk/vendor/codemirror-editor.js` |
+
+## Which task, when
+
+| You've… | Run |
+|---|---|
+| changed any Draft Desk code | `test-core.mjs`, `test-ui.mjs`, and `library_fingerprint.py` before and after |
+| changed what a screen looks like | the UI review for that screen (`node tools/ui-review/run.mjs laptop D4`, and `dark D4`), then look at it and at the Steadiness view |
+| added a screen | a `catalog.json` entry (next free id in its group), then the review for it |
+| added a button, ribbon group or Settings section | give it a `data-feature` row in `js/features.js`, follow the ribbon rules and the names table (`project-docs/draft-desk.md`), then `test-ui.mjs` |
+| changed a screen the guide shows (drafts, draft, Ask steps 1, 2 and 4, paste, feedback, versions, options, dark) | `node tools/ui-review/run.mjs laptop D1 D4 T1 T3 T5 T6 T7 V1 S1`, `node tools/ui-review/run.mjs dark D1`, then `node tools/ui-review/run.mjs --guide`, and read `guide.html` again |
+| changed `desktop/` | `npm run smoke` and `npm run check` in `desktop/` |
+| finished a version | the release steps below |
+
+## Making a release
+
+1. Raise the version in `desktop/package.json` and `desktop/package-lock.json` (`npm version X.Y.Z --no-git-tag-version` in `desktop/`).
+2. Add an entry at the top of `docs/draft-desk/js/releases.js`: a headline in plain words, the date, and one line per change saying what the student can now do (rules at the top of the file). A release of fixes only is `minor: true`, headline "Minor updates: …".
+3. Run `test-release.mjs`, `test-ui.mjs`, `test-core.mjs` and the UI review.
+4. After the change is on `main`, push a tag `desktop-vX.Y.Z` (or publish a GitHub release with it). The **Build Draft Desk desktop app** workflow builds the three installers, after a smoke test on Linux, and attaches them. The intro page offers the new downloads once all four files are there.
+
+## Before the first time
+
+- Node 22 or later, and Chrome, Edge or Firefox for the UI review (set `DD_BROWSER` to its path if it is not found; on Linux as root also set `DD_BROWSER_ARGS=--no-sandbox`).
+- Python 3 for the library scripts.
+- `npm install` in `desktop/` for the desktop app and its smoke test.

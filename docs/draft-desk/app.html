@@ -5,6 +5,7 @@
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Draft Desk (pilot) | AI Personal Tutor Toolkit</title>
 <meta content="Draft Desk: write in your own editor, send a tutor tool with your writing to your own AI chat, and keep the feedback beside your draft while you revise." name="description"/>
+<script src="js/theme.js"></script>
 <link href="css/draft-desk.css" rel="stylesheet"/>
 </head>
 <body class="dd-body">
@@ -12,6 +13,7 @@
 
 <!-- Top bar: the draft, its version and the few actions used all the time. -->
 <header class="dd-bar">
+  <strong class="dd-home-name">Draft Desk</strong>
   <button class="dd-btn dd-btn-quiet" id="dd-drafts-btn" type="button" title="All your drafts">&lsaquo; Drafts</button>
   <label class="dd-sr" for="dd-piece-title">Title of this draft</label>
   <input class="dd-title" id="dd-piece-title" type="text" maxlength="120" placeholder="Title of this draft"/>
@@ -22,29 +24,35 @@
   <button class="dd-btn dd-btn-quiet" id="dd-unfold" type="button" hidden title="Show the tabs again">Show tabs &#9662;</button>
   <button class="dd-btn dd-btn-primary" id="dd-save" type="button" title="Save this draft as a new version (Ctrl+S)">Save version</button>
   <button id="dd-running" class="dd-btn dd-btn-primary" hidden>View progress</button>
+  <a class="dd-btn dd-btn-quiet" id="dd-help-btn" href="guide.html" target="_blank" rel="noopener" title="How to use Draft Desk (F1)">Help</a>
   <button class="dd-btn dd-btn-quiet" id="dd-settings-btn" type="button" aria-haspopup="dialog" title="Settings for all your drafts">&#9881; Settings</button>
 </header>
 
 <!-- Tabs, Word style. File, Draft and Versions have a ribbon of buttons under them. -->
 <nav class="dd-tabs-bar" id="dd-tabs-bar" aria-label="Draft Desk">
   <div class="dd-tabs" role="tablist" aria-label="Draft Desk tabs">
-    <button class="dd-tab" role="tab" id="dd-tab-file" aria-selected="false" type="button" tabindex="-1">File</button>
-    <button class="dd-tab" role="tab" id="dd-tab-draft" aria-selected="true" type="button">Draft</button>
-    <button class="dd-tab" role="tab" id="dd-tab-ask" aria-controls="dd-panel-ask" aria-selected="false" type="button" tabindex="-1">Ask AI tutor</button>
-    <button class="dd-tab" role="tab" id="dd-tab-paste" aria-controls="dd-paste-page" aria-selected="false" type="button" tabindex="-1">Paste reply</button>
-    <button class="dd-tab" role="tab" id="dd-tab-feedback" aria-controls="dd-panel-feedback" aria-selected="false" type="button" tabindex="-1">Feedback <span class="dd-badge" id="dd-feedback-count"></span></button>
-    <button class="dd-tab" role="tab" id="dd-tab-history" aria-controls="dd-panel-history" aria-selected="false" type="button" tabindex="-1">Versions and history</button>
-    <button class="dd-tab" role="tab" id="dd-tab-options" aria-controls="dd-options-page" aria-selected="false" type="button" tabindex="-1">Options</button>
+    <button class="dd-tab" role="tab" data-feature="tab-file" id="dd-tab-file" aria-selected="false" type="button" tabindex="-1">File</button>
+    <button class="dd-tab" role="tab" data-feature="tab-draft" id="dd-tab-draft" aria-selected="true" type="button">Draft</button>
+    <button class="dd-tab" role="tab" data-feature="tab-ask" id="dd-tab-ask" aria-controls="dd-panel-ask" aria-selected="false" type="button" tabindex="-1">Ask AI tutor</button>
+    <button class="dd-tab" role="tab" data-feature="tab-paste" id="dd-tab-paste" aria-controls="dd-paste-page" aria-selected="false" type="button" tabindex="-1">Paste reply</button>
+    <button class="dd-tab" role="tab" data-feature="tab-feedback" id="dd-tab-feedback" aria-controls="dd-panel-feedback" aria-selected="false" type="button" tabindex="-1">Feedback <span class="dd-badge" id="dd-feedback-count"></span></button>
+    <button class="dd-tab" role="tab" data-feature="tab-history" id="dd-tab-history" aria-controls="dd-panel-history" aria-selected="false" type="button" tabindex="-1">Versions and history</button>
+    <button class="dd-tab" role="tab" data-feature="tab-options" id="dd-tab-options" aria-controls="dd-options-page" aria-selected="false" type="button" tabindex="-1">Options</button>
   </div>
   <span class="dd-bar-gap"></span>
   <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-ribbon-toggle" type="button" aria-pressed="false" title="Show or collapse the buttons under the tabs">Collapse &#9652;</button>
   <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-fold" type="button" title="Hide the tabs and buttons: just the draft">Hide</button>
 </nav>
 
-<!-- Ribbons -->
+<!-- Ribbons. The layout rules (after ChordMusic's ribbon, checked by src/draft-desk/test-ui.mjs):
+     - every group has one caption (.dd-rb-cap) naming what it holds, and a data-feature row in js/features.js;
+       the word count group (.dd-rb-end) is the only group without either;
+     - a group holds buttons or one row of related settings; captions and buttons are plain words, with no "…";
+     - groups fold onto a new line rather than wrap inside themselves; at 1280 wide each ribbon is at most two rows
+       (the UI review's steadiness check measures it). -->
 <div class="dd-ribbon" id="dd-ribbon">
   <div class="dd-rb" id="dd-rb-file" role="toolbar" aria-label="File" hidden>
-    <div class="dd-rb-group">
+    <div class="dd-rb-group" data-feature="file-drafts">
       <span class="dd-rb-cap">Drafts</span>
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-act="newDraft">New draft</button>
@@ -53,7 +61,7 @@
         <button type="button" class="dd-rbb" data-act="drafts">All drafts</button>
       </div>
     </div>
-    <div class="dd-rb-group">
+    <div class="dd-rb-group" data-feature="file-edit">
       <span class="dd-rb-cap">Edit</span>
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-cmd="cut">Cut</button>
@@ -62,7 +70,7 @@
         <button type="button" class="dd-rbb" data-cmd="selectAll">Select all</button>
       </div>
     </div>
-    <div class="dd-rb-group">
+    <div class="dd-rb-group" data-feature="file-save">
       <span class="dd-rb-cap">Save</span>
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-act="saveVersion">Save version</button>
@@ -70,14 +78,14 @@
         <button type="button" class="dd-rbb" data-act="downloadDocx">Download for Word (.docx)</button>
       </div>
     </div>
-    <div class="dd-rb-group">
+    <div class="dd-rb-group" data-feature="file-backup">
       <span class="dd-rb-cap">Backup</span>
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-act="backup">Back up all drafts</button>
         <label class="dd-rbb dd-file">Restore a backup<input id="dd-restore" type="file" accept=".json,application/json"/></label>
       </div>
     </div>
-    <div class="dd-rb-group">
+    <div class="dd-rb-group" data-feature="file-record">
       <span class="dd-rb-cap">Record</span>
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-act="record">AI-use record (.md)</button>
@@ -87,7 +95,7 @@
   </div>
 
   <div class="dd-rb" id="dd-rb-draft" role="toolbar" aria-label="Draft" hidden>
-    <div class="dd-rb-group">
+    <div class="dd-rb-group" data-feature="draft-format">
       <span class="dd-rb-cap">Format</span>
       <div class="dd-rb-btns dd-toolbar" id="dd-toolbar" role="toolbar" aria-label="Formatting" aria-controls="dd-editor">
         <button type="button" class="dd-tb" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">&#x21B6;</button>
@@ -107,14 +115,14 @@
         <button type="button" class="dd-tb" data-cmd="clear" title="Clear formatting from the selection or line" aria-label="Clear formatting">Clear</button>
       </div>
     </div>
-    <div class="dd-rb-group">
+    <div class="dd-rb-group" data-feature="draft-redraft">
       <span class="dd-rb-cap">Redraft</span>
       <div class="dd-rb-btns"><button type="button" class="dd-rbb" id="dd-rewrite-beside" title="Rewrite each paragraph yourself, next to the original">Rewrite beside the original</button></div>
     </div>
     <div class="dd-rb-group dd-rb-end">
       <div class="dd-rb-btns"><span class="dd-count" id="dd-count" aria-live="polite"></span></div>
     </div>
-    <div class="dd-rb-group dd-rb-display">
+    <div class="dd-rb-group dd-rb-display" data-feature="draft-screen">
       <span class="dd-rb-cap">Screen only</span>
       <div class="dd-rb-btns dd-layout" data-layout-host="piece"></div>
       <button type="button" class="dd-linkbtn" data-act="layoutDefault">Use for all new drafts</button>
@@ -122,7 +130,7 @@
   </div>
 
   <div class="dd-rb" id="dd-rb-history" role="toolbar" aria-label="Versions and history" hidden>
-    <div class="dd-rb-group">
+    <div class="dd-rb-group" data-feature="history-versions">
       <span class="dd-rb-cap">Versions</span>
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-act="saveVersion">Save version</button>
@@ -131,7 +139,7 @@
         <button type="button" class="dd-rbb" data-act="goBack">Go back to a version</button>
       </div>
     </div>
-    <div class="dd-rb-group">
+    <div class="dd-rb-group" data-feature="history-history">
       <span class="dd-rb-cap">History</span>
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" id="dd-history-toggle" data-act="showHistory" aria-controls="dd-compare" aria-expanded="true">Show history</button>
@@ -388,6 +396,11 @@
         <p class="dd-small">Pasted text is saved as version v0 of the new draft.</p>
       </form>
       <div class="dd-piece-grid" id="dd-piece-grid"></div>
+      <section class="dd-trash" id="dd-trash" aria-labelledby="dd-trash-heading" hidden>
+        <h2 id="dd-trash-heading">Recently deleted</h2>
+        <p class="dd-small">Deleted drafts stay here for 30 days, with their versions and feedback. Bring one back, or delete it for good.</p>
+        <ul class="dd-trash-list" id="dd-trash-list"></ul>
+      </section>
       <p class="dd-small" id="dd-storage-note">Everything is saved in this browser on this computer only. Back up regularly from the File tab: clearing browser data deletes it.</p>
     </div>
   </section>
@@ -424,14 +437,23 @@
       <span class="dd-bar-gap"></span>
       <button class="dd-btn dd-btn-primary" data-close type="button">Done</button>
     </div>
-    <section class="dd-sheet-section">
+    <section class="dd-sheet-section" data-feature="set-screen">
+      <h2>Screen</h2>
+      <div class="dd-grid">
+        <label>Colours
+          <select id="dd-theme"></select>
+        </label>
+      </div>
+      <p class="dd-small">Only changes the screen. Downloads, Word files and what is sent to the tutor stay the same.</p>
+    </section>
+    <section class="dd-sheet-section" data-feature="set-word">
       <h2>Word and clipboard</h2>
       <button type="button" class="dd-btn dd-btn-quiet" id="dd-paste-reset">Ask again before rich paste</button>
       <h2>Connection diagnostics</h2>
       <p class="dd-small">Direct requests stay in Draft Desk history. Signing in with ChatGPT does not create a chat in your sidebar. Local diagnostics include timing, provider and counts. They exclude writing, replies and keys.</p>
       <button type="button" class="dd-btn dd-btn-quiet" id="dd-logs">View or export log</button>
     </section>
-    <section class="dd-sheet-section" id="dd-ai-section">
+    <section class="dd-sheet-section" id="dd-ai-section" data-feature="set-ai">
       <h2>How you use AI</h2>
       <fieldset class="dd-sub dd-ai-modes">
         <legend class="dd-sr">How Draft Desk reaches the AI</legend>
@@ -531,7 +553,7 @@
 
       <p class="dd-note" id="dd-ai-safety" hidden>With sign-in or an API key, Draft Desk sends your writing and settings to that AI service, under its terms and privacy policy, and any cost is charged to your account there. These options are meant for adults, or for younger students with a parent's or guardian's agreement. Follow your course rules on AI use. If a request fails, you can always copy the prompt into a chat instead.</p>
     </section>
-    <section class="dd-sheet-section">
+    <section class="dd-sheet-section" data-feature="set-defaults">
       <h2>Defaults for every draft</h2>
       <p class="dd-small">A draft can change these in its own Options.</p>
       <div class="dd-grid">
@@ -548,10 +570,32 @@
       <h3 class="dd-h3">How drafts look</h3>
       <div class="dd-layout dd-layout-wide" data-layout-host="default"></div>
     </section>
+    <section class="dd-sheet-section" data-feature="set-backup" id="dd-autobackup-section">
+      <h2>Automatic backup to a folder</h2>
+      <p class="dd-small" id="dd-autobackup-web">In the desktop app, Draft Desk can keep a backup of all your drafts in a folder you choose, such as a OneDrive, Google Drive or Dropbox folder, so it is copied to your other computers too. In a browser, use File, then Back up all drafts.</p>
+      <div id="dd-autobackup-desk" hidden>
+        <p class="dd-small">Each time you save a version, and when you close Draft Desk, it writes <code>draft-desk-backup.json</code> to the folder, and keeps one copy a day for the last 14 days. Restore one with File, then Restore a backup.</p>
+        <p class="dd-ai-state" id="dd-autobackup-state"></p>
+        <div class="dd-sheet-buttons">
+          <button class="dd-btn dd-btn-quiet" id="dd-autobackup-choose" type="button">Choose a folder…</button>
+          <button class="dd-btn dd-btn-quiet" id="dd-autobackup-now" type="button" hidden>Back up now</button>
+          <button class="dd-btn dd-btn-quiet" id="dd-autobackup-off" type="button" hidden>Stop backing up</button>
+        </div>
+      </div>
+    </section>
+    <section class="dd-sheet-section">
+      <h2>Simple view</h2>
+      <p class="dd-small">The simple view hides parts of Draft Desk that a student does not need yet. Nothing is hidden for now: this is where a parent or teacher will later choose what to show. Untick a part to hide it while the simple view is on.</p>
+      <label class="dd-check"><input type="checkbox" id="dd-simple-on"/> Use the simple view</label>
+      <div id="dd-feature-table" class="dd-feature-table"></div>
+      <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-feature-reset" type="button">Show everything again</button>
+    </section>
     <details><summary>What&rsquo;s new in Draft Desk <span data-dd-version></span></summary><div data-dd-changes></div></details>
     <p class="dd-small"><a href="./">About Draft Desk</a></p>
   </div>
 </div>
+
+<div class="dd-toast" id="dd-toast" role="status" aria-live="polite" hidden><span id="dd-toast-text"></span><button class="dd-btn dd-btn-small" id="dd-toast-action" type="button" hidden></button><button class="dd-toast-close" id="dd-toast-close" type="button" aria-label="Close message">&times;</button></div>
 
 <noscript><p class="dd-noscript">Draft Desk needs JavaScript. You can still <a href="../download/">download the prompt libraries</a> and use them in any AI chat.</p></noscript>
 
@@ -568,6 +612,7 @@
 <script src="js/editor.js"></script>
 <script src="js/word.js"></script>
 <script src="js/review.js"></script>
+<script src="js/features.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

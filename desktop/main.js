@@ -5,7 +5,9 @@
 // ai-bridge.js sends the prompt to that AI service only, and only to the hosts ai.js lists.
 "use strict";
 
-const { app, BrowserWindow, Menu, protocol, net, shell, session } = require("electron");
+const { app, BrowserWindow, Menu, protocol, net, shell, session, nativeTheme, ipcMain, dialog } = require("electron");
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const aiBridge = require("./ai-bridge");
@@ -13,6 +15,11 @@ const aiBridge = require("./ai-bridge");
 const SITE = "https://markbeachill.github.io/tutorprompts/";
 const WEB_ROOT = path.join(__dirname, "web");
 const START_URL = "app://local/draft-desk/app.html";
+
+// Smoke test (npm run smoke, and CI): a temporary profile, open the window, check the app
+// started, then quit with exit code 0 or 1. Never touches the student's own drafts.
+const SMOKE = process.env.DRAFT_DESK_SMOKE === "1";
+if (SMOKE) app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "draft-desk-smoke-")));
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -91,7 +98,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     title: "Draft Desk",
-    backgroundColor: "#ffffff",
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#15191e" : "#ffffff",
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -121,9 +128,82 @@ function createWindow() {
     buildContextMenu(win, params).popup({ window: win });
   });
 
+  if (SMOKE) win.webContents.once("did-finish-load", () => smokeCheck(win));
   win.loadURL(START_URL);
   return win;
 }
+
+async function smokeCheck(win) {
+  const deadline = Date.now() + 30000;
+  let result = "";
+  while (Date.now() < deadline) {
+    try {
+      result = await win.webContents.executeJavaScript(
+        `(() => { const m = document.getElementById("dd-main"); return m && m.dataset.view && document.querySelector(".cm-editor") && document.getElementById("dd-tool-WT9") ? "ok " + m.dataset.view + " " + document.documentElement.dataset.theme : ""; })()`
+      );
+    } catch (e) {
+      result = "";
+    }
+    if (result) break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  console.log(result ? "Draft Desk smoke test passed: " + result : "Draft Desk smoke test FAILED: the app did not start in 30 seconds");
+  app.exit(result ? 0 : 1);
+}
+
+// ---------------------------------------------------------------- light or dark (js/theme.js)
+// The page tells the main process the student's choice, so the window frame matches; it is
+// kept in theme.txt so the next window opens in the right colours.
+const themeFile = () => path.join(app.getPath("userData"), "theme.txt");
+function setThemeSource(choice) {
+  nativeTheme.themeSource = choice === "light" || choice === "dark" ? choice : "system";
+}
+ipcMain.on("dd-theme:set", (_e, choice) => {
+  setThemeSource(choice);
+  try { fs.writeFileSync(themeFile(), String(choice)); } catch (e) { /* not kept */ }
+});
+
+// ---------------------------------------------------------------- automatic backup to a folder
+// Only to the folder the student chose in the system's own folder box (kept in
+// backup-folder.json here, never taken from the page): draft-desk-backup.json, plus one copy
+// a day, the last 14 days kept.
+const BACKUP_NAME = "draft-desk-backup";
+const KEEP_DAYS = 14;
+const folderFile = () => path.join(app.getPath("userData"), "backup-folder.json");
+function backupFolder() {
+  try { return JSON.parse(fs.readFileSync(folderFile(), "utf8")).folder || ""; } catch (e) { return ""; }
+}
+function writeBackup(data) {
+  const folder = backupFolder();
+  if (!folder) throw new Error("Choose a folder in Settings first.");
+  if (typeof data !== "string" || data.length > 200 * 1024 * 1024) throw new Error("The backup is too large.");
+  const write = (name) => {
+    const file = path.join(folder, name), temp = file + ".tmp";
+    fs.writeFileSync(temp, data, "utf8");
+    fs.renameSync(temp, file);
+  };
+  const day = new Date().toISOString().slice(0, 10);
+  write(BACKUP_NAME + ".json");
+  write(`${BACKUP_NAME}-${day}.json`);
+  const daily = fs.readdirSync(folder).filter((n) => /^draft-desk-backup-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
+  for (const old of daily.slice(0, Math.max(0, daily.length - KEEP_DAYS))) fs.rmSync(path.join(folder, old), { force: true });
+  return { folder, time: new Date().toISOString() };
+}
+ipcMain.handle("dd-backup:choose", async (e) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const r = await dialog.showOpenDialog(win, { title: "Choose a folder for Draft Desk backups", properties: ["openDirectory", "createDirectory"] });
+  if (r.canceled || !r.filePaths[0]) return "";
+  fs.writeFileSync(folderFile(), JSON.stringify({ folder: r.filePaths[0] }));
+  return r.filePaths[0];
+});
+ipcMain.handle("dd-backup:write", (_e, data) => writeBackup(data));
+ipcMain.on("dd-backup:write-sync", (e, data) => {
+  try { writeBackup(data); e.returnValue = true; } catch (err) { e.returnValue = false; }
+});
+ipcMain.handle("dd-backup:stop", () => {
+  fs.rmSync(folderFile(), { force: true });
+  return true;
+});
 
 function buildAppMenu() {
   const isMac = process.platform === "darwin";
@@ -175,6 +255,7 @@ app.whenReady().then(() => {
       session.defaultSession.availableSpellCheckerLanguages.includes(l)));
   }
 
+  try { setThemeSource(fs.readFileSync(themeFile(), "utf8").trim()); } catch (e) { /* follow the computer */ }
   serveWebFiles();
   aiBridge.register(WEB_ROOT);
   buildAppMenu();
