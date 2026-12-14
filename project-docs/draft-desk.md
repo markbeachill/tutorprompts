@@ -375,7 +375,7 @@ npm start               # copies web files and opens the app
 npm run dist:linux      # or dist:win / dist:mac (each on its own OS); output in desktop/dist/
 ```
 
-npm 12 and later block packages' install scripts unless `allowScripts` in `desktop/package.json` allows them (name only, so any version). Electron needs its script to download the Electron program, and electron-winstaller to pick its 7-Zip; both are listed. Without them `npm start` fails with "Electron failed to install correctly". Add any new package whose install script is needed there.
+npm 12 and later block packages' install scripts unless `allowScripts` in `desktop/package.json` allows them. Electron needs its script to download the Electron program, and electron-winstaller to pick its 7-Zip; both are listed, pinned to the installed versions (`electron@39.8.10`, `electron-winstaller@5.4.0`). When either is upgraded, run `npm install-scripts approve electron electron-winstaller` in `desktop/` and commit the new entries. Without them `npm start` fails with "Electron failed to install correctly". Add any new package whose install script is needed there.
 
 **Installers and releases.** `build-desktop.yml` builds Windows (NSIS `.exe`, x64) and Linux (`.AppImage`). The Mac build (`.dmg`) was taken out in December 2026 during early development, because macOS runners were slow to start and held up releases; `npm run dist:mac` still works, and adding a macOS row back to the matrix (plus `*.dmg` in the upload) restores it. On pull requests that touch Draft Desk or `desktop/` it only builds, and keeps the files as workflow artifacts for 14 days. To put installers on a GitHub Release (which the site's download button, `releases/latest`, finds), use any one of these:
 
