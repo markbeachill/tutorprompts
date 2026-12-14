@@ -40,3 +40,18 @@ Reviewed from the gallery of 0.7.0 (48 pictures) and of 0.8.0 (19 screens at des
 **R7. Many drafts.** *laptop D4* has one draft; with twenty, the page has no search or sort. *Change:* a search box and Sort (last changed, title) above the tiles once a student has more than about eight drafts. *Done when:* a scene with twelve drafts (new catalog entry) finds one by typing.
 
 **R8. Dark theme: disabled primary buttons are faint.** *dark D5*: "Update your draft with changes" when nothing is waiting. It is disabled, but its text is hard to read. *Where:* `.dd-btn:disabled` (opacity 0.5). *Change:* in dark, use a muted background with full-contrast text for disabled primary buttons. *Done when:* the label reads clearly in *dark D5*.
+
+## Review 2: Draft Desk 0.9.0, the ChordMusic look (14 December 2026)
+
+Mark asked for ChordMusic's ribbon, buttons, shorter words and headers like ChordMusic's Song screen, because the screens "all blend into one" and the buttons were random sizes and styles. Gallery: every screen at desktop, laptop, iPad and dark (`node tools/ui-review/run.mjs`), 21 screens each, no failures.
+
+**Done in 0.9.0:**
+
+- **R1 fixed.** The Steadiness view is green at every size: each ribbon is one row at 1280 wide, and at iPad size the large buttons become two rows of small ones, so the draft starts at the same place on File, Draft and Versions.
+- **H7. One button set.** White buttons with a grey edge, one filled button per screen, small buttons only in cards, joined choices as `dd-seg` groups (Tiles | List, text style, review modes). The blue-outlined and quiet variants are one style now.
+- **H8. ChordMusic ribbon.** Large buttons with a line drawing over one or two words, the group's name underneath, a line between groups (`js/icons.js`).
+- **H9. Headers that separate the screen.** A blue tab band joined to its ribbon; coloured pane headers: green Your draft, blue Ask the tutor, purple Feedback. Page headings have a firm line under them.
+- **H10. Shorter words.** Tabs Ask tutor and Versions; ribbon words of 16 characters or fewer, with the full description in each button's tooltip.
+- **H11. About and new versions.** Help ▾ menu (guide, Check for new versions, About), the About box (S5), and the Pilot badge removed from the top bar.
+
+**Still open from Review 1:** R2 to R8. R6 (small capital labels) is partly done: ribbon captions are no longer capitals; the feedback card's "AI TUTOR FEEDBACK" label still is.
