@@ -1,0 +1,70 @@
+/* Draft Desk: the simple view (Settings > Simple view), after ChordMusic's feature levels.
+
+   One table names every part of the screen that the simple view can hide. Each control in
+   app.html that belongs to a row carries data-feature="id" (every tab, every ribbon group
+   and the Settings sections). With the simple view on, Draft Desk marks the controls of the
+   hidden rows with data-feature-off and the CSS hides them.
+
+   For now the simple view hides nothing: no row is hidden by default (DEFAULT_HIDDEN is
+   empty). It is the frame for a later step, where a parent or teacher chooses what a
+   student sees and can lock it, settings included. A row with `keep: true` can never be
+   hidden, so Draft Desk always has a way to write, save and reach Settings.
+
+   Pure: no DOM. Used by app.js and tested by src/draft-desk/test-ui.mjs. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.DraftDeskFeatures = api;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const FEATURES = [
+    // ── Tabs ──
+    { id: "tab-file", where: "Tabs", name: "File tab", keep: true },
+    { id: "tab-draft", where: "Tabs", name: "Draft tab", keep: true },
+    { id: "tab-ask", where: "Tabs", name: "Ask AI tutor tab" },
+    { id: "tab-paste", where: "Tabs", name: "Paste reply tab" },
+    { id: "tab-feedback", where: "Tabs", name: "Feedback tab" },
+    { id: "tab-history", where: "Tabs", name: "Versions and history tab" },
+    { id: "tab-options", where: "Tabs", name: "Options tab" },
+    // ── File ──
+    { id: "file-drafts", where: "File", name: "Drafts: new draft, open a file, repair paragraph breaks", keep: true },
+    { id: "file-edit", where: "File", name: "Edit: cut, copy, paste, select all" },
+    { id: "file-save", where: "File", name: "Save: save version, download (.md and Word)", keep: true },
+    { id: "file-backup", where: "File", name: "Backup: back up all drafts, restore a backup" },
+    { id: "file-record", where: "File", name: "Record: AI-use record, delete this draft" },
+    // ── Draft ──
+    { id: "draft-format", where: "Draft", name: "Format: bold, italic, headings, lists" },
+    { id: "draft-redraft", where: "Draft", name: "Redraft: rewrite beside the original" },
+    { id: "draft-screen", where: "Draft", name: "Screen only: font, size, line spacing, width" },
+    // ── Versions and history ──
+    { id: "history-versions", where: "Versions and history", name: "Versions: save, compare, go back" },
+    { id: "history-history", where: "Versions and history", name: "History: show history, AI-use record" },
+    // ── Settings ──
+    { id: "set-screen", where: "Settings", name: "Screen: light or dark" },
+    { id: "set-ai", where: "Settings", name: "How you use AI" },
+    { id: "set-defaults", where: "Settings", name: "Defaults for every draft" },
+    { id: "set-backup", where: "Settings", name: "Automatic backup to a folder (desktop app)" },
+    { id: "set-word", where: "Settings", name: "Word, clipboard and connection diagnostics" },
+  ];
+  const IDS = new Set(FEATURES.map((f) => f.id));
+  // Nothing is hidden until a parent or teacher chooses (a later step).
+  const DEFAULT_HIDDEN = [];
+
+  function clean(simple) {
+    const s = simple && typeof simple === "object" ? simple : {};
+    const hide = Array.isArray(s.hide) ? s.hide : DEFAULT_HIDDEN;
+    return {
+      on: s.on === true,
+      hide: [...new Set(hide)].filter((id) => IDS.has(id) && !FEATURES.find((f) => f.id === id).keep),
+    };
+  }
+
+  // The rows to hide now: none unless the simple view is on.
+  function hidden(simple) {
+    const s = clean(simple);
+    return new Set(s.on ? s.hide : []);
+  }
+
+  return { FEATURES, DEFAULT_HIDDEN, clean, hidden };
+});

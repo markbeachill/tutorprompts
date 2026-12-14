@@ -12,6 +12,19 @@ const js = name => read("docs/draft-desk/js/"+name+".js");
 const window = {};
 vm.runInNewContext(js("releases"), {window,document:{querySelectorAll:()=>[]}});
 assert.equal(window.DraftDeskReleases[0].version,version);
+// The changelog rules at the top of releases.js.
+const MONTHS="January February March April May June July August September October November December".split(" ");
+const seen=new Set();
+for (const r of window.DraftDeskReleases) {
+  assert.match(r.version,/^\d+\.\d+\.\d+$/,"version "+r.version);
+  assert.ok(!seen.has(r.version),"one entry per version: "+r.version);
+  seen.add(r.version);
+  const [day,month,year]=String(r.date).split(" ");
+  assert.ok(/^\d{1,2}$/.test(day) && MONTHS.includes(month) && /^20\d\d$/.test(year),"date like 14 December 2026: "+r.version);
+  assert.ok(typeof r.headline==="string" && r.headline.length>=10 && r.headline.length<80,"a headline under 80 characters: "+r.version);
+  assert.equal(r.headline.startsWith("Minor updates:"),!!r.minor,"minor releases, and only they, start Minor updates: "+r.version);
+  assert.ok(Array.isArray(r.changes) && r.changes.length,"changes: "+r.version);
+}
 const tag=window.DraftDeskReleases[0].tag || "v"+version;
 assert.ok(["desktop-v"+version,"v"+version].includes(tag));
 const suffixes = {windows:"win-x64.exe",silicon:"mac-arm64.dmg",intel:"mac-x64.dmg",linux:"linux-x86_64.AppImage"};

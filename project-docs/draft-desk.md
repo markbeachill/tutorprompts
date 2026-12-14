@@ -28,6 +28,9 @@ docs/prompt-libraries/app/app_manifest.json       GENERATED: tools, release, fil
 docs/prompt-libraries/app/app_prompts.js          GENERATED: manifest + templates as window.DRAFT_DESK_PROMPTS (what the app loads)
 
 docs/draft-desk/index.html                        Hand-written intro page (site nav is normalised by build_site_pages.py)
+docs/draft-desk/guide.html                        Hand-written student guide ("How to use Draft Desk"; Help and F1 open it),
+                                                  with pictures in img/ copied from the UI review (run.mjs --guide)
+docs/draft-desk/fonts/                            Atkinson Hyperlegible Next (latin, 400/700, normal/italic) and its OFL.txt
 docs/draft-desk/app.html                          The app (own full-screen layout; deliberately not normalised)
 docs/draft-desk/css/draft-desk.css
 docs/draft-desk/js/ai.js                          Pure provider layer: chat-app links, providers and model ids, request
@@ -40,12 +43,17 @@ docs/draft-desk/js/sentences.js                   Pure logic for Review and corr
 docs/draft-desk/js/editor.js                      Editor wrapper: CodeMirror 6, falls back to a textarea
 docs/draft-desk/js/format.js                      Pure formatting changes for the toolbar, shortcuts and right-click menu
 docs/draft-desk/js/app.js                         UI, local storage, history
+docs/draft-desk/js/theme.js                       Light or dark (loaded in <head>; its own storage key draftDesk.theme)
+docs/draft-desk/js/features.js                    Pure: the simple view's table of features (empty by default)
 docs/draft-desk/js/layout.js                      Pure: draft layout choices (font, size, spacing, width) and their CSS variables
 docs/draft-desk/js/docx.js                        Pure: Markdown draft to a simple Word .docx (stored zip, no library)
 docs/draft-desk/vendor/codemirror-editor.js       VENDORED BUILD of src/draft-desk/editor/ (do not edit)
 
 src/draft-desk/editor/                            entry.js + package.json for the CodeMirror bundle
 src/draft-desk/test-core.mjs                      Node contract tests (run in CI)
+src/draft-desk/test-ui.mjs                        Screen rules (run in CI): simple view table, ribbon rules, names, dark
+                                                  colours, the intro and guide pages, fonts, guide pictures
+src/draft-desk/test-release.mjs                   Release version, changelog rules and installer links (run in CI)
 src/draft-desk/fixtures/wt4s-student.md, wt4s-reply.md
                                                   Made-up writing and a sample WT4-S reply (also the manual test's expected shape)
 
@@ -57,6 +65,8 @@ desktop/ai-bridge.js                              Main process: AI calls to list
                                                   ChatGPT sign-in through a loopback listener
 desktop/scripts/copy-web.mjs                      Copies the web files from docs/ into desktop/web/ (ignored by git)
 desktop/scripts/check-web.mjs                     Checks every script/stylesheet app.html needs is in desktop/web/
+desktop/scripts/smoke.mjs                         Smoke test: opens the real window with a temporary profile and checks the
+                                                  app started (npm run smoke; xvfb-run on Linux CI)
 desktop/scripts/make-icon.py                      Redraws desktop/build/icon.png (stdlib only)
 .github/workflows/build-desktop.yml               Builds the installers; attaches them to published GitHub Releases
 ```
@@ -162,9 +172,44 @@ Draft Desk is an editor first, laid out like a word processor with a ribbon. Mar
 
 Draft Desk has its own version, separate from the toolkit and prompt versions. For 0.6.0, the picker adds WT3-P (a compact map of each sentence’s role), WT6 (style and clarity) and WT9 (flow and coherence). The original WT3 remains available. Only the Draft Desk app-pack definition and variant need changing for these additions. No shared tool or generator edits are required.
 
-For each app release, update the desktop package and lockfile versions and prepend the student-facing entry in `docs/draft-desk/js/releases.js`. The intro page and Settings use the same changelog. Publish with the existing GitHub release convention `v0.6.0`. The intro page checks that all four files exist for that tag before offering the new downloads. Keep the previous complete release as the fallback in `index.html` and `js/downloads.js`. Run `node src/draft-desk/test-release.mjs` to check the labels and filenames.
+For each app release, update the desktop package and lockfile versions and prepend the student-facing entry in `docs/draft-desk/js/releases.js`, following the rules at its top (after ChordMusic's changelog): a **headline** in plain words under 80 characters, the date as "14 December 2026", and `minor: true` with a headline starting "Minor updates:" for a release of only fixes and small changes (shown greyed). `test-release.mjs` fails without an entry for the package version or when an entry breaks the rules. The intro page and Settings use the same changelog. Publish with the existing GitHub release convention `v0.6.0`. The intro page checks that all four files exist for that tag before offering the new downloads. Keep the previous complete release as the fallback in `index.html` and `js/downloads.js`. Run `node src/draft-desk/test-release.mjs` to check the labels and filenames.
 
-Run `node tools/ui-review/run.mjs` for the local screenshot gallery. See [UI review](../tools/ui-review/README.md) for the Windows launcher, filters and keyboard controls.
+Run `node tools/ui-review/run.mjs` for the local screenshot gallery. See [UI review](../tools/ui-review/README.md) for the Windows launcher, filters and keyboard controls. **When you change a screen**, run the review for it (`node tools/ui-review/run.mjs laptop D`), add a catalog entry for a new screen, keep screen ids stable, and check the Steadiness view does not get longer. Written reviews of the gallery, with finding ids, are kept in [draft-desk-ui-review.md](draft-desk-ui-review.md). Every command, and when to run it: [draft-desk-tasks.md](draft-desk-tasks.md).
+
+## Screen: home page, dark theme, simple view, help (0.8.0)
+
+- **The Drafts page is the home page.** With `state.ui.tab === "drafts"`, `body[data-home="yes"]` hides the draft's title, version badge, Save version, tabs and ribbons; the top bar shows "Draft Desk", Help and Settings. Opening a draft brings them back.
+- **Recently deleted.** Delete this draft moves the draft (with its steps) to `state.trash` as `{ piece, deleted }`; a message offers **Undo**. The Drafts page lists Recently deleted with **Bring back** and **Delete for good…** (which asks first). Entries older than 30 days are dropped when the saved work is read. Backups include the trash.
+- **Message boxes.** `tell()` and `askFirst()` in `app.js` (built on the `dialog.dd-pop` popup) replace the browser's `alert()` and `confirm()`; `toast()` shows a short message at the bottom, with an optional action. `test-ui.mjs` keeps `alert(`, `confirm(` and `prompt(` out of `app.js`.
+- **Light or dark** (Settings, Screen): Follow my computer (default), Light or Dark. `js/theme.js` runs in `<head>`, reads `localStorage["draftDesk.theme"]` (not the drafts, so it is quick) and sets `<html data-theme>`; with "Follow my computer" it follows `prefers-color-scheme` live. Every colour in the CSS is a variable in `:root` with a dark value in `:root[data-theme="dark"]`; `test-ui.mjs` fails on a variable without a dark value or a hex colour in a rule. Screen only: downloads, Word files and prompts never change. In the desktop app the choice also sets Electron's `nativeTheme` (kept in `theme.txt` in the app's data folder) so the window frame and first paint match.
+- **Easy to read font.** The layout font "Easy to read (Atkinson Hyperlegible)" uses the bundled Atkinson Hyperlegible Next (`fonts/`, SIL Open Font Licence, the same family ChordMusic uses), so it looks the same everywhere; Verdana is the fallback.
+- **Simple view** (Settings, Simple view): `js/features.js` lists every tab, ribbon group and Settings section (`data-feature` in `app.html`); with the simple view on, unticked rows get `data-feature-off` and are hidden. **Nothing is hidden by default** (`DEFAULT_HIDDEN = []`), and rows marked `keep` (File and Draft tabs, new draft, save) can never be hidden. Mark's plan: later a parent or teacher chooses what to hide, settings included, and can lock it. A new control goes in an existing row or a new one; `test-ui.mjs` checks every tab, ribbon group and Settings section has a row and every row is used once.
+- **Help.** The top bar's **Help** and **F1** open `guide.html`, the student guide. Its pictures are UI review captures (`node tools/ui-review/run.mjs laptop D1 D4 T1 T3 T5 T6 T7 V1 S1` and `dark D1`, then `node tools/ui-review/run.mjs --guide`); retake them when those screens change, and check the guide's words still match.
+- **Automatic backup to a folder** (desktop app, Settings): **Choose a folder…** uses the system's folder box; the main process keeps the folder in `backup-folder.json` (never taken from the page) and writes `draft-desk-backup.json` plus `draft-desk-backup-YYYY-MM-DD.json` (14 days kept) each time a version is saved, on **Back up now** and when the window closes. A cloud folder (OneDrive, Google Drive, Dropbox) makes this a simple sync between computers; restore with File, Restore a backup. The web app explains that it is desktop only.
+
+### Ribbon layout rules
+
+Written above the ribbons in `app.html` and checked by `test-ui.mjs`: every group has one caption and a `data-feature` row (the word count is the only exception); groups hold buttons or one row of related settings, with short plain labels and no "…"; groups fold onto a new line rather than wrap inside themselves, and at 1280 wide a ribbon is at most two rows (the UI review's Steadiness view measures this).
+
+## The names we use
+
+One name for each thing, in the app, the guide, the intro page and these docs (after ChordMusic's names table). `test-ui.mjs` keeps the retired names out of what students read.
+
+| The thing | We call it | Not |
+|---|---|---|
+| One piece of writing in Draft Desk | a draft | piece (the code and saved data still say `pieces`), document |
+| The page listing every draft | the Drafts page (top bar: ‹ Drafts) | Pieces, library, home |
+| A saved copy of the whole draft | a version (v0, v1 …), Save version | snapshot, checkpoint, revision |
+| What the tutor sends back, once saved | feedback (the Feedback tab) | |
+| What the student pastes in | the reply (Paste reply) | |
+| Choices for one draft | Options | preferences |
+| Choices for all drafts | Settings | preferences |
+| Deleted drafts, kept 30 days | Recently deleted; Bring back; Delete for good | trash, bin |
+| The record of AI use | the AI-use record | log, report |
+| Hiding parts of Draft Desk | the simple view | basic mode, restricted mode |
+| The student guide | How to use Draft Desk (the button: Help) | manual, help pages |
+
+Ribbon buttons have no "…"; ordinary buttons that ask something before acting do ("Choose a folder…", "Delete for good…", "Remove…"). A box that only tells has **Close**; one that changes something has **Cancel** and a button named for what it does.
 
 ## Versions
 
@@ -264,11 +309,13 @@ Default models (checked against provider docs, December 2026; providers retire m
 
 ## Saving
 
-Everything is in `localStorage` under `draftDesk.v1`: pieces (title, text, steps) and remembered settings. Steps are `sent` (tool, prompt version and sha256, settings, scope, words, text sent, previous text), `feedback` (kind, text, linked sent step, rewrite flag) `snapshot` (versions v0, v1 …: see Versions) and `rewrite` (paragraph decisions). Students can export a Markdown AI-use record per piece, download the draft, and back up / restore everything as JSON. Clearing browser data deletes it; the app and intro page say so.
+Everything is in `localStorage` under `draftDesk.v1`: pieces (title, text, steps), `trash` (Recently deleted) and remembered settings (including `simple` and `autoBackup`); the theme has its own key, `draftDesk.theme`. Steps are `sent` (tool, prompt version and sha256, settings, scope, words, text sent, previous text), `feedback` (kind, text, linked sent step, rewrite flag) `snapshot` (versions v0, v1 …: see Versions) and `rewrite` (paragraph decisions). Students can export a Markdown AI-use record per piece, download the draft, and back up / restore everything as JSON. Clearing browser data deletes it; the app and intro page say so.
 
 ## Toolbar, shortcuts and right-click menu
 
 The toolbar above the editor has undo/redo, bold, italic, headings 1–3, bulleted and numbered lists, block quote and clear formatting. Each button, its shortcut (Ctrl/Cmd+B, I, Alt+1–3, Shift+8, Shift+7, S for "save a version") and the right-click menu all call one `runCommand()` in `app.js`; the text changes come from `format.js`, which is pure and tested, so CodeMirror and the textarea fallback behave the same. Formatting is plain Markdown in the student's own text.
+
+**F1** opens the student guide.
 
 Right-clicking in the editor opens Draft Desk's menu: cut, copy, paste, select all, the formatting commands, "Ask the tutor about this selection" (switches to step 1 with the selection as the scope), save a version, and a word count. **Shift + right-click** shows the browser's own menu instead, which has spelling suggestions (in the desktop app, the native menu adds them). The menu is keyboard-usable (arrows, Escape). Nothing in it inserts AI text.
 

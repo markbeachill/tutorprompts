@@ -15,6 +15,7 @@ export const WEB_FILES = [
   "draft-desk/css",
   "draft-desk/js",
   "draft-desk/vendor",
+  "draft-desk/fonts",
   "prompt-libraries/app/app_prompts.js",
 ];
 
