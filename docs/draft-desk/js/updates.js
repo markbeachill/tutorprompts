@@ -4,7 +4,8 @@
    - About Draft Desk > Check for new versions (js/app.js; the desktop app asks GitHub
      through desktop/main.js, which loads this file from its copy of the web files);
    - the intro page's download links (js/downloads.js), which pick the newest release
-     that has all four installers.
+     that has the Windows and Linux installers
+     (the Mac build is paused during early development).
    A release's tag may be "v0.9.0" or "desktop-v0.9.0": both mean version 0.9.0.
    Tested by src/draft-desk/test-release.mjs. */
 (function (root, factory) {
@@ -20,8 +21,6 @@
   const DOWNLOAD_PAGE = "https://markbeachill.github.io/tutorprompts/draft-desk/#desktop";
   const FILES = {
     windows: ["Windows", "win-x64.exe"],
-    silicon: ["Mac (Apple silicon)", "mac-arm64.dmg"],
-    intel: ["Mac (Intel)", "mac-x64.dmg"],
     linux: ["Linux", "linux-x86_64.AppImage"],
   };
 

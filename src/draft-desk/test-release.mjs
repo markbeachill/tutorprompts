@@ -33,7 +33,7 @@ assert.deepEqual(U.parseVersion("v0.8.0"),[0,8,0]);
 assert.equal(U.parseVersion("nightly"),null);
 assert.equal(U.compareVersions("0.9.0","v0.10.0"),-1);
 assert.equal(U.compareVersions("desktop-v1.0.0","0.9.9"),1);
-const suffixes = {windows:"win-x64.exe",silicon:"mac-arm64.dmg",intel:"mac-x64.dmg",linux:"linux-x86_64.AppImage"};
+const suffixes = {windows:"win-x64.exe",linux:"linux-x86_64.AppImage"};
 const assetsFor = v => Object.values(suffixes).map(suffix=>({name:"Draft-Desk-"+v+"-"+suffix}));
 const rel = (tag,v,extra={}) => ({tag_name:tag,draft:false,prerelease:false,assets:assetsFor(v),...extra});
 const releases = [
@@ -58,7 +58,7 @@ const FB = {version:fallback[1],tag:fallback[2]};
 for (const key of Object.keys(suffixes)) assert.ok(intro.includes('href="'+url(FB,key)+'"'),"index.html links the fallback release: "+key);
 async function simulate(navigator,list=[rel("desktop-v"+version,version),rel(FB.tag,FB.version)]) {
   const links = ["",...Object.keys(suffixes)].map(installer=>({dataset:{installer},href:"#desktop"}));
-  const document = {querySelectorAll:()=>links,querySelector:()=>links[3]};
+  const document = {querySelectorAll:()=>links};
   const fetch = async endpoint => {
     assert.ok(endpoint.startsWith(U.RELEASES_API+"?"));
     if (!list) throw Error("offline");
@@ -69,13 +69,12 @@ async function simulate(navigator,list=[rel("desktop-v"+version,version),rel(FB.
   return links;
 }
 const NEW = {version,tag:"desktop-v"+version};
-for (const [platform,key] of [["Win32","windows"],["MacIntel","silicon"],["Linux x86_64","linux"]]) {
+for (const [platform,key] of [["Win32","windows"],["Linux x86_64","linux"]]) {
   const [main,...links]=await simulate({platform});
   assert.equal(main.href,url(NEW,key));
-  assert.equal(links[2].hidden,key!=="silicon");
   for (const link of links) assert.equal(link.href,url(NEW,link.dataset.installer));
 }
-for (const nav of [{platform:"MacIntel",maxTouchPoints:5},{platform:"Linux armv8l"},{platform:""},{userAgent:"Android",platform:"Linux"}]) {
+for (const nav of [{platform:"MacIntel"},{platform:"MacIntel",maxTouchPoints:5},{platform:"Linux armv8l"},{platform:""},{userAgent:"Android",platform:"Linux"}]) {
   assert.equal((await simulate(nav))[0].href,"#desktop");
 }
 for (const list of [null,[rel("v"+version,version,{assets:assetsFor(version).slice(1)})]]) {

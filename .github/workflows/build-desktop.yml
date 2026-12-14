@@ -1,13 +1,16 @@
 name: Build Draft Desk desktop app
 
-# Builds the Draft Desk desktop installers (Windows .exe, macOS .dmg, Linux .AppImage)
+# Builds the Draft Desk desktop installers (Windows .exe, Linux .AppImage)
 # with Electron + electron-builder, and attaches them to a GitHub Release.
 # Installers are unsigned (see project-docs/draft-desk.md).
+# There is no Mac build during early development (macOS runners were slow to start and
+# held up releases). To bring it back, add a macOS row (os: macos-latest, script: dist:mac)
+# to the matrix and desktop/dist/*.dmg to the upload.
 #
 # Three ways to get a release with installers (all end with the files under "Assets"):
 #
 # 1. Publish a release on GitHub (Releases > Draft a new release, tag such as v0.1.1 or
-#    desktop-v0.1.1, Publish). This workflow starts by itself, builds the three installers
+#    desktop-v0.1.1, Publish). This workflow starts by itself, builds the two installers
 #    from the release's tag and attaches them to that release about 10 minutes later.
 # 2. Actions > Build Draft Desk desktop app > Run workflow, with "release_tag" set to an
 #    existing release's tag (for example v0.1.0): builds and attaches to that release.
@@ -59,9 +62,6 @@ jobs:
           - name: Windows
             os: windows-latest
             script: dist:win
-          - name: macOS
-            os: macos-latest
-            script: dist:mac
           - name: Linux
             os: ubuntu-latest
             script: dist:linux
@@ -104,7 +104,7 @@ jobs:
       - name: Build installer
         run: npm run ${{ matrix.script }}
         env:
-          # No signing certificates are configured: skip searching the keychain on macOS.
+          # No signing certificates are configured: do not look for any.
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
       - name: Upload installer
@@ -113,7 +113,6 @@ jobs:
           name: draft-desk-${{ matrix.name }}
           path: |
             desktop/dist/*.exe
-            desktop/dist/*.dmg
             desktop/dist/*.AppImage
           if-no-files-found: error
           retention-days: 14
@@ -162,7 +161,7 @@ jobs:
           ### Which file do I need?
 
           - **Windows**: the `.exe` file. Windows may show "Windows protected your PC": choose More info, then Run anyway.
-          - **Mac with Apple silicon (M1 or later)**: the `arm64.dmg` file. **Mac with Intel**: the `x64.dmg` file. The app is not signed by Apple: after dragging it to Applications, right-click it and choose Open, or allow it in System Settings > Privacy & Security.
+          - **Mac**: no installer during early development. Use Draft Desk in your browser: https://markbeachill.github.io/tutorprompts/draft-desk/app.html
           - **Linux**: the `.AppImage` file. Make it executable, then run it.
 
           Full instructions: https://markbeachill.github.io/tutorprompts/draft-desk/#desktop
