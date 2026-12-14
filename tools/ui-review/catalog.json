@@ -26,6 +26,12 @@
     "draft",
     "dd-rewrite-beside"
   ],
+  "D6": [
+    "Writing",
+    "Recently deleted",
+    "drafts",
+    "trash"
+  ],
   "T1": [
     "Tutor",
     "Choose a tool",
@@ -86,5 +92,17 @@
     "Settings for all drafts",
     "draft",
     "dd-settings-btn"
+  ],
+  "S3": [
+    "Settings",
+    "Screen and simple view",
+    "draft",
+    "dd-settings-btn#dd-simple-on"
+  ],
+  "S4": [
+    "Settings",
+    "Automatic backup and what's new",
+    "draft",
+    "dd-settings-btn#dd-autobackup-section"
   ]
 }

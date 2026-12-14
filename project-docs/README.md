@@ -17,6 +17,8 @@ Use this folder when you need to understand how the repository works **now**. Hi
 - `source-material.md` — how the source-material library is edited and generated.
 - `tool-index.md` — where the current tool list and tool metadata live.
 - `draft-desk.md` — the Draft Desk pilot app, its app prompts and the fill-in contract.
+- `draft-desk-tasks.md` — every Draft Desk command (tests, UI review, guide pictures, smoke test, releases) and when to run it.
+- `draft-desk-ui-review.md` — written reviews of the Draft Desk UI gallery, with finding ids.
 - `tooling/scripts.md` — script-by-script maintainer notes.
 - `tooling/github-actions.md` — GitHub Actions and deploy-time build notes.
 

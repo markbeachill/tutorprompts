@@ -97,6 +97,10 @@ jobs:
           npm version "$version" --no-git-tag-version --allow-same-version
           echo "Building Draft Desk $version for release $RELEASE_TAG"
 
+      - name: Smoke test (opens the real window with a temporary profile)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run smoke
+
       - name: Build installer
         run: npm run ${{ matrix.script }}
         env:

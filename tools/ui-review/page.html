@@ -17,12 +17,21 @@ dialog{padding:0;border:none;max-width:99vw;max-height:99vh;border-radius:10px}
 dialog::backdrop{background:#172540dd}#canvas{max-height:calc(98vh - 75px);overflow:auto}
 #large{max-width:98vw;max-height:calc(98vh - 75px);cursor:zoom-in;margin:auto}
 #large.actual{max-width:none;max-height:none;cursor:zoom-out}
+.notes{margin:10px 0 0}.notes label{display:block;font-size:13px;color:#4d607b}.notes textarea{width:100%;min-height:4.5em;font:inherit;padding:6px 8px;border:1px solid #ccd7e7;border-radius:8px}
+.notes-all pre{white-space:pre-wrap;background:white;border:1px solid #d7e0ed;border-radius:8px;padding:12px}
+table.steady{border-collapse:collapse;background:white}table.steady td,table.steady th{border:1px solid #d7e0ed;padding:6px 9px;text-align:left;vertical-align:top}
+.ok{color:#17602f}.moved{color:#a12c27}.intro{color:#4d607b;max-width:80ch}
 @media(max-width:850px){nav{display:none}main{margin:0}.grid{display:block}}
 </style>
 <header><strong id="title"></strong></header><nav></nav><main></main>
 <dialog><footer><strong id="caption"></strong><button id="prev">← Previous</button><button id="next">Next →</button><button id="zoom">Actual size (Z)</button><button id="close">Close (Esc)</button></footer><div id="canvas"><img id="large" alt=""></div></dialog>
 <script>
-const {catalog,sizes,images,version,failures}=/*DATA*/;
+const {catalog,sizes,images,version,failures,steadiness}=/*DATA*/;
+// Review notes: typed under each screen, kept in this browser only (localStorage), all under Review notes.
+const NOTES_KEY="draftDeskReviewNotes";
+let notes={};
+try{notes=JSON.parse(localStorage.getItem(NOTES_KEY)||"{}")}catch{notes={}}
+const saveNotes=()=>{try{localStorage.setItem(NOTES_KEY,JSON.stringify(notes))}catch{}};
 const $=s=>document.querySelector(s), devices=Object.keys(sizes);
 const add=(root,name,text="")=>{const node=document.createElement(name);node.textContent=text;root.append(node);return node};
 const dialog=$("dialog"),large=$("#large");
@@ -51,6 +60,10 @@ function render(mode){
     const section=add(main,"section");section.id=id;
     add(section,"h2",id+" · "+label);
     const row=add(section,"div");row.className="grid";
+    const box=add(section,"div");box.className="notes";
+    const label=add(box,"label","Review notes for "+id+" "+label);label.htmlFor="note-"+id;
+    const area=add(box,"textarea");area.id="note-"+id;area.value=notes[id]||"";area.placeholder="What works, what doesn't, what to change… (kept in this browser; all notes are under Review notes)";
+    area.oninput=()=>{if(area.value.trim())notes[id]=area.value;else delete notes[id];saveNotes()};
     for(const device of chosen){
       const file=images[device][id],figure=add(row,"figure");
       add(figure,"figcaption",device+" · "+sizes[device].join(" × "));
@@ -73,13 +86,45 @@ function render(mode){
   }
   window.scrollTo(0,0);
 }
+function renderNotes(){
+  for(const button of document.querySelectorAll("header button"))button.setAttribute("aria-pressed",button.dataset.mode==="notes");
+  const nav=$("nav"),main=$("main");nav.replaceChildren();main.replaceChildren();
+  const box=add(main,"div");box.className="notes-all";
+  add(box,"h2","Review notes");
+  add(box,"p","Notes typed under each screen, in screen order. They are kept in this browser only: copy them to keep them or to hand them to an AI assistant.").className="intro";
+  const ids=Object.keys(catalog).filter(id=>notes[id]);
+  if(!ids.length){add(box,"p","No notes yet.");return}
+  const text="Draft Desk "+version+" UI review notes\n\n"+ids.map(id=>id+" "+catalog[id][1]+"\n"+notes[id].trim()).join("\n\n");
+  const copy=add(box,"button","Copy all notes"),done=add(box,"span"," ");done.className="intro";
+  copy.onclick=()=>navigator.clipboard.writeText(text).then(()=>done.textContent=" Copied.",()=>done.textContent=" Select the text below and copy it.");
+  add(box,"pre",text);
+}
+function renderSteady(){
+  for(const button of document.querySelectorAll("header button"))button.setAttribute("aria-pressed",button.dataset.mode==="steady");
+  const nav=$("nav"),main=$("main");nav.replaceChildren();main.replaceChildren();
+  add(main,"h2","Steadiness");
+  add(main,"p","At each size Draft Desk goes through every tab, the four Ask steps, the Drafts page and Settings, and notes anything that moves or spills over: tabs that move or wrap, a ribbon of more than two rows or a group that wraps inside itself, the draft starting lower on one tab than another, Back and Next moving between steps, and pages wider than the window. Don't add to this list. To measure again: node tools/ui-review/run.mjs steady").className="intro";
+  const done=Object.keys(steadiness||{});
+  if(!done.length){add(main,"p","Not measured yet. A whole run measures it, or: node tools/ui-review/run.mjs steady");return}
+  const rows=new Map();
+  for(const device of done)for(const item of steadiness[device].items){if(!rows.has(item.id))rows.set(item.id,{title:item.title,by:{}});rows.get(item.id).by[device]=item}
+  const table=add(main,"table");table.className="steady";
+  const head=add(add(table,"thead"),"tr");add(head,"th","Screen");for(const d of done)add(head,"th",d+" · "+steadiness[d].size.join(" × "));
+  const body=add(table,"tbody");
+  for(const [,row] of rows){
+    const tr=add(body,"tr");add(tr,"td",row.title);
+    for(const d of done){const item=row.by[d],td=add(tr,"td",!item?"Not measured":item.ok?"Steady":item.notes.join("; "));td.className=!item?"":item.ok?"ok":"moved"}
+  }
+  add(main,"p","Measured "+done.map(d=>d+" "+new Date(steadiness[d].when).toLocaleString("en-GB")).join(", ")+".").className="intro";
+}
 if(Object.keys(failures).length){
   const log=add($("header"),"a","Capture log");
   log.href="run-log.txt";
 }
-for(const [i,mode] of [...devices,"compare"].entries()){
-  const button=add($("header"),"button",["Desktop","Laptop","iPad size","Compare"][i]);
-  button.dataset.mode=mode;button.onclick=()=>render(mode);
+const names={desktop:"Desktop",laptop:"Laptop",ipad:"iPad size",dark:"Dark",compare:"Compare",notes:"Review notes",steady:"Steadiness"};
+for(const mode of [...devices,"compare","notes","steady"]){
+  const button=add($("header"),"button",names[mode]||mode);
+  button.dataset.mode=mode;button.onclick=()=>mode==="notes"?renderNotes():mode==="steady"?renderSteady():render(mode);
 }
 $("#prev").onclick=()=>show(index-1);$("#next").onclick=()=>show(index+1);
 $("#close").onclick=()=>dialog.close();

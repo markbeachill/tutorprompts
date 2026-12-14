@@ -11,7 +11,8 @@
   const FONTS = [
     { id: "serif", label: "Serif (like a book)", css: 'Georgia, "Iowan Old Style", "Times New Roman", serif' },
     { id: "sans", label: "Sans serif", css: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif' },
-    { id: "readable", label: "Easy-read sans (Verdana)", css: 'Verdana, "Atkinson Hyperlegible", Tahoma, "Trebuchet MS", sans-serif' },
+    // Atkinson Hyperlegible Next comes with Draft Desk (fonts/, SIL Open Font Licence), so it looks the same on every computer.
+    { id: "readable", label: "Easy to read (Atkinson Hyperlegible)", css: '"Atkinson Hyperlegible Next", Verdana, Tahoma, "Trebuchet MS", sans-serif' },
     { id: "mono", label: "Monospace", css: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace' },
   ];
   const SPACINGS = [

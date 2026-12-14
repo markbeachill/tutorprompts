@@ -1,8 +1,30 @@
 // Draft Desk releases are independent of the toolkit and tutor prompt versions.
 // Add new entries at the top. The same notes appear on the website and in Settings.
+// Rules (after ChordMusic's changelog; src/draft-desk/test-release.mjs checks them):
+// - every release has an entry, and the top one is desktop/package.json's version;
+// - headline: what's new in plain words for students, under 80 characters, not a list of
+//   code changes. A release of only fixes and small changes is minor: true, with a headline
+//   that starts "Minor updates:" (for example "Minor updates: fixes and small changes"),
+//   and is shown greyed;
+// - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.8.0", tag: "desktop-v0.8.0", date: "14 December 2026",
+    headline: "Dark colours, Recently deleted and a guide with pictures",
+    changes: [
+      "Choose light or dark colours, or follow your computer, in Settings under Screen. Only the screen changes: downloads and Word files stay the same.",
+      "The Drafts page is now Draft Desk's home page, with its own top bar and none of a draft's tabs.",
+      "A deleted draft goes to Recently deleted on the Drafts page for 30 days, with Bring back, and Undo straight after deleting.",
+      "Draft Desk's own message boxes replace the browser's, and say what each button does.",
+      "Easy to read (Atkinson Hyperlegible) is a new font for your draft, and comes with Draft Desk so it looks the same on every computer.",
+      "Help (or F1) opens a guide to Draft Desk with pictures taken from the app.",
+      "In the desktop app, Draft Desk can keep a backup of all your drafts in a folder you choose, such as a OneDrive or Dropbox folder.",
+      "Settings has a Simple view section. Nothing is hidden yet: it is where a parent or teacher will later choose what to show."
+    ]
+  },
+  {
     version: "0.7.0", tag: "desktop-v0.7.0", date: "14 December 2026",
+    headline: "Word documents, and long direct reviews you can resume",
     changes: [
       "Open Word documents and preview a formatted or plain paste. Repair missing paragraph gaps from File.",
       "Preview numbered sentences, leave out a question, headings or references, and keep citations with their sentences.",
@@ -12,6 +34,7 @@ window.DraftDeskReleases = [
   },
   {
     version: "0.6.0", date: "13 December 2026",
+    headline: "Three more tutor tools and tidier ribbons",
     changes: [
       "Use Map my paragraph (WT3-P) to see each sentence’s job and choose a link to improve. The original WT3 review is still available.",
       "Try Style and Clarity Review (WT6) or follow the subject from sentence to sentence with Flow and Coherence (WT9).",
@@ -28,13 +51,17 @@ for (const label of document.querySelectorAll("[data-dd-version]")) {
 for (const host of document.querySelectorAll("[data-dd-changes]")) {
   for (const release of window.DraftDeskReleases) {
     const heading = document.createElement("h3");
-    heading.textContent = "Draft Desk " + release.version + " · " + release.date;
+    heading.textContent = "Draft Desk " + release.version + " · " + release.headline;
+    if (release.minor) heading.style.opacity = "0.7";
+    const date = document.createElement("p");
+    date.innerHTML = "<em></em>";
+    date.firstChild.textContent = release.date;
     const list = document.createElement("ul");
     for (const change of release.changes) {
       const item = document.createElement("li");
       item.textContent = change;
       list.append(item);
     }
-    host.append(heading, list);
+    host.append(heading, date, list);
   }
 }

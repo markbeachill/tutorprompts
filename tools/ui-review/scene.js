@@ -23,7 +23,11 @@
   ];
   const piece = { id:"example", title:"Access to study spaces", created:time, updated:time, text, steps, options:{subject:"Education", level:"First-year undergraduate"} };
   const ui = { tab, scope:"whole", tool:"ST2", askStep:typeof action === "number" ? action : 1, cmpA:"0", cmpB:"1" };
-  localStorage.setItem("draftDesk.v1", JSON.stringify({version:1, pieces:[piece], currentPieceId:piece.id, ui}));
+  // D6: a draft in Recently deleted, deleted yesterday.
+  const trash = action === "trash" ? [{deleted:new Date(Date.now()-864e5).toISOString(), piece:{id:"old", title:"Essay plan (old)", created:time, updated:time, text:"An earlier plan.", steps:[]}}] : [];
+  localStorage.setItem("draftDesk.v1", JSON.stringify({version:1, pieces:[piece], currentPieceId:piece.id, ui, trash}));
+  // The "dark" size is the desktop size in the dark theme; every other size is light.
+  window.DraftDeskTheme?.set(window.reviewKey.startsWith("dark-") ? "dark" : "light");
 
   async function prepare() {
     const get = id => document.getElementById(id);
@@ -36,12 +40,20 @@
     progress("checking-editor");
     if (!get("dd-main").dataset.view) throw Error("Draft Desk did not initialise its main view");
     if (!document.querySelector(".cm-editor") || !get("dd-tool-WT9")) throw Error("Editor or app prompts failed to load");
-    if (typeof action === "string") {
-      const target = action === "showHistory" ? document.querySelector('[data-act="showHistory"]') : get(action);
-      if (!target?.getClientRects().length) throw Error("Missing control " + action);
+    if (action === "steady") return steady();
+    if (typeof action === "string" && action !== "trash") {
+      // "button#part": press the button, then show that part (for example a Settings section).
+      const [button, part] = action.split("#");
+      const target = button === "showHistory" ? document.querySelector('[data-act="showHistory"]') : get(button);
+      if (!target?.getClientRects().length) throw Error("Missing control " + button);
       target.click();
       if (action === "dd-tool-WT9") target.scrollIntoView({block:"center"});
+      if (part) {
+        if (!get(part)) throw Error("Missing " + part);
+        get(part).scrollIntoView({block:"start"});
+      }
     }
+    if (action === "trash" && get("dd-trash").hidden) throw Error("Recently deleted is not shown");
     if (tab === "paste") get("dd-paste-text").value = feedback;
     progress("waiting-for-layout");
     await Promise.race([document.fonts.ready, wait(1500)]);
@@ -58,8 +70,78 @@
     if (tab === "ask" && get("dd-wiz-content").getBoundingClientRect().bottom > document.querySelector(".dd-wiz-nav").getBoundingClientRect().top + 1) throw Error("Tutor navigation overlaps content");
     if (action === "dd-fold" && Math.abs(get("dd-unfold").offsetTop - get("dd-save").offsetTop) > 5) throw Error("Focus header wrapped");
     if (get("dd-main").dataset.tab !== (action === "dd-rewrite-beside" ? "review" : tab)) throw Error("Wrong tab");
+    if (tab === "drafts" && document.body.dataset.home !== "yes") throw Error("The Drafts page shows a draft's top bar");
     const tabs = document.querySelector(".dd-tabs");
     if (tabs.scrollHeight > tabs.clientHeight || tabs.scrollWidth > tabs.clientWidth) throw Error("Tab strip overflow");
+  }
+  /* Steadiness (after ChordMusic's practice-steady): go through every tab, the Ask steps and
+     Settings at this size, and note anything that moves or spills over. The report goes to
+     the review page's Steadiness view (steadiness.json). */
+  async function steady() {
+    const get = id => document.getElementById(id);
+    const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const items = [];
+    const top = el => Math.round(el.getBoundingClientRect().top);
+    const overflow = () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+    const visible = el => el && el.getClientRects().length > 0;
+    const tabsTop = top(document.querySelector(".dd-tabs-bar"));
+    let mainTop = null;
+    for (const name of ["file","draft","ask","paste","feedback","history","options"]) {
+      get("dd-tab-"+name).click();
+      await frame();
+      const notes = [];
+      if (top(document.querySelector(".dd-tabs-bar")) !== tabsTop) notes.push("the tabs moved");
+      if (overflow()) notes.push("the page is wider than the window");
+      const tabs = document.querySelector(".dd-tabs");
+      if (tabs.scrollHeight > tabs.clientHeight + 1) notes.push("the tabs wrap onto a second row");
+      const groups = [...document.querySelectorAll(".dd-rb:not([hidden]) .dd-rb-group")].filter(visible);
+      // Rows: groups whose tops are within 12px of each other share a row.
+      const rows = groups.map(top).sort((a,b)=>a-b).filter((t,i,all)=>i===0 || t-all[i-1]>12).length;
+      if (rows > 2) notes.push("the ribbon takes "+rows+" rows");
+      for (const g of groups) {
+        const cap = g.querySelector(".dd-rb-cap");
+        const height = g.getBoundingClientRect().height;
+        if (height > 56) notes.push("the "+(cap ? cap.textContent : "word count")+" group wraps inside itself ("+Math.round(height)+"px)");
+      }
+      const start = top(get("dd-main"));
+      // The draft starts at the same place on File and Draft (same ribbon height).
+      if (name === "file") mainTop = start;
+      if (name === "draft" && mainTop !== null && Math.abs(start - mainTop) > 2) notes.push("the draft starts "+Math.abs(start-mainTop)+"px lower than on File (the ribbons differ in height)");
+      items.push({id:"tab-"+name, title:get("dd-tab-"+name).textContent.trim()+" tab", ok:!notes.length, notes});
+    }
+    // Ask AI tutor: the Back and Next row stays in place through the four steps.
+    get("dd-tab-ask").click();
+    await frame();
+    let navTop = null;
+    const askNotes = [];
+    const steps = [...document.querySelectorAll(".dd-stepper button")];
+    for (const [i, b] of steps.entries()) {
+      b.click();
+      await frame();
+      const nav = document.querySelector(".dd-wiz-nav");
+      if (!visible(nav)) { askNotes.push("step "+(i+1)+": no Back and Next row"); continue; }
+      if (navTop === null) navTop = top(nav);
+      else if (Math.abs(top(nav) - navTop) > 2) askNotes.push("step "+(i+1)+": Back and Next moved "+(top(nav)-navTop)+"px");
+      if (overflow()) askNotes.push("step "+(i+1)+": the page is wider than the window");
+    }
+    items.push({id:"ask-steps", title:"Ask AI tutor, steps 1 to "+steps.length, ok:!askNotes.length, notes:askNotes});
+    // The Drafts page and Settings.
+    get("dd-drafts-btn").click();
+    await frame();
+    const homeNotes = [];
+    if (visible(document.querySelector(".dd-tabs-bar"))) homeNotes.push("the draft's tabs show on the Drafts page");
+    if (overflow()) homeNotes.push("the page is wider than the window");
+    items.push({id:"drafts", title:"Drafts page", ok:!homeNotes.length, notes:homeNotes});
+    get("dd-tab-draft") && document.querySelector(".dd-piece-tile")?.click();
+    await frame();
+    get("dd-settings-btn").click();
+    await frame();
+    const sheet = document.querySelector("#dd-settings .dd-sheet");
+    const setNotes = [];
+    if (sheet.scrollWidth > sheet.clientWidth + 1) setNotes.push("Settings is wider than its sheet");
+    if (overflow()) setNotes.push("the page is wider than the window");
+    items.push({id:"settings", title:"Settings", ok:!setNotes.length, notes:setNotes});
+    report(JSON.stringify({when:new Date().toISOString(), size:[innerWidth, innerHeight], items}));
   }
   // Begin once the app script has executed, independently of the page load event.
   window.startReview = () => prepare().then(() => report("ready"), failure);

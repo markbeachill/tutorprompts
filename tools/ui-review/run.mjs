@@ -11,17 +11,24 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, "../..");
 const read = name => readFileSync(join(here, name), "utf8");
 const catalog = JSON.parse(read("catalog.json"));
-const sizes = {desktop:[1440,900], laptop:[1280,720], ipad:[1024,768]};
+// "dark" is the desktop size with Settings > Screen set to Dark.
+const sizes = {desktop:[1440,900], laptop:[1280,720], ipad:[1024,768], dark:[1440,900]};
+// The pictures the student guide (docs/draft-desk/guide.html) uses, copied by --guide.
+const GUIDE = {"laptop-D1":"draft","laptop-D4":"drafts","laptop-T1":"ask-tool","laptop-T3":"ask-send-what","laptop-T5":"ask-send","laptop-T6":"paste","laptop-T7":"feedback","laptop-V1":"versions","laptop-S1":"options","dark-D1":"dark"};
+// The steadiness check: scene "steady" measures each screen instead of taking a picture.
+const STEADY = ["Steadiness","Steadiness","draft","steady"];
 const args = process.argv.slice(2);
 const at = args.indexOf("--out");
 if (at >= 0 && !args[at+1]) throw Error("Specify a directory after --out");
 const out = at < 0 ? join(root,"UI review") : resolve(args.splice(at,2)[1]);
 const check = args.includes("--check");
 const pageOnly = args.includes("--page");
+const guideOnly = args.includes("--guide");
+const steadyOnly = args.includes("steady");
 const devices = [...new Set(args.filter(a => Object.hasOwn(sizes,a)))];
 const filters = args.filter(a => /^[A-Z][0-9]*$/.test(a));
 for (const arg of args) {
-  if (arg !== "--page" && arg !== "--check" && !devices.includes(arg) && !filters.some(f => f === arg && Object.keys(catalog).some(id => id === f || id[0] === f))) throw Error("Unknown option: " + arg);
+  if (arg !== "--page" && arg !== "--check" && arg !== "--guide" && arg !== "steady" && !devices.includes(arg) && !filters.some(f => f === arg && Object.keys(catalog).some(id => id === f || id[0] === f))) throw Error("Unknown option: " + arg);
 }
 const version = JSON.parse(read("../../desktop/package.json")).version;
 if (!check) {
@@ -33,6 +40,8 @@ if (!check) {
 }
 const logPath = join(out, "run-log.txt");
 const failedPath = join(out, "failed-screens.json");
+const steadyPath = join(out, "steadiness.json");
+const steadiness = !check && existsSync(steadyPath) ? JSON.parse(readFileSync(steadyPath, "utf8")) : {};
 const failures = !check && existsSync(failedPath) ? JSON.parse(readFileSync(failedPath, "utf8")) : {};
 function log(message) {
   if (!check && !pageOnly) appendFileSync(logPath, new Date().toISOString()+" "+message+"\n");
@@ -54,7 +63,7 @@ function viewer() {
       if (existsSync(join(out,file))) images[device][id] = file;
     }
   }
-  const data = JSON.stringify({catalog, sizes, images, version, failures}).replaceAll("<","\\u003c");
+  const data = JSON.stringify({catalog, sizes, images, version, failures, steadiness}).replaceAll("<","\\u003c");
   const html = read("page.html").replace("/*DATA*/", () => data);
   new Script(html.split("<script>")[1].split("</script>")[0]);
   if (check) return;
@@ -62,6 +71,8 @@ function viewer() {
   console.log(join(out,"index.html"));
 }
 
+// Extra browser flags, for example DD_BROWSER_ARGS=--no-sandbox when running as root on Linux.
+const extraArgs = (process.env.DD_BROWSER_ARGS || "").split(/\s+/).filter(Boolean);
 function browser() {
   const paths = [process.env.DD_BROWSER,
     ...[process.env.ProgramFiles, process.env["ProgramFiles(x86)"], process.env.LOCALAPPDATA].filter(Boolean)
@@ -85,17 +96,23 @@ async function capture() {
     assets.set(path,read("../../docs"+path));
   }
   assets.set("/draft-desk/vendor/codemirror-editor.js",read("../../docs/draft-desk/vendor/codemirror-editor.js"));
+  // The bundled easy-to-read font, which the stylesheet asks for.
+  for (const css of app.matchAll(/href="([^"]+\.css)"/g)) {
+    for (const font of read("../../docs/draft-desk/"+css[1]).matchAll(/url\("\.\.\/(fonts\/[^"]+)"\)/g)) {
+      assets.set("/draft-desk/"+font[1],readFileSync(join(root,"docs/draft-desk",font[1])));
+    }
+  }
   const server = createServer((req,res) => {
     const path = req.url;
     if (req.headers.host !== "127.0.0.1:" + server.address().port) return res.writeHead(403).end();
-    log(active+" "+req.method+" "+path);
+    log(active+" "+req.method+" "+path.slice(0,200));
     if (path.startsWith("/progress/")) return res.writeHead(204).end();
     if (req.method === "POST" && path.startsWith("/status/")) {
       const key = path.slice(8);
       let data = "";
-      req.on("data", chunk=>{ if (data.length<4096) data+=chunk; });
+      req.on("data", chunk=>{ if (data.length<262144) data+=chunk; });
       req.on("end",()=>{
-        log(key+" page: "+data);
+        log(key+" page: "+data.slice(0,300));
         results.set(key,data);
         res.end("ok");
         gates.get(key)?.();
@@ -103,14 +120,15 @@ async function capture() {
       return;
     }
     if (assets.has(path)) {
-      res.setHeader("Content-Type",path.endsWith(".css") ? "text/css" : "text/javascript");
+      res.setHeader("Content-Type",path.endsWith(".css") ? "text/css" : path.endsWith(".woff2") ? "font/woff2" : "text/javascript");
       return res.end(assets.get(path));
     }
-    const match = path.match(/^\/draft-desk\/([a-z]+-([A-Z]\d+)-([12]))$/);
-    if (!match || !catalog[match[2]]) return res.writeHead(404).end();
+    const match = path.match(/^\/draft-desk\/([a-z]+-([A-Z]\d+|steady)-([12]))$/);
+    const sceneOf = id => id === "steady" ? STEADY : catalog[id];
+    if (!match || !sceneOf(match[2])) return res.writeHead(404).end();
     const [,key,id,attempt] = match;
     visited.add(key);
-    const setup = "<script>window.reviewKey="+JSON.stringify(key)+";window.reviewScene="+JSON.stringify(catalog[id])+";"+read("scene.js")+"</script>";
+    const setup = "<script>window.reviewKey="+JSON.stringify(key)+";window.reviewScene="+JSON.stringify(sceneOf(id))+";"+read("scene.js")+"</script>";
     res.setHeader("Content-Type","text/html; charset=utf-8");
     // Stream the real app first. Hold the end of the document until the scene
     // has rendered. CLI screenshots run on load, so a hidden image is unreliable.
@@ -174,11 +192,15 @@ async function capture() {
         new Script(html.split("<script>")[1].split("</script>")[0]);
         assert.equal(results.get(key),"ready");
         const action = scene[3];
-        if (typeof action === "string" && !action.startsWith("dd-tool-")) {
-          assert.ok(html.includes('="'+action+'"'),action);
+        if (typeof action === "string" && !action.startsWith("dd-tool-") && action !== "trash") {
+          for (const part of action.split("#")) assert.ok(html.includes('="'+part+'"'),part);
         }
       }
-      for (const [path,text] of assets) assert.equal(await (await fetch(base+path)).text(),text);
+      for (const [path,text] of assets) {
+        const body = Buffer.from(await (await fetch(base+path)).arrayBuffer());
+        assert.ok(body.equals(Buffer.from(text)),path);
+      }
+      for (const name of Object.keys(GUIDE)) assert.ok(Object.hasOwn(sizes,name.split("-")[0]) && catalog[name.split("-")[1]],name);
       assert.equal((await fetch(base+"/package.json")).status,404);
       console.log("Checked",Object.keys(catalog).length,"scenes and",assets.size,"local assets");
       return;
@@ -196,7 +218,7 @@ async function capture() {
         ? ["-headless","-no-remote","-profile",profile,"--window-size",size.join(","),"--screenshot",pending,url]
         : ["--headless","--no-first-run","--no-default-browser-check","--disable-background-networking",
           "--user-data-dir="+profile,"--window-size="+size.join(","),"--force-device-scale-factor=1",
-          "--screenshot="+pending,url];
+          "--screenshot="+pending,...extraArgs,url];
       log(key+" launching "+size.join("x")+" "+url);
       await new Promise((ok,fail)=>{
         const child = spawn(exe,flags,{windowsHide:true,timeout:attempt===1 ? 40000 : 70000,stdio:["ignore","pipe","pipe"]});
@@ -211,6 +233,14 @@ async function capture() {
         });
       });
       if (!visited.has(key)) throw Error("Browser exited without requesting the local page");
+      if (id === "steady") {
+        const report = results.get(key) || "";
+        if (!report.startsWith("{")) throw Error(report || "No steadiness report");
+        steadiness[device] = JSON.parse(report);
+        writeFileSync(steadyPath, JSON.stringify(steadiness,null,2)+"\n");
+        log(key+" steadiness: "+steadiness[device].items.filter(i=>!i.ok).length+" screens move or spill over");
+        return;
+      }
       if (results.get(key)!=="ready") {
         throw Error(results.get(key) || "No scene-ready signal. See browser and request details in run-log.txt");
       }
@@ -223,8 +253,10 @@ async function capture() {
     }
     let errors = 0;
     for (const device of devices.length ? devices : Object.keys(sizes)) {
-      for (const id of Object.keys(catalog)) {
-        if (filters.length && !filters.includes(id) && !filters.includes(id[0])) continue;
+      // Steadiness: with a whole run (or "steady"), at each size; the dark run looks the same.
+      const ids = steadyOnly ? ["steady"] : [...Object.keys(catalog), ...(filters.length || device === "dark" ? [] : ["steady"])];
+      for (const id of ids) {
+        if (id !== "steady" && filters.length && !filters.includes(id) && !filters.includes(id[0])) continue;
         const name = device+"-"+id;
         for (const attempt of [1,2]) {
           console.log(attempt===1 ? "Capturing" : "Retrying",name);
@@ -255,11 +287,23 @@ async function capture() {
     catch { console.warn("Temporary browser files remain in",temp); }
   }
 }
-if (!pageOnly && !check) {
+if (!pageOnly && !check && !guideOnly) {
   writeFileSync(logPath,"Draft Desk "+version+" | "+process.version+" | "+process.platform+" "+process.arch+" | "+args.join(" ")+"\n");
   console.log("Log:",logPath);
 }
+// --guide: copy the guide's pictures from this review into docs/draft-desk/img/.
+function guide() {
+  const dir = join(root,"docs/draft-desk/img");
+  mkdirSync(dir,{recursive:true});
+  for (const [picture,name] of Object.entries(GUIDE)) {
+    const from = join(out,picture+".png");
+    if (!existsSync(from)) throw Error("Take "+picture+" first: node tools/ui-review/run.mjs "+picture.replace("-"," "));
+    writeFileSync(join(dir,"guide-"+name+".png"),readFileSync(from));
+  }
+  console.log("Copied",Object.keys(GUIDE).length,"pictures to docs/draft-desk/img/");
+}
 try {
+  if (guideOnly) { guide(); process.exit(0); }
   if (!pageOnly) await capture();
 } catch (err) {
   failed(err.stack);

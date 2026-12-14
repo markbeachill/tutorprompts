@@ -6,6 +6,15 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("draftDeskDesktop", {
   isDesktop: true,
   platform: process.platform,
+  // Light or dark (js/theme.js): "auto", "light" or "dark", so the window frame matches.
+  setTheme: (choice) => ipcRenderer.send("dd-theme:set", String(choice)),
+  // Automatic backup to a folder the student chose (desktop/main.js).
+  backup: {
+    choose: () => ipcRenderer.invoke("dd-backup:choose"),
+    write: (data) => ipcRenderer.invoke("dd-backup:write", data),
+    writeOnClose: (data) => ipcRenderer.sendSync("dd-backup:write-sync", data),
+    stop: () => ipcRenderer.invoke("dd-backup:stop"),
+  },
   ai: {
     // Calls an AI service listed in ai.js. auth "chatgpt" adds the signed-in ChatGPT token.
     fetch: async (req, auth, id, progress) => {

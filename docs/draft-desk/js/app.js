@@ -19,6 +19,10 @@
   const P = window.DRAFT_DESK_PROMPTS;
   const A = window.DraftDeskAI;
   const CN = window.DraftDeskConnect;
+  const FT = window.DraftDeskFeatures;
+  const TH = window.DraftDeskTheme;
+  // Deleted drafts stay in Recently deleted for this many days.
+  const TRASH_DAYS = 30;
   const STORE_KEY = "draftDesk.v1";
   // In the desktop app (desktop/preload.js sets this) the same storage lives in the app, not a browser.
   const IS_DESKTOP = !!(window.draftDeskDesktop && window.draftDeskDesktop.isDesktop);
@@ -64,7 +68,9 @@
       currentPieceId: piece.id,
       pieces: [piece],
       // Settings apply to every draft. Per-draft choices live in piece.options.
-      settings: { englishVariety: "UK English", eal: false, layout: {}, ai: CN.defaults() },
+      settings: { englishVariety: "UK English", eal: false, layout: {}, ai: CN.defaults(), simple: FT.clean(), autoBackup: { folder: "" } },
+      // Recently deleted: { piece, deleted } for TRASH_DAYS days.
+      trash: [],
       ui: {
         tool: "", scope: "selection", tab: "draft", returnTab: "feedback", bar: "full", split: 55, askStep: 1, draftsView: "tiles",
         reviewMode: "sentences", reviewId: "", reviewN: 0, reviewContext: false, reviewTopOpen: true, cmpA: "", cmpB: "now",
@@ -82,6 +88,10 @@
       s.settings = Object.assign(d.settings, s.settings || {});
       s.settings.ai = Object.assign(CN.defaults(), s.settings.ai || {});
       if (!s.settings.layout || typeof s.settings.layout !== "object") s.settings.layout = {};
+      s.settings.simple = FT.clean(s.settings.simple);
+      if (!s.settings.autoBackup || typeof s.settings.autoBackup !== "object") s.settings.autoBackup = { folder: "" };
+      const keepFrom = Date.now() - TRASH_DAYS * 864e5;
+      s.trash = (Array.isArray(s.trash) ? s.trash : []).filter((t) => t && t.piece && Date.parse(t.deleted) > keepFrom);
       const oldFolded = s.ui && s.ui.folded;
       s.ui = Object.assign(d.ui, s.ui || {});
       if (oldFolded && !(s.ui.bar && s.ui.bar !== "full")) s.ui.bar = "hidden";
@@ -90,6 +100,7 @@
       if (!s.pieces.some((p) => p.id === s.currentPieceId)) s.currentPieceId = s.pieces[0].id;
       if (!TABS.includes(s.ui.tab) && !PAGES.includes(s.ui.tab)) s.ui.tab = "draft";
       for (const p of s.pieces) migratePiece(p, s.settings);
+      for (const t of s.trash) migratePiece(t.piece, s.settings);
       for (const k of OPTION_KEYS) delete s.settings[k];
       s.pieces.forEach(numberVersions);
       return s;
@@ -460,12 +471,92 @@
   }
 
   // ---------------------------------------------------------------- ribbon actions
+  /* Delete moves the draft to Recently deleted (on the Drafts page) for TRASH_DAYS days,
+     with Undo straight afterwards. Nothing is lost until "Delete for good". */
   function deleteDraft() {
     if(sending) return flash("Finish or cancel the active request first.");
-    if (!confirm(`Delete "${piece().title}" and its whole history from Draft Desk? This cannot be undone. Download a record or backup first if you need one.`)) return;
-    state.pieces = state.pieces.filter((p) => p.id !== state.currentPieceId);
+    if (saveTimer) saveNow();
+    const gone = piece();
+    state.trash.unshift({ piece: gone, deleted: new Date().toISOString() });
+    state.pieces = state.pieces.filter((p) => p.id !== gone.id);
     if (!state.pieces.length) state.pieces.push(newPiece("Untitled draft"));
-    switchPiece(state.pieces[0].id).then(() => setTab("drafts"));
+    switchPiece(state.pieces[0].id).then(() => {
+      setTab("drafts");
+      toast(`"${gone.title}" moved to Recently deleted.`, "Undo", () => bringBack(gone.id));
+    });
+  }
+
+  async function bringBack(id) {
+    const at = state.trash.findIndex((t) => t.piece.id === id);
+    if (at < 0) return;
+    const [t] = state.trash.splice(at, 1);
+    state.pieces.push(t.piece);
+    await switchPiece(t.piece.id);
+    setTab("drafts");
+    toast(`"${t.piece.title}" is back.`);
+  }
+
+  async function deleteForGood(id) {
+    const t = state.trash.find((x) => x.piece.id === id);
+    if (!t) return;
+    if (!(await askFirst("Delete for good?", `"${t.piece.title}" and its versions and feedback will be removed from Draft Desk. This cannot be undone. Download a backup first if you might need it.`, "Delete for good"))) return;
+    state.trash = state.trash.filter((x) => x !== t);
+    saveNow();
+    renderTrash();
+  }
+
+  function renderTrash() {
+    const list = $("dd-trash-list");
+    list.innerHTML = "";
+    $("dd-trash").hidden = !state.trash.length;
+    for (const t of state.trash) {
+      const li = document.createElement("li");
+      const left = Math.max(1, TRASH_DAYS - Math.floor((Date.now() - Date.parse(t.deleted)) / 864e5));
+      li.innerHTML = `<strong></strong><span class="dd-small">Deleted ${C.escapeHtml(C.fmtDate(t.deleted))} · ${left} day${left === 1 ? "" : "s"} left</span>`;
+      li.querySelector("strong").textContent = t.piece.title || "Untitled draft";
+      button(li, "Bring back", () => bringBack(t.piece.id));
+      button(li, "Delete for good…", () => deleteForGood(t.piece.id));
+      list.appendChild(li);
+    }
+  }
+
+  // ---------------------------------------------------------------- messages and questions
+  /* Draft Desk's own message and question boxes, in place of the browser's alert() and
+     confirm(), so they match the app (and its dark theme) and say what each button does. */
+  let toastTimer = null;
+  function toast(text, actionLabel, action) {
+    const t = $("dd-toast");
+    $("dd-toast-text").textContent = text;
+    const b = $("dd-toast-action");
+    b.hidden = !actionLabel;
+    b.textContent = actionLabel || "";
+    b.onclick = () => {
+      t.hidden = true;
+      if (action) action();
+    };
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.hidden = true), actionLabel ? 10000 : 5000);
+  }
+
+  function tell(title, text) {
+    const d = popup(title, "<p></p>");
+    d.querySelector("p").textContent = text;
+    d.add("Close", () => d.close(), true);
+  }
+
+  function askFirst(title, text, okLabel) {
+    return new Promise((resolve) => {
+      let ok = false;
+      const d = popup(title, "<p></p>");
+      d.querySelector("p").textContent = text;
+      d.add("Cancel", () => d.close());
+      d.add(okLabel, () => {
+        ok = true;
+        d.close();
+      }, true);
+      d.addEventListener("close", () => resolve(ok));
+    });
   }
 
   function exportDocx() {
@@ -686,6 +777,54 @@
   function writeDefaultsToForm() {
     $("dd-def-english").value = state.settings.englishVariety || "UK English";
     $("dd-def-eal").checked = !!state.settings.eal;
+    $("dd-theme").value = TH.get();
+    renderFeatureTable();
+  }
+
+  // ---------------------------------------------------------------- simple view (js/features.js)
+  function applyFeatures() {
+    const off = FT.hidden(state.settings.simple);
+    document.querySelectorAll("[data-feature]").forEach((el) => {
+      if (off.has(el.dataset.feature)) el.setAttribute("data-feature-off", "");
+      else el.removeAttribute("data-feature-off");
+    });
+    // A hidden tab that is open goes back to the draft.
+    const open = $("dd-tab-" + state.ui.tab);
+    if (open && open.hasAttribute("data-feature-off")) setTab("draft");
+  }
+
+  function renderFeatureTable() {
+    const host = $("dd-feature-table");
+    const s = state.settings.simple;
+    $("dd-simple-on").checked = s.on;
+    host.innerHTML = "";
+    let where = "", group = null;
+    for (const f of FT.FEATURES) {
+      if (f.where !== where) {
+        where = f.where;
+        group = document.createElement("div");
+        group.className = "dd-feature-group";
+        const h = document.createElement("h4");
+        h.textContent = where;
+        group.appendChild(h);
+        host.appendChild(group);
+      }
+      const label = document.createElement("label");
+      label.innerHTML = `<input type="checkbox"/> <span></span>`;
+      const box = label.querySelector("input");
+      box.checked = !s.hide.includes(f.id);
+      box.disabled = !!f.keep;
+      label.querySelector("span").textContent = f.name + (f.keep ? " (always shown)" : "");
+      box.addEventListener("change", () => {
+        const hide = new Set(state.settings.simple.hide);
+        if (box.checked) hide.delete(f.id);
+        else hide.add(f.id);
+        state.settings.simple = FT.clean({ on: state.settings.simple.on, hide: [...hide] });
+        saveSoon();
+        applyFeatures();
+      });
+      group.appendChild(label);
+    }
   }
 
   /* The options as the Ask wizard's step 3 shows them. */
@@ -1010,7 +1149,7 @@
     d.add("Export file",()=>download("draft-desk.log",pre.textContent,"text/plain"));
     d.add("Copy",()=>copyText(pre.textContent));
     if(IS_DESKTOP) d.add("Open logs folder",()=>logs("open"));
-    d.add("Clear",()=>{if(confirm("Clear local diagnostic logs?")) refresh("clear");});
+    d.add("Clear…",async()=>{if(await askFirst("Clear the log?","The local connection log will be emptied. Your drafts are not affected.","Clear the log")) refresh("clear");});
     d.add("Close",()=>d.close());
     try {await refresh("read");} catch {pre.textContent="Log unavailable.";}
   }
@@ -1108,10 +1247,10 @@
   async function runJob(step) {
     const job=step.job,st=AIC.status();
     if(sending) return;
-    if(!st.ready || ["provider","model","mode"].some(k=>step.via[k]!==st[k])) return alert("Choose the original connection and model in Settings to resume.");
+    if(!st.ready || ["provider","model","mode"].some(k=>step.via[k]!==st[k])) return tell("Choose the connection first","Choose the original connection and model in Settings to resume.");
     job.phase="running";
     saveNow();
-    if(storageProblem) {job.phase="interrupted";renderHistory();return alert(storageProblem);}
+    if(storageProblem) {job.phase="interrupted";renderHistory();return tell("Draft Desk cannot save",storageProblem);}
     showFallback(null);
     let feedback;
     try {
@@ -1191,7 +1330,7 @@
       button(row,"Copy remaining prompt",async()=>{
         const ids=job.groups?.flat().filter(n=>!job.records[n]);
         try {if(!await copyText(jobPrompt(step,ids))) flash("Could not copy.");else flash("Prompt copied.");}
-        catch(e){alert(e.message);}
+        catch(e){tell("Could not copy",e.message);}
       });
       button(row,"Stop retrying",()=>{job.phase="abandoned";saveNow();renderHistory();});
     }
@@ -1349,6 +1488,7 @@
     p.steps.push({ type: "snapshot", v, id: "v" + Date.now().toString(36), time: new Date().toISOString(), text, note: note || "" });
     touch();
     saveNow();
+    autoBackup();
     renderVersionBadge();
     if (!quiet) {
       renderAll();
@@ -1668,9 +1808,9 @@
       const del = document.createElement("button");
       del.type = "button";
       del.className = "dd-btn dd-btn-quiet dd-btn-small";
-      del.textContent = "Remove";
-      del.addEventListener("click", () => {
-        if (!confirm("Remove this feedback from Draft Desk? It will also leave your AI-use record.")) return;
+      del.textContent = "Remove…";
+      del.addEventListener("click", async () => {
+        if (!(await askFirst("Remove this feedback?", "It will be removed from Draft Desk and from your AI-use record. This cannot be undone.", "Remove feedback"))) return;
         piece().steps = piece().steps.filter((s) => s.id !== f.id);
         fbOpen.delete(f.id);
         touch();
@@ -2565,9 +2705,9 @@
         for (const p of state.pieces) migratePiece(p, data.settings);
         saveNow();
         renderPieceGrid();
-        alert(`Restored ${added} draft${added === 1 ? "" : "s"} from the backup. Find them under Drafts at the top.`);
+        tell("Backup restored", `Restored ${added} draft${added === 1 ? "" : "s"} from the backup. Find them under Drafts at the top.`);
       } catch (e) {
-        alert("That file could not be restored: " + e.message);
+        tell("Could not restore", "That file could not be restored: " + e.message);
       }
     };
     reader.readAsText(file);
@@ -2658,12 +2798,17 @@
     $("dd-review-pane").hidden = tab !== "review";
     for (const [name, id] of Object.entries(RIBBONS)) $(id).hidden = name !== tab;
     document.body.dataset.ribbon = RIBBONS[tab] ? "yes" : "no";
+    // The Drafts page is the home page: no draft top bar, tabs or ribbons (CSS: body[data-home]).
+    document.body.dataset.home = tab === "drafts" ? "yes" : "no";
     if (tab === "review") renderReview();
     if (tab === "history") {
       renderCompare();
       showComparison(true);
     }
-    if (tab === "drafts") renderPieceGrid();
+    if (tab === "drafts") {
+      renderPieceGrid();
+      renderTrash();
+    }
     if (tab === "options") writeOptionsToForm();
     if (tab === "ask") setAskStep(state.ui.askStep || 1);
     if (tab === "paste") renderPasteFor();
@@ -2748,7 +2893,7 @@
           const text = await readTextFile(f);
           showNewDraftForm(text, f.name.replace(/\.[^.]+$/, ""));
         } catch (err) {
-          alert(err.message);
+          tell("Could not open the file", err.message);
         }
       })
     );
@@ -2760,7 +2905,7 @@
         $("dd-new-text").value = await readTextFile(f);
         if (!$("dd-new-title").value.trim()) $("dd-new-title").value = f.name.replace(/\.[^.]+$/, "");
       } catch (err) {
-        alert(err.message);
+        tell("Could not open the file", err.message);
       }
     });
     $("dd-newdraft").addEventListener("submit", (e) => {
@@ -2841,7 +2986,7 @@
     });
     $("dd-restore-version").addEventListener("click", (e) => {
       const v = e.currentTarget.dataset.v;
-      if (v && confirm(`Replace your draft with v${v}? Your draft now is saved as a version first.`)) restoreVersion(v);
+      if (v) askFirst(`Go back to v${v}?`, `Your draft will be replaced with v${v}. Your draft now is saved as a version first, so nothing is lost.`, `Go back to v${v}`).then((ok) => ok && restoreVersion(v));
     });
     document.addEventListener("keydown", (e) => {
       if(document.querySelector("dialog[open]")) return;
@@ -2849,6 +2994,11 @@
       if (e.key === "Escape" && open) {
         closeOverlay(open.id);
         e.preventDefault();
+        return;
+      }
+      if (e.key === "F1") {
+        e.preventDefault();
+        openHelp();
         return;
       }
       if (e.defaultPrevented) return; // the editor handles its own shortcuts
@@ -2898,12 +3048,87 @@
     });
     window.addEventListener("beforeunload", () => {
       if (saveTimer) saveNow();
+      autoBackup(true);
     });
+    $("dd-theme").innerHTML = TH.CHOICES.map((c) => `<option value="${c.id}">${C.escapeHtml(c.label)}</option>`).join("");
+    $("dd-theme").addEventListener("change", (e) => TH.set(e.target.value));
+    $("dd-simple-on").addEventListener("change", (e) => {
+      state.settings.simple = FT.clean({ on: e.target.checked, hide: state.settings.simple.hide });
+      saveSoon();
+      applyFeatures();
+    });
+    $("dd-feature-reset").addEventListener("click", () => {
+      state.settings.simple = FT.clean({ on: state.settings.simple.on, hide: [] });
+      saveSoon();
+      renderFeatureTable();
+      applyFeatures();
+    });
+    $("dd-toast-close").addEventListener("click", () => ($("dd-toast").hidden = true));
+    $("dd-help-btn").addEventListener("click", (e) => {
+      e.preventDefault();
+      openHelp();
+    });
+    wireAutoBackup();
     window.addEventListener("storage", (e) => {
       if (e.key === STORE_KEY) showSaved("Draft Desk is open in another tab. Use one tab at a time to avoid losing changes.", true);
     });
   }
 
+
+  // Help: the student guide (guide.html), in a new tab or, in the desktop app, the browser.
+  function openHelp() {
+    window.open($("dd-help-btn").href, "_blank", "noopener");
+  }
+
+  // ---------------------------------------------------------------- automatic backup (desktop app)
+  /* The desktop app can keep draft-desk-backup.json, and one copy a day, in a folder the
+     student chooses (desktop/main.js writes it). A cloud folder makes it a simple sync. */
+  const BK = IS_DESKTOP && window.draftDeskDesktop.backup;
+  function autoBackup(closing) {
+    if (!BK || !state.settings.autoBackup.folder) return;
+    const data = JSON.stringify(state, null, 2);
+    if (closing) return BK.writeOnClose(data);
+    BK.write(data).then(
+      (r) => {
+        state.settings.autoBackup.last = r.time;
+        renderAutoBackup();
+      },
+      (e) => showSaved("Automatic backup failed: " + e.message, true)
+    );
+  }
+  function renderAutoBackup() {
+    const a = state.settings.autoBackup;
+    $("dd-autobackup-web").hidden = !!BK;
+    $("dd-autobackup-desk").hidden = !BK;
+    if (!BK) return;
+    $("dd-autobackup-state").textContent = a.folder
+      ? `Backing up to ${a.folder}` + (a.last ? `, last at ${C.fmtDate(a.last)}.` : ".")
+      : "Not backing up to a folder.";
+    $("dd-autobackup-choose").textContent = a.folder ? "Choose another folder…" : "Choose a folder…";
+    $("dd-autobackup-now").hidden = $("dd-autobackup-off").hidden = !a.folder;
+  }
+  function wireAutoBackup() {
+    renderAutoBackup();
+    if (!BK) return;
+    $("dd-autobackup-choose").addEventListener("click", async () => {
+      const folder = await BK.choose();
+      if (!folder) return;
+      state.settings.autoBackup = { folder };
+      saveNow();
+      autoBackup();
+      renderAutoBackup();
+    });
+    $("dd-autobackup-now").addEventListener("click", () => {
+      autoBackup();
+      toast("Backed up to your folder.");
+    });
+    $("dd-autobackup-off").addEventListener("click", () => {
+      state.settings.autoBackup = { folder: "" };
+      BK.stop();
+      saveNow();
+      renderAutoBackup();
+    });
+  }
 
   function applyDesktopWording() {
     if (!IS_DESKTOP) return;
@@ -2926,6 +3151,7 @@
     renderTools();
     renderPieceTitle();
     applyFold();
+    applyFeatures();
     await mountEditor();
     setTab(state.ui.tab || "draft");
     renderAll();
