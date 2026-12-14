@@ -9,7 +9,9 @@ import { fileURLToPath } from "node:url";
 const desktop = join(dirname(fileURLToPath(import.meta.url)), "..");
 const electron = createRequire(import.meta.url)("electron");
 const args = [desktop];
-if (process.platform === "linux" && process.getuid && process.getuid() === 0) args.push("--no-sandbox");
+// The smoke test opens only the app's own files. On Linux CI runners and as root, Electron's
+// sandbox helper is not set up, so the test window runs without it (installers are unchanged).
+if (process.platform === "linux" && (process.env.CI || (process.getuid && process.getuid() === 0))) args.push("--no-sandbox");
 const r = spawnSync(electron, args, { env: { ...process.env, DRAFT_DESK_SMOKE: "1" }, encoding: "utf8", timeout: 90000 });
 const out = (r.stdout || "") + (r.stderr || "");
 const line = out.split("\n").find((l) => l.startsWith("Draft Desk smoke test"));
