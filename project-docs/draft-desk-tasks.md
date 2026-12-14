@@ -43,4 +43,4 @@ How to run every job that keeps Draft Desk working: the tests, the UI review, th
 
 - Node 22 or later, and Chrome, Edge or Firefox for the UI review (set `DD_BROWSER` to its path if it is not found; on Linux as root also set `DD_BROWSER_ARGS=--no-sandbox`).
 - Python 3 for the library scripts.
-- `npm install` in `desktop/` for the desktop app and its smoke test.
+- `npm install` in `desktop/` for the desktop app and its smoke test. npm 12 and later run a package's install scripts only if `allowScripts` in `desktop/package.json` lists it: Electron (downloads its program) and electron-winstaller are listed there. If `npm start` says "Electron failed to install correctly", delete `desktop/node_modules/electron` and run `npm install` again; if npm still says scripts were blocked, run `npm install-scripts approve electron electron-winstaller`.

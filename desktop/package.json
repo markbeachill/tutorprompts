@@ -19,6 +19,10 @@
     "dist:mac": "npm run copy-web && electron-builder --publish never --mac",
     "dist:linux": "npm run copy-web && electron-builder --publish never --linux"
   },
+  "allowScripts": {
+    "electron": true,
+    "electron-winstaller": true
+  },
   "devDependencies": {
     "electron": "^39.0.0",
     "electron-builder": "^26.0.0"
