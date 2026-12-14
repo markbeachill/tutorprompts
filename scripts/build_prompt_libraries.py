@@ -114,6 +114,20 @@ APP_SUMMARY_START = "=== DRAFT DESK SUMMARY ==="
 APP_SUMMARY_END = "=== END DRAFT DESK SUMMARY ==="
 APP_WRITING_START = "<<<STUDENT WRITING START>>>"
 APP_WRITING_END = "<<<STUDENT WRITING END>>>"
+# Deliveries: each Draft Desk app prompt is built once for each delivery, from one source.
+#   chat   - the student copies the prompt into their own AI chat and pastes the reply back.
+#   direct - Draft Desk sends the prompt to an AI service itself and reads the reply.
+# Text that applies to one delivery only sits between whole-line markers in app sources
+# (pack-sections/app/ and app-variants/ only, never tools/ or shared/):
+#   <!-- DELIVERY: direct -->
+#   ...lines for the direct prompt only...
+#   <!-- END DELIVERY -->
+# Everything outside the markers is shared by both prompts, so they cannot drift apart.
+APP_DELIVERIES = ("chat", "direct")
+DELIVERY_BLOCK_RE = re.compile(r"^<!-- DELIVERY: ([a-z]+) -->\n(.*?)^<!-- END DELIVERY -->\n", re.MULTILINE | re.DOTALL)
+DELIVERY_MARKER_RE = re.compile(r"<!-- (?:DELIVERY: [^>]*|END DELIVERY) -->")
+# Direct prompts must not tell the student to copy or paste the reply into Draft Desk.
+DIRECT_FORBIDDEN_RE = re.compile(r"\b(?:copy|paste)\b[^.\n]{0,60}\binto Draft Desk|presses Copy", re.IGNORECASE)
 
 MINI_LIBRARY_LATEST = [
     "docs/prompt-libraries/latest/01_writing_tutor_library.md",
@@ -340,6 +354,21 @@ def load_tool_metadata() -> Dict[str, ToolMeta]:
         by_id[meta.id] = meta
         seen_codes.add(meta.code)
     return by_id
+
+
+def resolve_deliveries(text: str, delivery: str | None, where: str) -> str:
+    """Keep the blocks for one delivery and drop the others. delivery None drops all blocks."""
+    def keep(match: "re.Match[str]") -> str:
+        name, body = match.group(1), match.group(2)
+        if name not in APP_DELIVERIES:
+            raise ValueError(f"{where}: unknown delivery {name!r}; use one of {', '.join(APP_DELIVERIES)}")
+        if DELIVERY_MARKER_RE.search(body):
+            raise ValueError(f"{where}: delivery blocks cannot be nested")
+        return body if name == delivery else ""
+    out = DELIVERY_BLOCK_RE.sub(keep, text)
+    if DELIVERY_MARKER_RE.search(out):
+        raise ValueError(f"{where}: unmatched or malformed delivery marker (markers must be whole lines)")
+    return out
 
 
 def read_source(rel_path: str) -> str:
@@ -698,6 +727,13 @@ def build_pack_from_spec(spec: Dict[str, object], metadata: Dict[str, ToolMeta])
         joiner = "\n\n\n" if str(spec.get("kind", "")).lower() == "app" else ""
         output_text += "".join(joiner + part.rstrip("\n") for part in footer_parts)
     output_text += "\n"
+    if str(spec.get("kind", "")).lower() == "app":
+        # One app source, one prompt per delivery (see APP_DELIVERIES).
+        delivery = str(spec.get("app_delivery", "chat"))
+        output_text = resolve_deliveries(output_text, delivery, str(spec.get("id")))
+    elif DELIVERY_MARKER_RE.search(output_text):
+        # Delivery blocks belong to Draft Desk sources only. A library must never carry one.
+        raise ValueError(f"{spec.get('id')}: delivery markers are only allowed in pack-sections/app/ and app-variants/")
     latest = ROOT / str(spec["latest_output"])
     archive = ROOT / str(spec["archive_output"]) if spec.get("archive_output") else None
     return latest, archive, output_text
@@ -1147,6 +1183,25 @@ def app_pack_definition(pack_file: Path) -> Dict[str, object]:
     return raw
 
 
+def app_deliveries(app: Dict[str, object]) -> List[str]:
+    raw = app.get("deliveries", ["chat"])
+    if not isinstance(raw, list) or not raw or raw[0] != "chat":
+        raise ValueError(f"app pack {app.get('id')}: deliveries must be a list starting with chat")
+    bad = [str(d) for d in raw if d not in APP_DELIVERIES]
+    if bad or len(set(raw)) != len(raw):
+        raise ValueError(f"app pack {app.get('id')}: deliveries must be distinct values from {', '.join(APP_DELIVERIES)}")
+    return [str(d) for d in raw]
+
+
+def app_delivery_spec(spec: Dict[str, object], delivery: str) -> Dict[str, object]:
+    """The chat prompt keeps the original file name; other deliveries add _<delivery>."""
+    if delivery == "chat":
+        return dict(spec, app_delivery="chat")
+    latest = str(spec["latest_output"])
+    return dict(spec, app_delivery=delivery, id=f"{spec['id']}-{delivery}",
+                latest_output=latest[: -len("_app.md")] + f"_app_{delivery}.md")
+
+
 def app_tool_spec(app: Dict[str, object], tool: ToolMeta, source_by_id: Dict[str, str], variant: Dict[str, str] | None = None) -> Dict[str, object]:
     output_dir = str(app["output_dir"]).rstrip("/")
     code = variant["code"] if variant else tool.code
@@ -1276,8 +1331,15 @@ def validate_app_template(spec: Dict[str, object], text: str, tool: ToolMeta) ->
         if text.count(marker) != 1:
             raise ValueError(f"App template {pack_id}: expected {marker!r} exactly once, found {text.count(marker)}")
     variant = spec.get("app_variant")
+    delivery = str(spec.get("app_delivery", "chat"))
+    if delivery == "direct":
+        found_copy = DIRECT_FORBIDDEN_RE.search(text)
+        if found_copy:
+            raise ValueError(f"App template {pack_id}: direct prompt tells the student to copy or paste ({found_copy.group(0)!r}); put that text in a chat delivery block")
     for marker in (APP_REVIEW_START, APP_REVIEW_END):
-        want = 1 if variant and variant.get("review_screen") == "sentences" else 0  # type: ignore[union-attr]
+        # The chat sentence review is pasted back between these lines. Direct sentence
+        # reviews reply in JSON Lines, and Draft Desk writes the report itself.
+        want = 1 if variant and variant.get("review_screen") == "sentences" and delivery == "chat" else 0  # type: ignore[union-attr]
         if text.count(marker) != want:
             raise ValueError(f"App template {pack_id}: expected {marker!r} {want} time(s), found {text.count(marker)}")
     if variant:
@@ -1318,15 +1380,21 @@ def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
     release = read_release_metadata()
     for app, specs in configured_app_specs(metadata):
         tools_data: List[Dict[str, object]] = []
-        templates: Dict[str, str] = {}
+        templates: Dict[str, Dict[str, str]] = {}
+        deliveries = app_deliveries(app)
         for spec in specs:
             tool = ordered_tool_meta(spec, metadata)[0]
-            latest, _archive, text = build_pack_from_spec(spec, metadata)
-            validate_app_template(spec, text, tool)
-            outputs.append((latest, text))
             variant = spec.get("app_variant")
             code = str(spec.get("app_tool_code") or tool.code)
-            templates[code] = text
+            built: Dict[str, tuple[Path, str]] = {}
+            for delivery in deliveries:
+                dspec = app_delivery_spec(spec, delivery)
+                latest, _archive, text = build_pack_from_spec(dspec, metadata)
+                validate_app_template(dspec, text, tool)
+                outputs.append((latest, text))
+                built[delivery] = (latest, text)
+            templates[code] = {d: t for d, (_p, t) in built.items()}
+            latest, text = built["chat"]
             entry: Dict[str, object] = {
                 "code": code,
                 "id": str(variant["id"]) if variant else tool.id,  # type: ignore[index]
@@ -1345,10 +1413,16 @@ def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
                 if variant["review_screen"] == "sentences":  # type: ignore[index]
                     entry["review_screen"] = "sentences"
                     entry["sentence_numbers"] = True
+            # Top-level file, characters and sha256 describe the chat prompt (the default).
+            # "deliveries" lists every built prompt for this tool, chat included.
             entry.update({
                 "file": latest.name,
                 "characters": len(text),
                 "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                "deliveries": {
+                    d: {"file": p.name, "characters": len(t), "sha256": hashlib.sha256(t.encode("utf-8")).hexdigest()}
+                    for d, (p, t) in built.items()
+                },
             })
             tools_data.append(entry)
         output_dir = ROOT / str(app["output_dir"])
@@ -1359,6 +1433,7 @@ def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
             "release_version": release.get("release_version", ""),
             "prompt_library_version": release.get("prompt_library_version", ""),
             "release_date": release.get("release_date", ""),
+            "deliveries": deliveries,
             "fill_in_format": "[[NAME]]",
             "fill_ins": [{"name": name, "label": label, "kind": kind} for name, label, kind in APP_FILL_INS],
             "markers": {
@@ -1374,7 +1449,12 @@ def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
         }
         outputs.append((output_dir / APP_MANIFEST_NAME, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"))
         bundle = dict(manifest)
-        bundle["tools"] = [dict(item, template=templates[str(item["code"])]) for item in tools_data]
+        # template is the chat prompt; templates holds one prompt per delivery.
+        bundle["tools"] = [
+            dict(item, template=templates[str(item["code"])]["chat"],
+                 templates={d: t for d, t in templates[str(item["code"])].items() if d != "chat"})
+            for item in tools_data
+        ]
         bundle_text = (
             "// Generated by scripts/build_prompt_libraries.py from src/prompt-library/. Do not edit.\n"
             "// Draft Desk loads this file so it works without a server, including from a local copy of docs/.\n"

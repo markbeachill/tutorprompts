@@ -37,15 +37,8 @@
     const context = n=>sentences[n-1] ? "Context only (do not review): "+sentences[n-1].text : "";
     return [context(ids[0]-1),...ids.map(n=>"[S"+n+"] "+sentences[n-1].text),context(ids.at(-1)+1)].filter(Boolean).join("\n");
   }
-  const schema = [
-    "WT4-S direct delivery. Retain WT4 teaching and accuracy rules. This format overrides every other output, layout and summary instruction.",
-    'Return ONLY JSON Lines. One object per numbered sentence, in order. Use the original number. No fences, headers or prose.',
-    'For a clean sentence use {"n":1,"mistakes":[]}. For errors use {"n":2,"mistakes":[{"words":"exact substring","type":"error category","correction":"minimal local cue","explanation":"why","note":"short grammar note"}]}.',
-    "Quote the shortest relevant exact original words, including an adjacent word for omissions. Never rewrite a sentence. No line breaks in fields. Do not assess unnumbered context."
-  ].join("\n");
-  function structured(template) {
-    return template.replace(/<!-- FILE: wt4-sentence-review\.md -->[\s\S]*?<!-- END FILE -->/,schema)+"\n"+schema;
-  }
+  // The direct WT4-S reply format (JSON Lines) is part of the generated direct prompt:
+  // src/prompt-library/app-variants/wt4-sentence-review.md, direct delivery block.
   function record(line,sentences,allowed) {
     let r;
     try {r=JSON.parse(line);} catch {return null;}
@@ -78,5 +71,5 @@
     else lines.push("Patterns:",...Array.from(counts,([type,n])=>"- "+type+": "+n));
     return lines.concat(markers.review_end).join("\n");
   }
-  root.DraftDeskReview={scope,sections,input,structured,record,report};
+  root.DraftDeskReview={scope,sections,input,record,report};
 })(typeof window==="undefined"?module.exports:window);

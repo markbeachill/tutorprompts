@@ -8,6 +8,14 @@ id: draft-desk
 title: Draft Desk app prompts
 kind: app
 output_dir: docs/prompt-libraries/app
+# Deliveries: every app prompt is built once per delivery from the same source.
+# chat (first, the default): the student copies the prompt into their own AI chat and
+# pastes the reply back. direct: Draft Desk sends the prompt itself (sign in or API key).
+# Text for one delivery only sits between <!-- DELIVERY: x --> and <!-- END DELIVERY -->
+# lines in pack-sections/app/ or app-variants/. See project-docs/draft-desk.md.
+deliveries:
+  - chat
+  - direct
 include_tools:
   - WT3
   - WT4

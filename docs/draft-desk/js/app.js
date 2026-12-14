@@ -159,8 +159,17 @@
   const touch = () => (piece().updated = new Date().toISOString());
 
   // ---------------------------------------------------------------- tools
+  /* Each tool has one prompt per delivery, generated from one source:
+     "chat" (copy and paste, t.template) and "direct" (Draft Desk sends it, t.templates.direct). */
+  function delivered(t, delivery) {
+    if (delivery === "chat") return { template: t.template, sha256: t.sha256 };
+    const template = t.templates && t.templates[delivery];
+    const info = t.deliveries && t.deliveries[delivery];
+    if (!template || !info) throw new Error(`${t.code} has no ${delivery} prompt. Copy the prompt instead.`);
+    return { template, sha256: info.sha256 };
+  }
   const allTools = (P && Array.isArray(P.tools) ? P.tools : []).filter((t) => {
-    const problems = C.checkTemplate(t.template || "", P.fill_ins || []);
+    const problems = [t.template || ""].concat(Object.values(t.templates || {})).flatMap((x) => C.checkTemplate(x, P.fill_ins || []));
     if (problems.length) console.error(`Draft Desk: template for ${t.code} does not match the manifest`, problems);
     return problems.length === 0;
   });
@@ -929,16 +938,25 @@
     return tutorSettings();
   }
 
-  /* Fill a tool's template for some writing. Shared by buildPrompt and follow-up turns. */
+  /* Fill a tool's template for some writing. Shared by buildPrompt and follow-up turns.
+     opts.delivery: "chat" (default) for a prompt the student copies, "direct" when Draft Desk sends it. */
   function fillFor(t, opts) {
     const values = C.buildFillValues({ settings: opts.settings, scope: opts.scope, text: opts.text, previousText: opts.previousText || "" });
     if (t.sentence_numbers) values.STUDENT_TEXT = S.numberSentences(opts.text, opts.sentences || S.splitDraftSentences(opts.text));
     Object.assign(values, opts.overrides || {});
-    return C.fillTemplate(t.template, values, P.fill_ins);
+    return C.fillTemplate(delivered(t, opts.delivery || "chat").template, values, P.fill_ins);
+  }
+
+  /* The sha256 of each delivery's prompt, kept on a step so a resumed or continued
+     conversation can tell if the prompt has changed since it was sent. */
+  function promptShas(t) {
+    const out = { promptSha256: t.sha256 };
+    if (t.deliveries && t.deliveries.direct) out.directSha256 = t.deliveries.direct.sha256;
+    return out;
   }
 
   /* Build the prompt and record the step. Returns null (with a message) if it cannot. */
-  function buildPrompt() {
+  function buildPrompt(delivery = "chat") {
     const t = currentTool();
     if (!t) return null;
     const {text,offset} = reviewScope(t);
@@ -954,7 +972,7 @@
     const sentences = t.sentence_numbers ? S.splitDraftSentences(text) : null;
     let prompt;
     try {
-      prompt = fillFor(t, { settings: tutorSettings(), scope: state.ui.scope, text, previousText: prev ? prev.text : "", sentences });
+      prompt = fillFor(t, { delivery, settings: tutorSettings(), scope: state.ui.scope, text, previousText: prev ? prev.text : "", sentences });
     } catch (e) {
       sendStatus(e.message, true);
       return null;
@@ -968,7 +986,8 @@
       toolCode: t.code,
       toolTitle: t.title,
       promptVersion: P.prompt_library_version,
-      promptSha256: t.sha256,
+      ...promptShas(t),
+      delivery,
       scope: state.ui.scope,
       words,
       text,
@@ -1225,11 +1244,15 @@
     try {return await work(request);}
     finally {clearInterval(timer);badge.hidden=true;d.close();d.remove();setSending(false,"");}
   }
-  function jobPrompt(step,ids,json=false) {
-    let tool=toolByCodeAny(step.toolCode);
-    if(!tool || step.promptSha256!==tool.sha256) throw Error("The tutor prompt has changed. Start a fresh review.");
-    if(json) tool={...tool,template:R.structured(tool.template)};
-    return fillFor(tool,{...step,overrides:ids?{STUDENT_TEXT:R.input(step.sentences,ids)}:{}});
+  /* A direct request's prompt, or (delivery "chat") the same request as a prompt to copy.
+     Refuses if the generated prompt has changed since the step was recorded. */
+  function jobPrompt(step,ids,delivery="direct") {
+    const tool=toolByCodeAny(step.toolCode);
+    const recorded=delivery==="chat"?step.promptSha256:step.directSha256;
+    let current;
+    try {current=tool&&delivered(tool,delivery).sha256;} catch {current=null;}
+    if(!tool || !recorded || recorded!==current) throw Error("The tutor prompt has changed. Start a fresh review.");
+    return fillFor(tool,{...step,delivery,overrides:ids?{STUDENT_TEXT:R.input(step.sentences,ids)}:{}});
   }
   function resultStep(step) {
     const raw=R.report(step,P.markers);
@@ -1290,7 +1313,7 @@
             if(final && (duplicates.size||ids.some(n=>!job.records[n]))) throw Error("Some sentence results were missing, duplicated or invalid.");
           };
           try {
-            await request([{role:"user",content:jobPrompt(step,ids,true)}],i+1,consume);
+            await request([{role:"user",content:jobPrompt(step,ids)}],i+1,consume);
           } catch(e) {
             // An unconfirmed stream cannot certify the last record.
             if(ids.every(n=>job.records[n])) delete job.records[ids.at(-1)];
@@ -1329,7 +1352,7 @@
       if(count) button(row,"Review partial results",()=>afterFeedbackSaved(resultStep(step),"direct"));
       button(row,"Copy remaining prompt",async()=>{
         const ids=job.groups?.flat().filter(n=>!job.records[n]);
-        try {if(!await copyText(jobPrompt(step,ids))) flash("Could not copy.");else flash("Prompt copied.");}
+        try {if(!await copyText(jobPrompt(step,ids,"chat"))) flash("Could not copy.");else flash("Prompt copied.");}
         catch(e){tell("Could not copy",e.message);}
       });
       button(row,"Stop retrying",()=>{job.phase="abandoned";saveNow();renderHistory();});
@@ -1344,7 +1367,7 @@
         part.ontoggle=()=>{
           if(!part.open||part.children.length>1) return;
           const pre=el("pre","dd-pre");
-          try {pre.textContent=jobPrompt(step,ids,true)+"\n\nValidated results\n"+ids.map(n=>job.records[n]?JSON.stringify(job.records[n]):"S"+n+" pending").join("\n");}
+          try {pre.textContent=jobPrompt(step,ids)+"\n\nValidated results\n"+ids.map(n=>job.records[n]?JSON.stringify(job.records[n]):"S"+n+" pending").join("\n");}
           catch(e){pre.textContent=e.message;}
           part.append(pre);
         };
@@ -1359,7 +1382,7 @@
     if(!st.ready) {sendStatus(st.problem,true);openOverlay("dd-settings");return;}
     const t=currentTool();
     function begin(groups) {
-      const built=buildPrompt();
+      const built=buildPrompt("direct");
       if(!built) return;
       const step=built.step;
       step.via={mode:st.mode,provider:st.provider,model:st.model};
@@ -1874,7 +1897,9 @@
   async function sendFollowUp(sent, text) {
     const t = toolByCodeAny(sent.toolCode);
     if (!t) throw new Error("That tool is no longer in Draft Desk.");
-    const prompt = fillFor(t, { settings: sent.settings, scope: sent.scope === "mistake" ? "selection" : sent.scope, text: sent.text, previousText: sent.previousText, sentences: sent.sentences, overrides: sent.fillOverrides });
+    // Follow-ups only happen for direct steps, so they resend the direct prompt.
+    if (sent.directSha256 && sent.directSha256 !== delivered(t, "direct").sha256) throw new Error("The tutor prompt has changed since this conversation started. Start a fresh request.");
+    const prompt = fillFor(t, { delivery: "direct", settings: sent.settings, scope: sent.scope === "mistake" ? "selection" : sent.scope, text: sent.text, previousText: sent.previousText, sentences: sent.sentences, overrides: sent.fillOverrides });
     const messages = [{ role: "user", content: prompt }].concat(sent.turns, [{ role: "user", content: text }]);
     const reply = await monitored(sent,request=>request(messages));
     sent.turns.push({ role: "user", content: text }, { role: "assistant", content: reply.text });
@@ -2506,14 +2531,15 @@
       SCOPE: `One mistake from a sentence review of the student's writing (sentence S${card.n})`,
       RETURN_MODE: "Nothing needs to come back: this is a short lesson in the chat. The student may type summary at the end.",
     };
+    const st = AIC.status();
+    const delivery = st.ready && st.mode !== "paste" ? "direct" : "chat";
     let prompt;
     try {
-      prompt = fillFor(t, { settings, scope: "selection", text, overrides });
+      prompt = fillFor(t, { delivery, settings, scope: "selection", text, overrides });
     } catch (e) {
       statusEl.textContent = e.message;
       return;
     }
-    const st = AIC.status();
     const step = {
       type: "sent",
       id: "s" + Date.now().toString(36),
@@ -2521,7 +2547,8 @@
       toolCode: t.code,
       toolTitle: t.title,
       promptVersion: P.prompt_library_version,
-      promptSha256: t.sha256,
+      ...promptShas(t),
+      delivery,
       scope: "mistake",
       words: C.countWords(text),
       text,
@@ -2555,6 +2582,10 @@
         saveNow();
         if(e.message.includes("cancelled locally")) {statusEl.textContent=e.message;return;}
         statusEl.textContent = e.message + " Copying the prompt instead. ";
+        // The fallback is for the student's own chat, so copy the chat prompt.
+        prompt = fillFor(t, { delivery: "chat", settings, scope: "selection", text, overrides });
+        step.delivery = "chat";
+        saveNow();
       }
     }
     let ok = false;

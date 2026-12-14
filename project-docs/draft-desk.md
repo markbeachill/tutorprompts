@@ -22,7 +22,8 @@ src/prompt-library/app-variants/wt4-sentence-review.md
 src/prompt-library/app-variants/wt5-explain-mistake.md
                                                   WT5-E: WT5 started on one mistake ("Explain this mistake more"; hidden)
 
-docs/prompt-libraries/app/<code>_<title>_app.md   GENERATED: one fill-in template per tool
+docs/prompt-libraries/app/<code>_<title>_app.md   GENERATED: one fill-in template per tool (chat: copy and paste)
+docs/prompt-libraries/app/<code>_<title>_app_direct.md   GENERATED: the same tool's direct prompt (Draft Desk sends it)
 docs/prompt-libraries/app/app_manifest.json       GENERATED: tools, release, fill-in contract, markers, sha256 per template
 docs/prompt-libraries/app/app_prompts.js          GENERATED: manifest + templates as window.DRAFT_DESK_PROMPTS (what the app loads)
 
@@ -82,6 +83,49 @@ desktop/scripts/make-icon.py                      Redraws desktop/build/icon.png
 6. `pack-sections/app/03-app-session.md`, last, so the student's writing ends the prompt
 
 No manifest, launcher or router: the app has already chosen the tool. The global rules still mention `prompt`, the menu and `create md`; the app header tells the AI how to read those lines in a Draft Desk session. Splitting the global rules into a shared core and a library-delivery part is deliberately deferred until the pilot shows the app is worth keeping, because it changes every pack.
+
+## Chat and direct prompts (deliveries)
+
+Every Draft Desk tool has **two generated prompts from one source**:
+
+| Delivery | Used when | File | In `app_prompts.js` |
+|---|---|---|---|
+| `chat` | Copy and paste: the student copies the prompt into their own AI chat and pastes the reply back | `<tool>_app.md` | `template` |
+| `direct` | Sign in or API key: Draft Desk sends the prompt itself and reads the reply | `<tool>_app_direct.md` | `templates.direct` |
+
+`app-packs/draft-desk.yml` lists them under `deliveries` (chat first). The manifest gives each tool a `deliveries` object with the `file`, `characters` and `sha256` of each prompt. The top-level `file`, `characters` and `sha256` stay as the chat prompt's, so older code keeps working.
+
+**One source, no copies.** There is no second copy of any file. Text that belongs to one delivery only sits between whole-line markers:
+
+```text
+<!-- DELIVERY: chat -->
+> When you are ready, copy this feedback into Draft Desk ...
+<!-- END DELIVERY -->
+<!-- DELIVERY: direct -->
+> ... Type `help` in Draft Desk's reply box ...
+<!-- END DELIVERY -->
+```
+
+The generator keeps the matching block, drops the other and removes the marker lines. Everything outside the markers is shared word for word, so the two prompts can only differ where a block says so. Each marker must be a whole line, blocks cannot be nested, and a block keeps its own trailing blank line.
+
+**Where blocks may go.** Only in Draft Desk's own sources: `pack-sections/app/` (header, paste-back rules, app session) and `app-variants/`. Never in `tools/`, `shared/` or any library section, because those also build the prompt libraries. The generator refuses to build any library that contains a delivery marker. If a base tool ever needs a direct-only change, add it in an app-side file (for example an app variant), not in the tool file.
+
+**What differs today.**
+
+- `header.md`: the direct prompt adds one line saying the reply goes straight back into Draft Desk and nothing is copied.
+- `02-paste-back-rules.md`: the opening paragraph, "What the student can bring back" (direct: "Summaries"), the three Draft Desk endings and one heading. Direct endings point to Draft Desk's reply box and "Ask for a summary" button.
+- `03-app-session.md`: "when the student presses Copy" (chat) or "before sending this message" (direct); direct adds a closing line to use the tool's direct reply format if it has one.
+- `app-variants/wt4-sentence-review.md`: direct WT4-S asks for **JSON Lines** (one record per numbered sentence) instead of the pasted labelled-text review, and explains the `Context only (do not review):` lines Draft Desk adds when it sends long pieces in sections. This replaced the prompt rewrite that used to happen in the browser in `js/review.js`.
+
+The chat prompts are byte-identical to the prompts before deliveries were added.
+
+**Checks.** The generator fails if a direct prompt tells the student to copy or paste into Draft Desk, if a marker is unmatched, nested or not a whole line, if the delivery name is unknown, or if a library contains a marker. `validate_app_template` expects the sentence review markers once in the chat WT4-S prompt and never in the direct one (Draft Desk writes that report itself from the JSON Lines). `node src/draft-desk/test-core.mjs` checks every tool has both prompts, that each prompt's SHA-256 matches the manifest, that the direct prompts fill completely, and that a record in the documented JSON format is accepted by `review.js`.
+
+**In the app.** `app.js` picks the prompt with `delivered(tool, delivery)`: copy, download and the fallback after a failed direct request use `chat`; sending, resuming and follow-up replies use `direct`. Each sent step records `delivery`, `promptSha256` (chat) and `directSha256` (direct). Resuming a direct request from History, or copying its remaining sentences as a chat prompt, refuses if that prompt's hash has changed since the step was sent; a follow-up reply does the same for the direct prompt.
+
+**Versioning.** The library release version (`src/release.yml`) is unchanged by app prompt edits. Each app prompt's identity is its SHA-256 in the manifest; the steps a student saves carry it, so a changed prompt is always detected. The libraries are not affected: `docs/prompt-libraries/app/` is outside the library fingerprint, and `python scripts/library_fingerprint.py` must still report no change.
+
+**To change a prompt for one delivery:** edit the app-side source, wrap the delivery-only lines in a block (or edit the existing block), rebuild, then compare `<tool>_app.md` with `<tool>_app_direct.md` (`diff` shows only your blocks). To add a third delivery, add its name to `APP_DELIVERIES` in `build_prompt_libraries.py` and to `deliveries` in the YAML.
 
 App sections can use `{{TOOL_CODE}}`, `{{TOOL_TITLE}}` and `{{RELEASE_VERSION}}` (from `src/release.yml`), so they carry no hand-edited version stamp.
 
@@ -364,6 +408,6 @@ Publish with the existing desktop tag workflow using desktop-v0.7.0. The intro p
 
 Word import reads selected XML parts locally. It converts basic emphasis, headings, list labels and web links into Markdown. Page layout, footnotes, comments and complex formatting are outside its scope. Rich clipboard previews offer plain paragraphs and original text. File > Repair paragraph breaks saves a version before changing single line breaks.
 
-Direct WT4-S adapts the output layout in memory. Copy and paste retains the library format. The numbered preview shows what will be assessed. The default plan aims for 600 words per request with adjacent sentences as context. A selected previous draft goes with every section. Valid JSON Lines are saved with the sent step. History can retry missing sentences from the original snapshot on the same provider and model. An interruption can occur after the provider has processed a request, so retries may consume more allowance. Cancel stops the local request and cannot guarantee that provider processing stops.
+Direct WT4-S uses the generated direct prompt, which asks for JSON Lines (see "Chat and direct prompts" above). Copy and paste uses the chat prompt with the labelled-text format. The numbered preview shows what will be assessed. The default plan aims for 600 words per request with adjacent sentences as context. A selected previous draft goes with every section. Valid JSON Lines are saved with the sent step. History can retry missing sentences from the original snapshot on the same provider and model. An interruption can occur after the provider has processed a request, so retries may consume more allowance. Cancel stops the local request and cannot guarantee that provider processing stops.
 
 The desktop log is under Electron userData/logs/draft-desk.log with one rotated copy at 256 KiB. Settings can open, export or clear it. The web version keeps the latest 300 entries locally. Diagnostics exclude prompts, replies, keys and raw provider errors. Drafts and backups still contain student writing and feedback. Refresh status reads local progress without resending.
