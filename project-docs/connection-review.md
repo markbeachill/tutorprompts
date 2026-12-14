@@ -8,7 +8,7 @@ Baseline recorded 14 December 2026 for Draft Desk 0.7.0. This describes the code
 
 - `docs/draft-desk/js/ai.js` defines chat links, provider and model lists, request bodies, response parsing, error messages, PKCE helpers and allowed hosts. Trace `buildRequest`, `modelListRequest`, `readModelList`, `readResponse` and `streamResponse`.
 - `docs/draft-desk/js/connect.js` handles Settings, model choice, sign-in redirects, secrets, connection testing and `ask`. Browser requests use fetch. Desktop requests use `desktop/preload.js` and `desktop/ai-bridge.js`. Check `desktop/main.js` for browser permissions and external navigation.
-- `docs/draft-desk/js/app.js` owns the sent snapshot, progress, retry, saved feedback and follow-ups. `review.js` handles direct WT4-S sections and validation. Read [the library map](library-map.md) before changing a response format.
+- `docs/draft-desk/js/app.js` owns the sent snapshot, progress, retry, saved feedback and follow-ups. `review.js` handles direct WT4-S sections and validation. Direct requests always use the generated direct prompt (`templates.direct`), never a prompt edited in the browser. Read [the library map](library-map.md) before changing a response format.
 
 ## Connection inventory
 

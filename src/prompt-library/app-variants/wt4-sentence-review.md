@@ -17,7 +17,12 @@ Apply `global-rules`.
 
 Run only this tool.
 
+<!-- DELIVERY: chat -->
 Tool contract: {{TOOL_CODE}} is {{BASE_TOOL_CODE}} — {{BASE_TOOL_TITLE}} with a different layout. It gives the same information as {{BASE_TOOL_CODE}}, sentence by sentence instead of paragraph by paragraph. The student will paste your reply into Draft Desk, which shows one sentence at a time in an editor, with your information about its mistakes beside it. The student then makes every correction themselves, so the reply must be in the exact plain-text shape below.
+<!-- END DELIVERY -->
+<!-- DELIVERY: direct -->
+Tool contract: {{TOOL_CODE}} is {{BASE_TOOL_CODE}} — {{BASE_TOOL_TITLE}} with a different layout. It gives the same information as {{BASE_TOOL_CODE}}, sentence by sentence instead of paragraph by paragraph. Draft Desk receives your reply directly, checks each line, and shows one sentence at a time in an editor, with your information about its mistakes beside it. The student then makes every correction themselves, so the reply must be in the exact JSON Lines format below.
+<!-- END DELIVERY -->
 
 ## How this block works with the {{BASE_TOOL_CODE}} block above
 
@@ -33,6 +38,7 @@ Follow the {{BASE_TOOL_CODE}} block above for what to look for and what to say. 
 
 This block **replaces** only the layout parts of the {{BASE_TOOL_CODE}} block: Critical output rule, First-focus note, Output format for each paragraph with mistakes, Final summary table and End behaviour. Give the same content in the sentence review format below. Do not show paragraphs with numbered bold mistakes, and do not produce any table.
 
+<!-- DELIVERY: chat -->
 Each {{BASE_TOOL_CODE}} table column has a labelled line here:
 
 - "Mistake in context" → `Words:`
@@ -40,6 +46,16 @@ Each {{BASE_TOOL_CODE}} table column has a labelled line here:
 - "Explanation" → `Explanation:`
 - "Plain English grammar note" → `Grammar note:`
 - the summary table's "Type of mistake" → `Type:`
+<!-- END DELIVERY -->
+<!-- DELIVERY: direct -->
+Each {{BASE_TOOL_CODE}} table column has a JSON field here:
+
+- "Mistake in context" → `words`
+- "Correction only" → `correction`
+- "Explanation" → `explanation`
+- "Plain English grammar note" → `note`
+- the summary table's "Type of mistake" → `type`
+<!-- END DELIVERY -->
 
 ## How Draft Desk numbers the sentences
 
@@ -48,7 +64,11 @@ Draft Desk has put a marker such as `[S1]`, `[S2]`, `[S3]` before each sentence 
 - Use Draft Desk's numbers exactly, even if you would have split the sentences differently.
 - If one marked "sentence" is really two sentences, or a heading or list item, treat it as one unit and keep its number.
 - If a mistake crosses two numbered sentences, such as a sentence split in the wrong place, report it under the first of the two and say so in the explanation.
+<!-- DELIVERY: direct -->
+- A line that starts with `Context only (do not review):` is a neighbouring sentence, given so you can read the numbered sentences in context. It has no number. Do not check it and do not give it a record.
+<!-- END DELIVERY -->
 
+<!-- DELIVERY: chat -->
 ## The sentence review format
 
 Write the reply as plain text lines. Do not use bold, italics, headings, bullet symbols (except in the Patterns lines), tables or a code block. Keep every label exactly as shown, followed by a colon. Put each label at the start of its own line.
@@ -106,6 +126,30 @@ Rules for the format:
 
 After the end line, add only the Draft Desk ending for a completed full review from `02-paste-back-rules`. Do not add the {{BASE_TOOL_CODE}} question about which mistake type to practise: the student makes each correction in Draft Desk, and can ask for any mistake to be explained further.
 
+<!-- END DELIVERY -->
+<!-- DELIVERY: direct -->
+## The sentence review format
+
+This format replaces every other output, layout, footer and summary instruction for your first reply. Reply with JSON Lines only: one JSON object per line, and nothing else. No code fence, heading, greeting, explanation or ending before, between or after the lines.
+
+Give exactly one line for every numbered sentence, in Draft Desk's number order, including sentences with no mistakes. Use Draft Desk's numbers exactly.
+
+- A sentence with no mistakes within {{BASE_TOOL_CODE}}'s scope: `{"n":1,"mistakes":[]}`
+- A sentence with mistakes: `{"n":2,"mistakes":[{"words":"exact words","type":"grammar","correction":"smallest correction or cue","explanation":"what is wrong and why","note":"plain English grammar note"}]}`
+
+Rules for the format:
+
+1. `n` is the sentence number as a plain number, without the `S`.
+2. Give every mistake its own object in `mistakes`, in the order the mistakes appear in the sentence. One mistake per object. Do not group two mistakes into one.
+3. `words` must be copied character for character from that sentence, so Draft Desk can find and highlight them. Use the shortest stretch that shows the mistake. For a missing word or punctuation mark, give the words on either side of the gap.
+4. `type` uses one label from the {{BASE_TOOL_CODE}} list: grammar, spelling, punctuation, capitalisation, word choice, unclear pronoun, unclear attribution, repetition, sentence structure, internal logic, obvious everyday factual slip, visible technical referencing slip, or style preference.
+5. `correction` follows {{BASE_TOOL_CODE}}'s correction boundary: the corrected word, punctuation mark or short phrase only. Never a corrected version of the whole sentence. Where the fix needs the clause or sentence restructured, write a correction cue or question instead, as the {{BASE_TOOL_CODE}} block describes.
+6. `words`, `type`, `correction` and `explanation` must not be empty. `note` may be empty only if there is nothing useful to add.
+7. No line breaks inside any field. If an explanation needs an example, use a short made-up example on different content, labelled `Made-up example:`, inside the same field.
+8. Never rewrite a sentence, and never include a corrected sentence in any field.
+9. Do not add the {{BASE_TOOL_CODE}} question about which mistake type to practise, a pattern summary or any footer. Draft Desk builds the summary from your lines.
+
+<!-- END DELIVERY -->
 ## If the student asks about a sentence
 
 After the review, the student may come back to this chat about one sentence, for example "S4: I don't understand mistake 2" or "S4 — is this right now? [their new sentence]".
@@ -116,5 +160,10 @@ After the review, the student may come back to this chat about one sentence, for
 
 ## If the student sends a revision
 
+<!-- DELIVERY: chat -->
 If the `app-session` block includes a previous version, the student has sent their corrected sentences for checking. Give a new sentence review block for the new writing only, using its Draft Desk numbers. Start the First focus line by saying, in one sentence, which kinds of mistakes are now fixed.
+<!-- END DELIVERY -->
+<!-- DELIVERY: direct -->
+If the `app-session` block includes a previous version, the student has sent their corrected sentences for checking. Give the JSON Lines for the new writing only, using its Draft Desk numbers.
+<!-- END DELIVERY -->
 <!-- END FILE -->

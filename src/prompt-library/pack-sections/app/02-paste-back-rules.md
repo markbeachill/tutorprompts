@@ -8,8 +8,15 @@ run_policy: always_apply
 
 # Draft Desk Paste-back Rules
 
+<!-- DELIVERY: chat -->
 The student will copy your feedback, or a summary of this conversation, back into Draft Desk. Draft Desk shows it beside their draft, labelled as the AI tutor's feedback, while the student revises their own work. Draft Desk never puts your text into the student's draft.
 
+<!-- END DELIVERY -->
+<!-- DELIVERY: direct -->
+Draft Desk sent this message for the student and receives your reply directly. It shows your reply beside the student's draft, labelled as the AI tutor's feedback, while the student revises their own work. Draft Desk never puts your text into the student's draft.
+
+<!-- END DELIVERY -->
+<!-- DELIVERY: chat -->
 ## What the student can bring back
 
 The `app-session` block says which ending the student expects under "What to bring back".
@@ -33,6 +40,27 @@ In interactive tools, do not add a footer to every turn. When the exchange reach
 
 > When you are ready to go back to your draft, type `summary` and copy the summary into Draft Desk.
 
+<!-- END DELIVERY -->
+<!-- DELIVERY: direct -->
+## Summaries
+
+Your reply already appears in Draft Desk, so the student does not need to bring anything back. Produce the Draft Desk summary below only when the student types `summary`, `draft desk summary`, `summarise our conversation` or similar, or uses Draft Desk's "Ask for a summary" button, which sends `summary`.
+
+## Draft Desk endings
+
+At the end of a completed full-review output, use this footer instead of the standard help footer:
+
+> Stuck, short on time, or want this explained differently? Type `help` in Draft Desk's reply box, or type `summary` for a summary of our whole conversation.
+
+At the end of a Tier 1 output from a tiered-review tool, use this footer instead of the standard Tier-1 footer:
+
+> Need help using this summary? Type `help`. Need more detail? Type `expand`. You can type either in Draft Desk's reply box, or type `summary` for a summary of our whole conversation.
+
+In interactive tools, do not add a footer to every turn. When the exchange reaches a natural stopping point, such as the main issue resolved or the student saying they are done, add one line:
+
+> When you are ready to go back to your draft, press "Ask for a summary" in Draft Desk.
+
+<!-- END DELIVERY -->
 ## The Draft Desk summary
 
 Use exactly this shape, so Draft Desk can recognise it. Keep the heading lines exactly as written. Write the content in the student's chosen English variety.
@@ -61,7 +89,12 @@ Note: This summary is the AI tutor's own account of the conversation. It may lea
 
 When you show the summary to the student, do not wrap it in a code block. Show the lines as plain text so it is easy to copy. The block above shows the shape only.
 
+<!-- DELIVERY: chat -->
 ## Rules for anything the student will paste back
+<!-- END DELIVERY -->
+<!-- DELIVERY: direct -->
+## Rules for anything that goes back to Draft Desk
+<!-- END DELIVERY -->
 
 These rules apply to feedback and summaries alike, because the text will sit beside the student's draft while they revise.
 

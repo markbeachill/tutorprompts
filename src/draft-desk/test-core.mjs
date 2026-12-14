@@ -3,6 +3,7 @@
 // sample Draft Desk summary is recognised, and that the rewrite check behaves sensibly.
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 
@@ -36,6 +37,44 @@ test("bundle and manifest agree", () => {
     assert.equal(b.sha256, t.sha256);
     assert.equal(b.template.length, t.characters);
   }
+});
+
+test("every tool has a chat and a direct prompt, from one source, with matching hashes", () => {
+  assert.deepEqual(manifest.deliveries, ["chat", "direct"]);
+  const sha = (text) => createHash("sha256").update(text, "utf8").digest("hex");
+  for (const t of manifest.tools) {
+    const b = P.tools.find((x) => x.code === t.code);
+    assert.deepEqual(Object.keys(t.deliveries), ["chat", "direct"], t.code);
+    assert.deepEqual(t.deliveries.chat, { file: t.file, characters: t.characters, sha256: t.sha256 }, t.code + " chat entry");
+    // The hash Draft Desk records on each step is the hash of the text it actually sends.
+    assert.equal(sha(b.template), t.deliveries.chat.sha256, t.code + " chat sha");
+    assert.equal(sha(b.templates.direct), t.deliveries.direct.sha256, t.code + " direct sha");
+    assert.equal(b.templates.direct.length, t.deliveries.direct.characters);
+    assert.ok(!("chat" in b.templates), "the chat prompt is only in template, not repeated");
+    assert.equal(readFileSync(new URL("../../docs/prompt-libraries/app/" + t.deliveries.direct.file, import.meta.url), "utf8"), b.templates.direct);
+    assert.deepEqual(C.checkTemplate(b.templates.direct, P.fill_ins), [], t.code + " direct fill-ins");
+    for (const text of [b.template, b.templates.direct]) assert.ok(!/<!-- (DELIVERY|END DELIVERY)/.test(text), t.code + " no delivery markers left");
+    assert.ok(!/\b(copy|paste)\b[^.\n]{0,60}\binto Draft Desk/i.test(b.templates.direct), t.code + " direct prompt has no copy-back wording");
+    assert.ok(/copy (this|the summary|this feedback) into Draft Desk/.test(b.template), t.code + " chat prompt keeps its copy-back endings");
+  }
+});
+
+test("direct WT4-S asks for JSON Lines; chat WT4-S keeps the pasted sentence review", () => {
+  const wt4s = P.tools.find((t) => t.code === "WT4-S");
+  const direct = wt4s.templates.direct;
+  assert.ok(direct.includes("Reply with JSON Lines only"));
+  assert.ok(direct.includes('{"n":1,"mistakes":[]}'));
+  assert.ok(direct.includes("Context only (do not review):"), "direct prompt explains the context lines review.js adds");
+  assert.ok(!direct.includes(P.markers.review_start), "direct replies are JSON; Draft Desk writes the report");
+  assert.equal(wt4s.template.split(P.markers.review_start).length, 2);
+  assert.ok(!wt4s.template.includes("JSON Lines"));
+  // review.js no longer rewrites prompts in the browser.
+  const R = require("../../docs/draft-desk/js/review.js").DraftDeskReview;
+  assert.equal(R.structured, undefined);
+  // A record in the format the direct prompt describes is accepted by review.js.
+  const sentences = S.splitDraftSentences("They walks. Another line.");
+  const line = '{"n":1,"mistakes":[{"words":"walks","type":"grammar","correction":"walk","explanation":"Plural subject","note":""}]}';
+  assert.equal(R.record(line, sentences, new Set([1])).mistakes[0].words, "walks");
 });
 
 const student = "The timetable changed in 2024. Because of this, the attendance of students at the early morning lectures went down a lot over the year. [[LEVEL]] should not be replaced.";
@@ -383,7 +422,6 @@ test("the desktop app only forwards to listed AI hosts", () => {
 });
 
 test("PKCE challenge is base64url SHA-256 of the verifier (S256)", async () => {
-  const { createHash } = await import("node:crypto");
   for (const v of ["dBjftJeZ4CVP-mJ92K1qUrbBPSgyH1WQsnn3Px5WtMs", A.randomString(48)]) {
     assert.equal(await A.pkceChallenge(v), createHash("sha256").update(v).digest("base64url"));
   }

@@ -26,6 +26,7 @@ src/  ──►  scripts/*.py (Python 3, stdlib only)  ──►  docs/ (generat
 - Release version: `src/release.yml` (`release_version` is authoritative).
 - Main generator: `scripts/build_prompt_libraries.py` fills `{{…}}` placeholders (menus, router tables) from metadata and writes `docs/prompt-libraries/latest/`, a fixed `v<version>/` archive, single-tool and custom packs, and ZIPs.
 - App packs (`src/prompt-library/app-packs/*.yml`, `kind: app`) build Draft Desk templates under `docs/prompt-libraries/app/` with fixed `[[NAME]]` fill-in lines; the generator, `docs/draft-desk/js/core.js` and `node src/draft-desk/test-core.mjs` all check that contract.
+- Each app tool gets a chat prompt (copy and paste) and a direct prompt (Draft Desk sends it) from **one** source. Delivery-only lines go between `<!-- DELIVERY: chat|direct -->` and `<!-- END DELIVERY -->` lines, only in `pack-sections/app/` or `app-variants/`, never in `tools/` or `shared/`. Never duplicate a source file per delivery. See `project-docs/draft-desk.md`, "Chat and direct prompts".
 - Other generators: audit pack, site data JSON, source material, site pages, example pages.
 
 ## Rules

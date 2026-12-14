@@ -5,6 +5,10 @@
   "release_version": "4.4.1",
   "prompt_library_version": "4.4.1",
   "release_date": "2026-06-23",
+  "deliveries": [
+    "chat",
+    "direct"
+  ],
   "fill_in_format": "[[NAME]]",
   "fill_ins": [
     {
@@ -84,7 +88,19 @@
       "recommended_scope": "selection",
       "file": "wt3_single_paragraph_analysis_app.md",
       "characters": 46599,
-      "sha256": "e5faeda37da03a92c8f1cb1344658eb35669b187ed446c928f7532bb3a3bc23a"
+      "sha256": "e5faeda37da03a92c8f1cb1344658eb35669b187ed446c928f7532bb3a3bc23a",
+      "deliveries": {
+        "chat": {
+          "file": "wt3_single_paragraph_analysis_app.md",
+          "characters": 46599,
+          "sha256": "e5faeda37da03a92c8f1cb1344658eb35669b187ed446c928f7532bb3a3bc23a"
+        },
+        "direct": {
+          "file": "wt3_single_paragraph_analysis_app_direct.md",
+          "characters": 46712,
+          "sha256": "224001c015bd6484988bf217cfb81555e77023f5fe28cad1dcf0d9995355e174"
+        }
+      }
     },
     {
       "code": "WT3-P",
@@ -99,7 +115,19 @@
       "picker": "shown",
       "file": "wt3_p_map_my_paragraph_app.md",
       "characters": 48374,
-      "sha256": "6affe7b2316ef8c14c96d938205d2761d21a39270dd16a721a6c3f7baba1b261"
+      "sha256": "6affe7b2316ef8c14c96d938205d2761d21a39270dd16a721a6c3f7baba1b261",
+      "deliveries": {
+        "chat": {
+          "file": "wt3_p_map_my_paragraph_app.md",
+          "characters": 48374,
+          "sha256": "6affe7b2316ef8c14c96d938205d2761d21a39270dd16a721a6c3f7baba1b261"
+        },
+        "direct": {
+          "file": "wt3_p_map_my_paragraph_app_direct.md",
+          "characters": 48489,
+          "sha256": "4184debe05904148e29595204230dab8c2e88f4156f80860b768a9eaf521450a"
+        }
+      }
     },
     {
       "code": "WT4",
@@ -112,7 +140,19 @@
       "recommended_scope": "selection",
       "file": "wt4_find_my_mistakes_app.md",
       "characters": 52677,
-      "sha256": "82a24b189fb0afc84410610ac067c0fd6b78594b9c0e6a71de9e48677c4fcbe1"
+      "sha256": "82a24b189fb0afc84410610ac067c0fd6b78594b9c0e6a71de9e48677c4fcbe1",
+      "deliveries": {
+        "chat": {
+          "file": "wt4_find_my_mistakes_app.md",
+          "characters": 52677,
+          "sha256": "82a24b189fb0afc84410610ac067c0fd6b78594b9c0e6a71de9e48677c4fcbe1"
+        },
+        "direct": {
+          "file": "wt4_find_my_mistakes_app_direct.md",
+          "characters": 52790,
+          "sha256": "8f9b5bb9a51f9098d7b3a5d9b9522af6e3dc1709c51987c3a8a547593b1e200f"
+        }
+      }
     },
     {
       "code": "WT4-S",
@@ -129,7 +169,19 @@
       "sentence_numbers": true,
       "file": "wt4_s_find_my_mistakes_sentence_by_sentence_app.md",
       "characters": 60634,
-      "sha256": "bd3a34a9db972d063fb8e5318e1ce038e3d94ba76bc2f812e71c022e79527c0a"
+      "sha256": "bd3a34a9db972d063fb8e5318e1ce038e3d94ba76bc2f812e71c022e79527c0a",
+      "deliveries": {
+        "chat": {
+          "file": "wt4_s_find_my_mistakes_sentence_by_sentence_app.md",
+          "characters": 60634,
+          "sha256": "bd3a34a9db972d063fb8e5318e1ce038e3d94ba76bc2f812e71c022e79527c0a"
+        },
+        "direct": {
+          "file": "wt4_s_find_my_mistakes_sentence_by_sentence_app_direct.md",
+          "characters": 59250,
+          "sha256": "9e84aa5e20c59bff14ccc8267ba239e6b0bae52ee913e0da28700742d6b26815"
+        }
+      }
     },
     {
       "code": "WT2",
@@ -142,7 +194,19 @@
       "recommended_scope": "selection",
       "file": "wt2_clarity_clinic_app.md",
       "characters": 62191,
-      "sha256": "c103d67f573106e7a04ac9e6e1dc041281e6b7820fedd494be11e1f96d75b355"
+      "sha256": "c103d67f573106e7a04ac9e6e1dc041281e6b7820fedd494be11e1f96d75b355",
+      "deliveries": {
+        "chat": {
+          "file": "wt2_clarity_clinic_app.md",
+          "characters": 62191,
+          "sha256": "c103d67f573106e7a04ac9e6e1dc041281e6b7820fedd494be11e1f96d75b355"
+        },
+        "direct": {
+          "file": "wt2_clarity_clinic_app_direct.md",
+          "characters": 62304,
+          "sha256": "f06b6e6d8a771b4a424267a609e85b4dd2be080a3d2b6ef79d74c6cb02af404a"
+        }
+      }
     },
     {
       "code": "WT6",
@@ -155,7 +219,19 @@
       "recommended_scope": "selection",
       "file": "wt6_style_and_clarity_review_app.md",
       "characters": 48027,
-      "sha256": "7c6540502c87b673b9d2092a635b975a7156aed7a16ad44669ea2cda0e27a38c"
+      "sha256": "7c6540502c87b673b9d2092a635b975a7156aed7a16ad44669ea2cda0e27a38c",
+      "deliveries": {
+        "chat": {
+          "file": "wt6_style_and_clarity_review_app.md",
+          "characters": 48027,
+          "sha256": "7c6540502c87b673b9d2092a635b975a7156aed7a16ad44669ea2cda0e27a38c"
+        },
+        "direct": {
+          "file": "wt6_style_and_clarity_review_app_direct.md",
+          "characters": 48140,
+          "sha256": "c0bccda4804e1f874139dbbd9ebcc52b6df49ca798aa46dd2ad89f1e7278120a"
+        }
+      }
     },
     {
       "code": "WT9",
@@ -168,7 +244,19 @@
       "recommended_scope": "selection",
       "file": "wt9_flow_and_coherence_the_running_subject_app.md",
       "characters": 54803,
-      "sha256": "f1cee3e941de29a48e5a184f743143f8121594225c98ae5fce3ae2c297531afa"
+      "sha256": "f1cee3e941de29a48e5a184f743143f8121594225c98ae5fce3ae2c297531afa",
+      "deliveries": {
+        "chat": {
+          "file": "wt9_flow_and_coherence_the_running_subject_app.md",
+          "characters": 54803,
+          "sha256": "f1cee3e941de29a48e5a184f743143f8121594225c98ae5fce3ae2c297531afa"
+        },
+        "direct": {
+          "file": "wt9_flow_and_coherence_the_running_subject_app_direct.md",
+          "characters": 54916,
+          "sha256": "27ef7b16e05ebe8c9ba0ffe4a7bedb687a5d860c1803a591b5c6f3032923882d"
+        }
+      }
     },
     {
       "code": "ST2",
@@ -181,7 +269,19 @@
       "recommended_scope": "whole",
       "file": "st2_whole_work_structure_review_app.md",
       "characters": 44537,
-      "sha256": "db938a02cab05a09143ab7e22f773a48bfe746a9630e92039fe4232ba2c7340d"
+      "sha256": "db938a02cab05a09143ab7e22f773a48bfe746a9630e92039fe4232ba2c7340d",
+      "deliveries": {
+        "chat": {
+          "file": "st2_whole_work_structure_review_app.md",
+          "characters": 44537,
+          "sha256": "db938a02cab05a09143ab7e22f773a48bfe746a9630e92039fe4232ba2c7340d"
+        },
+        "direct": {
+          "file": "st2_whole_work_structure_review_app_direct.md",
+          "characters": 44650,
+          "sha256": "05a40546a30b9b47e75d70f0f875ba420f718a994e611b46d0d24f9f0635a182"
+        }
+      }
     },
     {
       "code": "WT5-E",
@@ -196,7 +296,19 @@
       "picker": "hidden",
       "file": "wt5_e_explain_this_mistake_app.md",
       "characters": 50827,
-      "sha256": "f443d3c13f755b4b4baed2b7b00d87f236c2e4a9e1dc794df61648135e786e83"
+      "sha256": "f443d3c13f755b4b4baed2b7b00d87f236c2e4a9e1dc794df61648135e786e83",
+      "deliveries": {
+        "chat": {
+          "file": "wt5_e_explain_this_mistake_app.md",
+          "characters": 50827,
+          "sha256": "f443d3c13f755b4b4baed2b7b00d87f236c2e4a9e1dc794df61648135e786e83"
+        },
+        "direct": {
+          "file": "wt5_e_explain_this_mistake_app_direct.md",
+          "characters": 50942,
+          "sha256": "4d6d19af57ed57aa00376e7c86910f8addfcb891b577e4c59a237f0274cc2da7"
+        }
+      }
     }
   ]
 }

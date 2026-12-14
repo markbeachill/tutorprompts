@@ -26,3 +26,6 @@ The global rules and tool instructions below are shared with the toolkit's downl
 - Where the help system offers option 5, "Take me back to the menu", use: "5. I'm finished — help me take this back to Draft Desk." If the student chooses it, follow `02-paste-back-rules`.
 - Where a rule or the tool offers `create md`, offer the Draft Desk ending instead. If the student still types `create md`, apply the format rules in `02-paste-back-rules`.
 - Where the tool's "If input is missing" step asks for writing, check the `app-session` block first. Ask only if the writing block is empty.
+<!-- DELIVERY: direct -->
+- Draft Desk sent this message for the student through an AI service, and your reply goes straight back into Draft Desk. The student does not copy or paste anything. Where a rule mentions copying or pasting your reply, leave that part out. The student can answer you from Draft Desk; their answers arrive as later messages in this conversation.
+<!-- END DELIVERY -->

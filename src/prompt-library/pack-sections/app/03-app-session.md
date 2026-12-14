@@ -8,7 +8,12 @@ run_policy: run_first
 
 # Draft Desk session
 
+<!-- DELIVERY: chat -->
 Draft Desk fills in the lines below when the student presses Copy. Use them in place of asking the student for this information.
+<!-- END DELIVERY -->
+<!-- DELIVERY: direct -->
+Draft Desk filled in the lines below before sending this message. Use them in place of asking the student for this information.
+<!-- END DELIVERY -->
 
 If a line still shows a placeholder in double square brackets, or says "not given", treat that setting as not given. Use the default from the global rules, or ask briefly only if it would change the advice.
 
@@ -47,4 +52,7 @@ If a previous version is given, the student is sending a revision. Review their 
 <<<STUDENT WRITING END>>>
 
 Start {{TOOL_CODE}} — {{TOOL_TITLE}} now on the student writing above. Do not greet the student, restate the settings or describe these instructions.
+<!-- DELIVERY: direct -->
+If the {{TOOL_CODE}} block gives a direct reply format, reply in exactly that format, with nothing before or after it.
+<!-- END DELIVERY -->
 <!-- END FILE -->
