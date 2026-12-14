@@ -92,5 +92,10 @@
     "type": "git",
     "url": "https://github.com/markbeachill/tutorprompts.git"
   },
+  "overrides": {
+    "extract-zip": {
+      "yauzl": "^3.2.0"
+    }
+  },
   "desktopName": "draft-desk.desktop"
 }
