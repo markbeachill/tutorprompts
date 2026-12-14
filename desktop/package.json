@@ -20,8 +20,8 @@
     "dist:linux": "npm run copy-web && electron-builder --publish never --linux"
   },
   "allowScripts": {
-    "electron": true,
-    "electron-winstaller": true
+    "electron@39.8.10": true,
+    "electron-winstaller@5.4.0": true
   },
   "devDependencies": {
     "electron": "^39.0.0",
