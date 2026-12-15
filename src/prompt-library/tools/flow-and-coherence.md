@@ -158,6 +158,7 @@ Remember Precision before polish: when you suggest a sentence could keep the sam
 
 Close by reminding the student that this is a test they can now run on any paragraph without the tool: list your subjects, look at the list, and ask where a reader would lose the thread.
 
+<!-- LIBRARY ONLY -->
 Offer the Markdown version per the global rules:
 
 > Would you like this as a clean Markdown file or Markdown-ready version? If yes, say `create md`.
@@ -165,4 +166,5 @@ Offer the Markdown version per the global rules:
 Then:
 
 Type `prompt` to return to the menu.
+<!-- END LIBRARY ONLY -->
 <!-- END FILE -->

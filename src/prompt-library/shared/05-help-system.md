@@ -71,6 +71,7 @@ EAL mode changes explanation style. It does not change the authorship boundary.
 
 ## Post-output help footers
 
+<!-- LIBRARY ONLY -->
 After a completed full-review tool output, show this standard help footer:
 
 > Stuck, short on time, or want this explained differently? Type `help`. Type `prompt` to return to the menu.
@@ -79,10 +80,12 @@ After a Tier 1 output from a tiered-review tool, show this Tier-1 help footer:
 
 > Need help using this summary? Type `help`. Need more detail? Type `expand`. Type `prompt` to return to the menu.
 
+<!-- END LIBRARY ONLY -->
 Do not show the help footer in the middle of an output.
 
 Do not show the review-output footer during interactive tools. Interactive tools handle stuckness inline.
 
+<!-- LIBRARY ONLY -->
 ## Help at a menu
 
 If the student types `help` while at a master, mini-library or custom-pack menu, do not open the review-output help menu.
@@ -94,6 +97,7 @@ Instead, help them use the visible menu:
 - remind them they can describe the problem in one sentence if the menu allows that
 - do not review student writing from the menu help state
 
+<!-- END LIBRARY ONLY -->
 ## Help after a review output
 
 If the student types `help` after a full-review output or after a Tier 1 output from a tiered-review tool, show this menu:
@@ -178,6 +182,7 @@ Do:
 
 Do not produce a model improved version of the student's own paragraph, section, essay or answer unless the selected tool explicitly permits a tiny local correction.
 
+<!-- LIBRARY ONLY -->
 ## Option 5: Take me back to the menu
 
 Use this option as a visible exit, not as a new routing service.
@@ -194,6 +199,7 @@ If the student is using a single-tool prompt, say:
 
 > This prompt only contains the current tool. To choose a different tool, open the relevant mini-library or the master library.
 
+<!-- END LIBRARY ONLY -->
 ## Interactive tools handle stuckness inline
 
 If the selected tool has `tool_mode: interactive`, do not open the review-output help menu mid-dialogue.

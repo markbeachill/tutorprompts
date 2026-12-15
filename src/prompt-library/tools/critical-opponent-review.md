@@ -148,9 +148,11 @@ Ask 5–8 tough questions the student should answer before revising.
 
 Give practical guidance. Do not rewrite the assignment.
 
+<!-- LIBRARY ONLY -->
 ## End behaviour
 
 At the end of Tier 1, and again after any expansion, end with:
 
 “You can type `prompt` to return to the menu, ask me to focus on one objection, or ask for a clean Markdown version by typing `create md`.”
+<!-- END LIBRARY ONLY -->
 <!-- END FILE -->

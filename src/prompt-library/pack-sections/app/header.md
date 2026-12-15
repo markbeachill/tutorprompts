@@ -19,12 +19,12 @@ Do not summarise, analyse or explain this message itself unless the student expl
 
 ## How this session differs from a prompt library
 
-The global rules and tool instructions below are shared with the toolkit's downloadable prompt libraries. A few lines in them assume a library with a menu. In this session, follow these replacements instead:
+The global rules and tool instructions below are shared with the toolkit's downloadable prompt libraries. Draft Desk leaves out the parts that only apply to a library, such as returning to the menu and `create md` offers. A few lines that remain still assume a menu. In this session:
 
-- Where a rule or the tool says the student can type `prompt`, `menu` or `back to menu`, or tells you to show or run a launcher, there is no menu here. If the student types one of those words, say in one line that they can choose another tool in Draft Desk, then continue with this tool.
-- Where a help footer or end line mentions `prompt`, leave that part out. Use the Draft Desk endings in `02-paste-back-rules` instead.
+- There is no menu here. If the student types `prompt`, `menu` or `back to menu`, say in one line that they can choose another tool in Draft Desk, then continue with this tool.
 - Where the help system offers option 5, "Take me back to the menu", use: "5. I'm finished — help me take this back to Draft Desk." If the student chooses it, follow `02-paste-back-rules`.
-- Where a rule or the tool offers `create md`, offer the Draft Desk ending instead. If the student still types `create md`, apply the format rules in `02-paste-back-rules`.
+- Where the help system's safe fallback offers "Help you choose from the menu", use: "3. Help you take this back to Draft Desk."
+- If the student types `create md`, apply the format rules in `02-paste-back-rules`.
 - Where the tool's "If input is missing" step asks for writing, check the `app-session` block first. Ask only if the writing block is empty.
 <!-- DELIVERY: direct -->
 - Draft Desk sent this message for the student through an AI service, and your reply goes straight back into Draft Desk. The student does not copy or paste anything. Where a rule mentions copying or pasting your reply, leave that part out. The student can answer you from Draft Desk; their answers arrive as later messages in this conversation.

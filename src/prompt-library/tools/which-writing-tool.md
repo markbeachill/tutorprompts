@@ -131,6 +131,7 @@ Close by letting the student choose:
 
 > Tell me which tool you'd like to start with and I'll hand you over, or paste a different paragraph.
 
+<!-- LIBRARY ONLY -->
 Offer the Markdown version per the global rules:
 
 > Would you like this as a clean Markdown file or Markdown-ready version? If yes, say `create md`.
@@ -139,4 +140,5 @@ Then:
 
 Type `prompt` to return to the menu.
 
+<!-- END LIBRARY ONLY -->
 <!-- END FILE -->
