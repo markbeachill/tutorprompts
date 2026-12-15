@@ -136,6 +136,16 @@ DELIVERY_MARKER_RE = re.compile(r"<!-- (?:DELIVERY: [^>]*|END DELIVERY) -->")
 # unlabelled source. Draft Desk app builds remove the labels and the text between them.
 LIBRARY_ONLY_BLOCK_RE = re.compile(r"^<!-- LIBRARY ONLY -->\n(.*?)^<!-- END LIBRARY ONLY -->\n", re.MULTILINE | re.DOTALL)
 LIBRARY_ONLY_MARKER_RE = re.compile(r"<!-- (?:END )?LIBRARY ONLY -->")
+# Tool-mode blocks: the global rules describe all four tool modes, which a library needs
+# because it holds many tools. A Draft Desk app prompt holds one tool, so it keeps only the
+# block for that tool's mode. Whole-line labels, with the names used for tool_mode:
+#   <!-- TOOL MODE: interactive -->
+#   ...text for interactive tools...
+#   <!-- END TOOL MODE -->
+# Library builds remove only the label lines (libraries stay byte-identical).
+TOOL_MODES = ("routing_helper", "interactive", "full_review", "tiered_review")
+TOOL_MODE_BLOCK_RE = re.compile(r"^<!-- TOOL MODE: ([a-z_]+) -->\n(.*?)^<!-- END TOOL MODE -->\n", re.MULTILINE | re.DOTALL)
+TOOL_MODE_MARKER_RE = re.compile(r"<!-- (?:TOOL MODE: [^>]*|END TOOL MODE) -->")
 # Direct prompts must not tell the student to copy or paste the reply into Draft Desk.
 DIRECT_FORBIDDEN_RE = re.compile(r"\b(?:copy|paste)\b[^.\n]{0,60}\binto Draft Desk|presses Copy", re.IGNORECASE)
 
@@ -364,6 +374,26 @@ def load_tool_metadata() -> Dict[str, ToolMeta]:
         by_id[meta.id] = meta
         seen_codes.add(meta.code)
     return by_id
+
+
+def resolve_tool_modes(text: str, mode: str | None, where: str) -> str:
+    """Keep every tool-mode block (mode None, for libraries) or only the block for one mode
+    (Draft Desk app prompts). The label lines are always removed."""
+    found: List[str] = []
+    def one(match: "re.Match[str]") -> str:
+        name, body = match.group(1), match.group(2)
+        if name not in TOOL_MODES:
+            raise ValueError(f"{where}: unknown TOOL MODE {name!r}; use one of {', '.join(TOOL_MODES)}")
+        if TOOL_MODE_MARKER_RE.search(body):
+            raise ValueError(f"{where}: TOOL MODE blocks are nested or a closing label is missing")
+        found.append(name)
+        return body if mode is None or name == mode else ""
+    out = TOOL_MODE_BLOCK_RE.sub(one, text)
+    if TOOL_MODE_MARKER_RE.search(out):
+        raise ValueError(f"{where}: unmatched or malformed TOOL MODE label (labels must be whole lines)")
+    if mode is not None and found and mode not in found:
+        raise ValueError(f"{where}: no TOOL MODE block for this tool's mode {mode!r}")
+    return out
 
 
 def resolve_library_only(text: str, keep: bool, where: str) -> str:
@@ -753,6 +783,9 @@ def build_pack_from_spec(spec: Dict[str, object], metadata: Dict[str, ToolMeta])
     output_text += "\n"
     is_app = str(spec.get("kind", "")).lower() == "app"
     output_text = resolve_library_only(output_text, keep=not is_app, where=str(spec.get("id")))
+    # An app prompt holds one tool (the first tool block; a variant follows its base tool).
+    app_mode = ordered_tool_meta(spec, metadata)[0].tool_mode if is_app else None
+    output_text = resolve_tool_modes(output_text, app_mode, str(spec.get("id")))
     if is_app:
         # One app source, one prompt per delivery (see APP_DELIVERIES).
         delivery = str(spec.get("app_delivery", "chat"))

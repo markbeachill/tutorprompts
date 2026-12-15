@@ -62,6 +62,7 @@ Built as a pilot in December 2026 (current truth: `project-docs/draft-desk.md`, 
 
 - **Real AI-chat testing of the app prompts.** Status: agreed next step. Run the manual test cards in `project-docs/draft-desk.md` for WT3, WT4, WT2 and ST2 in at least ChatGPT, Claude, Gemini and Copilot, including free plans.
 - **App test cards in the audit pack.** Status: idea. The audit pack's cards assume the menu route; add cards for app prompts once the manual tests settle.
+- **Trim single-tool libraries the same way.** Status: agreed for later (Mark, 15 December 2026). Each single-tool library holds one tool but still carries all four tool-mode blocks of the global rules. A per-pack setting could keep only that tool's mode, as Draft Desk prompts already do (`TOOL MODE` labels). It changes published library files and their fingerprints, so do it as a deliberate library change with the next library release, not as Draft Desk work. Single-tool libraries keep their `LIBRARY ONLY` text, because they still have a menu.
 - **More tools.** Status: idea. Candidates once the pilot is tested: SW3 (AI-use record), AT3 (descriptive vs analytical), WT8 (flow).
 
 ## Ideas from ChordMusic
