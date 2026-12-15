@@ -1,0 +1,15 @@
+{
+  "name": "draft-desk-milkdown",
+  "private": true,
+  "description": "Builds the vendored Milkdown bundle (the Word-like editor choice) used by docs/draft-desk/. Not needed to build the prompt libraries.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild entry.js --bundle --format=esm --minify --legal-comments=eof --target=es2020 --outfile=../../../docs/draft-desk/vendor/milkdown-editor.js"
+  },
+  "dependencies": {
+    "@milkdown/kit": "7.25.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

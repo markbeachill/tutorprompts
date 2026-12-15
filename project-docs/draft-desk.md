@@ -54,8 +54,10 @@ docs/draft-desk/js/pastebox.js, css/pastebox.css  The paste box on the intro pag
 docs/draft-desk/js/layout.js                      Pure: draft layout choices (font, size, spacing, width) and their CSS variables
 docs/draft-desk/js/docx.js                        Pure: Markdown draft to a simple Word .docx (stored zip, no library)
 docs/draft-desk/vendor/codemirror-editor.js       VENDORED BUILD of src/draft-desk/editor/ (do not edit)
+docs/draft-desk/vendor/milkdown-editor.js         VENDORED BUILD of src/draft-desk/milkdown/ (Word-like writing area; do not edit)
 
 src/draft-desk/editor/                            entry.js + package.json for the CodeMirror bundle
+src/draft-desk/milkdown/                          entry.js + package.json for the Milkdown bundle; test-browser.mjs checks it
 src/draft-desk/test-core.mjs                      Node contract tests (run in CI)
 src/draft-desk/test-ui.mjs                        Screen rules (run in CI): simple view table, ribbon rules, names, dark
                                                   colours, the intro and guide pages, fonts, guide pictures
@@ -251,6 +253,7 @@ One name for each thing, in the app, the guide, the intro page and these docs (a
 | The computer reading the draft back | Read aloud (Draft tab, Revise); Read this paragraph aloud | text to speech, narrate |
 | Made-up writing to try the tools on | a practice draft (New draft, Or start from a practice draft) | sample, example essay, demo |
 | The box on the website that opens Draft Desk with a paragraph | the paste box | quick start |
+| How the draft is shown while writing (Settings, Screen) | the writing area: Plain text or Word-like | editor, WYSIWYG, Markdown mode, simple editor |
 
 Ribbon buttons have no "…"; ordinary buttons that ask something before acting do ("Choose a folder…", "Delete for good…", "Remove…"). A box that only tells has **Close**; one that changes something has **Cancel** and a button named for what it does.
 
@@ -384,9 +387,28 @@ The toolbar above the editor has undo/redo, bold, italic, headings 1–3, bullet
 
 Right-clicking in the editor opens Draft Desk's menu: cut, copy, paste, select all, the formatting commands, "Ask the tutor about this selection" (switches to step 1 with the selection as the scope), save a version, and a word count. **Shift + right-click** shows the browser's own menu instead, which has spelling suggestions (in the desktop app, the native menu adds them). The menu is keyboard-usable (arrows, Escape). Nothing in it inserts AI text.
 
+## The writing area: plain text or Word-like (trial)
+
+Settings, **Screen**, **Writing area** chooses how every draft is shown (`state.settings.editor`: `"plain"`, the default, or `"word"`). Mark asked for it on 15 December 2026, after the discussion in `roadmaps/plans/draft-desk-and-chat-libraries.md`: most students do not write in Markdown.
+
+- **Plain text** is the CodeMirror editor below: the Markdown marks are shown, dimmed.
+- **Word-like** is [Milkdown](https://milkdown.dev) (MIT, built on ProseMirror and remark), vendored as `docs/draft-desk/vendor/milkdown-editor.js` (about 150 KB gzipped) and loaded only when chosen. Bold, italic, headings, lists, quotes, **tables** and **footnotes** (`[^1]`) show as they look, with no marks. Typing `# ` starts a heading and `- ` a list (Milkdown's own input rules).
+
+**One draft, two views.** Both editors give `editor.js` the same interface (`getText`, `setText`, `getSelection`, `applyChange`, `insertText`, `undo`, `redo`, `selectAll`, `focus`, `destroy`), and in both the draft is the Markdown text and every position is an offset in it. So sentences, versions, compare, reviews, Rewrite beside, read aloud, prompts and the AI-use record work unchanged, and the student can switch at any time. If the Word-like bundle fails to load, the plain text editor is used and the note under the draft says so.
+
+**How positions work** (`src/draft-desk/milkdown/entry.js`): the Markdown is the serialised ProseMirror document (cached per document). `charMap` matches each character of text in the document, in order, to its offset in the Markdown, skipping syntax; footnote references and hard breaks map too. A selection end maps to just after the character before it, so selecting a bold word does not take its closing marks. Changes from Draft Desk (formatting buttons, Update your draft with changes, Go back) are made on the Markdown, then the document is parsed again in one undoable step. On a long draft, writing the Markdown after each keystroke is slow, so after one slow write the change is reported after a pause in typing (flushed on blur, on leaving the page and before the editor closes); `getText` is always current. About 7 ms a keystroke at 36,000 words.
+
+**Known limits of the trial.**
+
+- Milkdown writes Markdown its own way when the draft is changed in it: a literal `*` or `[` gets a backslash (`3 \* 4`), `*` and `+` bullets become `-`, a table's line under the header becomes `| - | - |`. Draft Desk's own buttons already write `-`, `*` and `**`, so the six practice drafts open and save unchanged. Tables are not padded (`tablePipeAlign: false`), so changing a cell changes one line.
+- There is no button yet to add a table or a footnote. They come from typing the Markdown in Plain text, or from a Markdown file. Pasting a table from Word or Google Docs still flattens it (the paste converter in `js/word.js`), and opening a .docx drops footnotes: that is separate import work.
+- The whole document is parsed again for each change Draft Desk makes (about 0.2 s at 36,000 words).
+
+**Check it:** `node src/draft-desk/milkdown/test-browser.mjs` (needs Playwright and Chromium; not in CI) opens each practice draft and a table-and-footnotes draft, checks they come back unchanged, that every sentence Draft Desk finds selects and reads back with the same offsets, and that replacing, bold, undo and changing a table cell give the expected Markdown. The UI review's **D9** shows the Word-like writing area.
+
 ## The editor bundle
 
-The editor is CodeMirror 6 with a small home-made Markdown look (headings, bold, italic, quotes, list marks) instead of `@codemirror/lang-markdown`, which roughly doubles the size. The vendored bundle is about 94 KB gzipped. If it fails to load (old browser, opened from a local file), `editor.js` uses a plain textarea.
+The plain text editor is CodeMirror 6 with a small home-made Markdown look (headings, bold, italic, quotes, list marks) instead of `@codemirror/lang-markdown`, which roughly doubles the size. The vendored bundle is about 94 KB gzipped. If it fails to load (old browser, opened from a local file), `editor.js` uses a plain textarea.
 
 Rebuild it only when updating CodeMirror or `entry.js` (needs Node and network):
 
@@ -397,6 +419,8 @@ npm run build        # writes docs/draft-desk/vendor/codemirror-editor.js
 ```
 
 Commit `package.json`, `package-lock.json`, `entry.js` and the bundle; `node_modules/` is ignored.
+
+The Word-like bundle is built the same way from `src/draft-desk/milkdown/` (`npm install`, `npm run build`, writes `docs/draft-desk/vendor/milkdown-editor.js`), pinned to one Milkdown version.
 
 ## Desktop app
 

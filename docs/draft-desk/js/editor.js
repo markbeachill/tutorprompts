@@ -1,8 +1,14 @@
 /* Draft Desk editor wrapper.
-   Tries the vendored CodeMirror 6 bundle (vendor/codemirror-editor.js, built from
-   src/draft-desk/editor/). If it cannot load, for example on a very old browser or a
-   blocked file, it falls back to a plain textarea with the same small interface:
-   getText, setText, getSelection, focus. */
+   Two editors share one small interface (getText, setText, getSelection, applyChange,
+   insertText, undo, redo, selectAll, focus, destroy), and the draft is Markdown text in
+   both, so every other part of Draft Desk works the same with either:
+   - "plain" (Plain text, the default): the vendored CodeMirror 6 bundle (vendor/codemirror-editor.js,
+     built from src/draft-desk/editor/). Shows the Markdown marks, dimmed.
+   - "word" (Word-like, a trial): the vendored Milkdown bundle (vendor/milkdown-editor.js,
+     built from src/draft-desk/milkdown/). Shows bold, headings, tables and footnotes as
+     they look, with no marks. Loaded only when chosen in Settings.
+   If an editor cannot load, for example on a very old browser or a blocked file, the
+   next one is tried: Word-like, then plain text, then a plain textarea. */
 (function () {
   "use strict";
 
@@ -62,7 +68,19 @@
     };
   }
 
+  const KINDS = ["plain", "word"];
+  const cleanKind = (kind) => (KINDS.includes(kind) ? kind : "plain");
+
   async function createEditor(parent, options) {
+    if (cleanKind(options && options.kind) === "word") {
+      try {
+        const mod = await import(new URL("vendor/milkdown-editor.js", document.baseURI).href);
+        return await mod.createMilkdownEditor(parent, options);
+      } catch (err) {
+        console.warn("Draft Desk: the Word-like editor did not load, using the plain text editor instead.", err);
+        parent.innerHTML = "";
+      }
+    }
     try {
       const url = new URL("vendor/codemirror-editor.js", document.baseURI).href;
       const mod = await import(url);
@@ -73,5 +91,5 @@
     }
   }
 
-  window.DraftDeskEditor = { createEditor, textareaEditor };
+  window.DraftDeskEditor = { createEditor, textareaEditor, KINDS, cleanKind };
 })();

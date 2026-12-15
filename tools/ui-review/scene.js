@@ -46,9 +46,12 @@
     piece.text = piece.text.replace("The library stay", "The library stays").replace("leave at six", "leaves at six");
     Object.assign(ui, {reviewOpen:true, reviewMode, reviewId:"f2", reviewN:4, reviewP:2, returnTab:"feedback"});
   }
+  // D9: the Word-like writing area (Milkdown), with a table and a footnote.
+  const word = action === "word-editor";
+  if (word) piece.text = text.replace("leaves at six.", "leaves at six.[^1]") + "\n\n| Place | Open until |\n| - | - |\n| Library | 8 pm |\n| Bus station room | 6 pm |\n\n[^1]: Made-up timetable, for this example.";
   // D6: a draft in Recently deleted, deleted yesterday.
   const trash = action === "trash" ? [{deleted:new Date(Date.now()-864e5).toISOString(), piece:{id:"old", title:"Essay plan (old)", created:time, updated:time, text:"An earlier plan.", steps:[]}}] : [];
-  localStorage.setItem("draftDesk.v1", JSON.stringify({version:1, pieces:[piece], currentPieceId:piece.id, ui, trash}));
+  localStorage.setItem("draftDesk.v1", JSON.stringify({version:1, pieces:[piece], currentPieceId:piece.id, ui, trash, ...(word ? {settings:{editor:"word"}} : {})}));
   // The "dark" size is the desktop size in the dark theme; every other size is light.
   window.DraftDeskTheme?.set(window.reviewKey.startsWith("dark-") ? "dark" : "light");
 
@@ -62,9 +65,10 @@
     while (!get("dd-main").dataset.view && performance.now() < deadline) await wait(50);
     progress("checking-editor");
     if (!get("dd-main").dataset.view) throw Error("Draft Desk did not initialise its main view");
-    if (!document.querySelector(".cm-editor") || !get("dd-tool-WT9")) throw Error("Editor or app prompts failed to load");
+    if (word) while (!document.querySelector(".dd-milkdown table") && performance.now() < deadline) await wait(50);
+    if (!document.querySelector(word ? ".dd-milkdown table" : ".cm-editor") || !get("dd-tool-WT9")) throw Error("Editor or app prompts failed to load");
     if (action === "steady") return steady();
-    if (typeof action === "string" && action !== "trash" && !reviewMode) {
+    if (typeof action === "string" && action !== "trash" && !word && !reviewMode) {
       // "button#part": press the button, then show that part (for example a Settings section).
       const [button, part] = action.split("#");
       const target = button === "showHistory" ? document.querySelector('[data-act="showHistory"]') : get(button);
