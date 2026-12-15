@@ -285,6 +285,8 @@ a.dd-btn { text-decoration: none; }
 .dd-tool-name { font-weight: 650; }
 .dd-tool-desc { font-size: 0.86rem; color: var(--muted); }
 .dd-tool-scope { font-size: 0.78rem; color: var(--accent2); }
+.dd-tool-family { margin: 10px 0 2px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; color: var(--muted); }
+.dd-tool-family:first-child { margin-top: 0; }
 .dd-code { font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--soft); border-radius: 5px; padding: 0 5px; }
 
 .dd-radio-row { display: flex; flex-wrap: wrap; gap: 4px 16px; }

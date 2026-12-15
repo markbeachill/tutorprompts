@@ -1103,7 +1103,16 @@
       return;
     }
     if (!toolByCode(state.ui.tool)) state.ui.tool = tools[0].code;
+    let family = "";
     for (const t of tools) {
+      // A heading for each family (Writing, Structure, Academic Thinking …), as the libraries' menus have.
+      if (t.family_label && t.family_label !== family) {
+        family = t.family_label;
+        const h = document.createElement("p");
+        h.className = "dd-tool-family";
+        h.textContent = family;
+        host.appendChild(h);
+      }
       const id = "dd-tool-" + t.code;
       const label = document.createElement("label");
       label.className = "dd-tool";

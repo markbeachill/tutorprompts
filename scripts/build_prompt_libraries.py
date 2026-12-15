@@ -1338,9 +1338,11 @@ def configured_app_specs(metadata: Dict[str, ToolMeta]) -> List[tuple[Dict[str, 
     return result
 
 
-def app_recommended_scope(tool: ToolMeta) -> str:
-    """Whole pieces go to tiered tools; everything else works on a selection."""
-    return "whole" if tool.tool_mode == "tiered_review" else "selection"
+def app_recommended_scope(tool: ToolMeta, app: Dict[str, object] | None = None) -> str:
+    """Whole pieces go to tiered tools and to tools the app pack lists under whole_piece
+    (such as a reverse outline or an argument map); everything else works on a selection."""
+    whole = [str(code) for code in (app or {}).get("whole_piece", []) or []]  # type: ignore[union-attr]
+    return "whole" if tool.tool_mode == "tiered_review" or tool.code in whole else "selection"
 
 
 def validate_app_template(spec: Dict[str, object], text: str, tool: ToolMeta) -> None:
@@ -1437,7 +1439,7 @@ def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
                 "family_label": tool.family_label,
                 "tool_mode": tool.tool_mode,
                 "description": str(variant["description"]) if variant else tool.launcher_description,  # type: ignore[index]
-                "recommended_scope": app_recommended_scope(tool),
+                "recommended_scope": app_recommended_scope(tool, app),
             }
             if variant:
                 # Draft Desk numbers the sentences it sends ([S1], [S2] ...) and opens

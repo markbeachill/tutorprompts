@@ -6,6 +6,8 @@ By default it never calls an AI: the student copies the prompt into their own ch
 
 The original tools are **WT3** Single Paragraph Analysis (a selection, one full review), **WT4** Find My Mistakes (a paragraph or section, a complete mistake check; its numbered copy of the student's paragraph is allowed by the paste-back rules and ignored by the rewrite check), **WT2** Clarity Clinic (a selection, several turns, ends with a summary) and **ST2** Whole-Work Structure Review (the whole piece, tiered). An experimental prompt, **WT4-S** Find My Mistakes, sentence by sentence, is an *app variant* of WT4 that feeds the **Review and correct** screen (see below). WT4 itself is unchanged.
 
+**More tools (December 2026).** Thirteen more tools that review the student's own writing were added at Mark's request: WT10, ST1, ST3, ST4, AT2, AT3, AT4, AT5, AT6, AT7, AT9, RP2 and RP3. They use the ordinary feedback path (shown under Feedback, no special screen). The Ask tutor list groups tools under their family's heading. `whole_piece` in `draft-desk.yml` lists non-tiered tools that suggest sending the whole piece (ST4, AT2, RP2, RP3); tiered tools always do. None has been tried in a real chat in Draft Desk's form yet. Tools whose main input is not a draft (WT1, WT5, WT7, WT8, AT1, AT8, AT10, RP1, RP4, RP5, SW1–SW3) are not in the list; their app prompts are in `app/all-tools/`.
+
 Design background: the "App vision and comparison", "Editor options" and "Prompt building" notes from December 2026. This file is the current truth.
 
 ## Files
