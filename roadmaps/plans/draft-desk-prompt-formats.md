@@ -1,0 +1,168 @@
+# Draft Desk app prompts: what they send, what they ask for, and where next
+
+Status: **discussion only** (asked for by Mark, 15 December 2026). Nothing here is built, and nothing here changes the prompt libraries. The current truth is `project-docs/draft-desk.md`; ideas already agreed or listed are in `draft-desk-ideas.md` (this report refers to them by their letters, such as idea A). Reviewed against `main` at Draft Desk 0.12.0, toolkit 4.4.1.
+
+## In short
+
+- **What is sent.** Every app prompt is a library prompt with the menu taken out: app header, the full global rules, the full help system, the paste-back rules, one tool block (plus a variant block for WT3-P, WT4-S and WT5-E), then the student's settings and writing. Each is 45 to 63 KB. About a fifth of that is written for a chatbox library and is then switched off again by the app header.
+- **What is asked for.** One prompt out of nine asks for a reply the app can act on: WT4-S (labelled text when pasted, JSON Lines when sent directly). The other eight ask for library-style Markdown prose, which Draft Desk can only show as a card. The Draft Desk summary is the one other structured shape, and it only appears when the student types `summary`.
+- **Does it make sense now?** The bones are right: one tool per prompt, the settings filled in, the writing last and fenced off as data, one source with delivery blocks, and WT4-S's two reply formats. What no longer fits is that the app knows more than the prompt tells the tutor (which paragraph, which version, what the last feedback said), and the tutor's reply tells the app less than it could use (where each point is, what the student should do next, what the tutor was unsure of).
+- **Moving a student forward.** Possible, and mostly app work. The data for a "mistakes I keep making" profile already exists in every WT4-S review. What is missing on the prompt side is (1) carrying the last feedback into the next round and (2) a small, consistent "where, what kind, what next" tail on every reply.
+- **An editor or teacher wanting an analysis.** Partly possible now by running WT4-S, WT3-P and ST2 on a piece. A locally built analysis report from those replies is low-risk. A separate "reader's report" prompt for someone who is not the writer is a bigger decision about the toolkit's stance, so it is listed as a question for Mark, not a recommendation.
+
+The top three recommendations, all app-side and none touching a library: carry the last feedback into revision rounds (R1), number paragraphs for every tool (R2), and add a short "Draft Desk notes" tail to every reply (R3). See the ranked list at the end.
+
+---
+
+## 1. What each prompt sends
+
+### The common frame
+
+`build_prompt_libraries.py` builds each app prompt from `app-packs/draft-desk.yml` in this order:
+
+| Part | Source | Size | Notes |
+|---|---|---|---|
+| App header | `pack-sections/app/header.md` | 2.7 KB | Tool name, "no menu", and five lines that switch off library habits (`prompt`, `create md`, help option 5, "If input is missing"). Direct adds one line: nothing is copied. |
+| Global rules | `shared/01-global-rules.md` | 22.4 KB | Unchanged from the libraries. |
+| Help system and EAL | `shared/05-help-system.md` | 7.6 KB | Unchanged. |
+| Paste-back rules | `pack-sections/app/02-paste-back-rules.md` | 6.6 KB | Endings, the summary block, "no replacement sentences", `create md` format. Chat and direct differ in their delivery blocks. |
+| Tool block | `tools/<id>.md` | 5 to 23 KB | Word for word, including its library ending (`prompt`, `create md`). |
+| Variant block | `app-variants/*.md` | 2 to 9 KB | WT3-P, WT4-S, WT5-E only. Replaces the output layout of the base tool. |
+| Session block | `pack-sections/app/03-app-session.md` | 2.6 KB plus the writing | Fill-ins, then brief, previous version and student writing between START and END lines. Always last. |
+
+The session block's fill-ins are: English variety, level, subject, task type, EAL mode, focus ("what I'm worried about"), scope (whole piece or selection, with a word count), return mode (feedback or summary), brief, previous text and student text.
+
+### Per tool
+
+| Prompt | Mode | Usually sent | Extra in what is sent | Chat / direct size |
+|---|---|---|---|---|
+| WT3 Single Paragraph Analysis | full review | a selection | nothing | 46.8 / 46.9 KB |
+| WT3-P Map my paragraph | full review (variant) | a selection | nothing | 48.5 / 48.7 KB |
+| WT4 Find My Mistakes | full review | a section | nothing | 53.0 / 53.1 KB |
+| WT4-S sentence by sentence | full review (variant) | a section or whole piece | `[S1]` … markers; direct also sends `Context only (do not review):` neighbours and splits long pieces into about 600-word sections | 61.0 / 59.6 KB |
+| WT5-E Explain this mistake | interactive (hidden variant) | one mistake's labelled lines | built by the Explain button | 51.1 / 51.2 KB |
+| WT2 Clarity Clinic | interactive | a sentence or short passage | nothing | 62.6 / 62.7 KB |
+| WT6 Style and Clarity Review | full review | a section | nothing | 48.2 / 48.3 KB |
+| WT9 Flow and Coherence | interactive | a paragraph | nothing | 55.0 / 55.1 KB |
+| ST2 Whole-Work Structure Review | tiered review | the whole piece | nothing | 44.7 / 44.8 KB |
+
+Chat and direct are the same text apart from the delivery blocks. In chat, every new round (for example "Ask again" with the previous version ticked) is a whole new prompt of this size. In direct mode, follow-ups in the same conversation resend the first prompt plus the turns so far, which is normal for these APIs.
+
+## 2. What each prompt asks for back
+
+| Prompt | Reply shape asked for | How Draft Desk reads it | Where it is shown |
+|---|---|---|---|
+| WT3 | Eight numbered Markdown sections (aim, chain of ideas, where it breaks, structure check, what works, what to improve, revision task, optional model) | `renderFeedbackHtml` only | Feedback card |
+| WT3-P | Four short headings (main point, sentence map by number, what connects, your next edit); no tables | display only | Feedback card |
+| WT4 | First-focus note, each paragraph with numbered bold mistakes, a five-column table per paragraph, a final summary table | display only (tables rendered) | Feedback card, scrolls sideways |
+| WT4-S chat | Labelled plain text between `=== DRAFT DESK SENTENCE REVIEW ===` markers: `S4`, `Sentence:`, `Words:`, `Type:`, `Correction:`, `Explanation:`, `Grammar note:`, `Patterns:` | `parseSentenceReview`, `matchReview` | Review tab: Overview, Sentences, Paragraphs |
+| WT4-S direct | JSON Lines, one record per numbered sentence, `mistakes: []` for a clean one | `review.js` `record` and `report` | Review tab |
+| WT5-E | WT5 micro-lesson with practice questions | display only | Feedback card (chat only in practice) |
+| WT2 | Conversational: "Your text", short prose, Made-up example before/after, "Try this", "Move practised" | display only | Feedback cards, one per turn |
+| WT6 | Up to five "Improvement N" blocks with Location, Original wording, Issue, Why, Move, Your turn; strong passage; overall advice; priorities; register note | display only | Feedback card |
+| WT9 | Subject string list, flow analysis, questions to the student | display only | Feedback card |
+| ST2 | Tier 1 snapshot ending in an `expand` line; Tier 2 tables on request | display only | Feedback card |
+| Any tool, on `summary` | `=== DRAFT DESK SUMMARY ===` block: tool, version, what we worked on, three main points, what the student tried, next steps, the "AI's own account" note | `parseReply` | Feedback card labelled as a summary |
+
+Every reply also goes through the rewrite check (a heuristic that notes sentences which closely reword the student's own).
+
+## 3. Do the formats still make sense in an app?
+
+### What already fits well
+
+- **One tool per prompt, chosen in the app.** No menu, router or launcher is sent, so the tutor cannot drift into another tool. This was the biggest library habit to remove, and it is gone.
+- **Settings as fill-ins.** The tutor gets level, subject, English and EAL without asking, and `validate_app_template` plus `core.js` keep the contract tight.
+- **Writing last, fenced as data.** Good for prompt injection and for the model's attention.
+- **One source, delivery blocks.** The chat/direct split costs almost nothing to keep and the generator checks it. It is also the natural place for further app-only wording (see R3 and E2).
+- **WT4-S's two formats.** Labelled text for pasting (chat apps mangle JSON and tables when copied) and JSON Lines for direct sends (validated line by line, one bad line does not spoil the rest). This is the right split, and it is the model for anything else that needs structure.
+- **Hashes on every sent step.** A changed prompt is always detected, so prompts can evolve safely.
+
+### Where the formats were inherited from the libraries and no longer fit
+
+**F1. Eight of nine replies are prose the app can only display.** The app has structured screens (Review tab, sentence cards, Paragraphs, Versions, "about v2" on feedback cards), but only WT4-S feeds them. WT6 already asks the tutor for a `Location:` and `Original wording:` per improvement, and WT3-P numbers sentences, so the information is half there; it just is not in a form Draft Desk can use to scroll to a paragraph or tick off a task. Ideas B (Work on this draft), C (feedback pinned to the draft) and J (what the tutor was unsure of) all need this.
+
+**F2. The prompt contains library instructions that the header then cancels.** In the global rules, "Selected-tool start prompts", "Working documents and student input" (uploads), "Free-plan advice", "Markdown output default" (offer `create md` after every output) and "Returning to the menu" are about 3 KB written for a chatbox library. "Tool modes" (4.9 KB) describes all four modes when each prompt needs one. In the help system, "Help at a menu" and option 5 assume a menu. Tool blocks end with library lines too: WT3 ends "type `prompt` … or say `create md`", WT9 offers `create md` then "Type `prompt` to return to the menu". The header's five replacement lines handle this, and it works in principle, but it asks a free-plan model to hold "do X" and "in this session, do not do X" at the same time, 40 KB apart. Size matters less than this contradiction: the saving would be about 10 KB of about 50 KB.
+
+**F3. Revision rounds lose the thread.** When the student ticks "with the previous version", the app sends the previous text and the new text, and the session block says "review their attempt as the tool's revised-version step describes". But the tool's revision step assumes the tutor remembers what it asked for (WT3: the revision task; WT2: the sentence to rewrite; WT6: "Your turn"). In a new chat, or a new direct conversation, the tutor has never seen that feedback. Draft Desk holds it (the feedback step for the previous sent step) but does not send it. This is the gap that most limits "moving a student forward".
+
+**F4. The tutor is told less about place than the app knows.** WT3, WT2, WT9 and WT6 get the selection alone, with no paragraph numbers and no neighbouring text. WT6 has to give an "approximate" location; WT3 may judge a topic sentence without the paragraph before it. WT4-S direct already solves both (numbers plus `Context only` lines). The same idea, applied lightly to every tool, would make every reply locatable.
+
+**F5. Commands are typed words, though the app has buttons.** `help` (a fixed five-option menu), `expand` (ST2 Tier 2), `summary` and "explain point 3" are typed. In direct mode, "Ask for a summary" is a button but Expand and Help are not; the direct footers still say "type `help` in Draft Desk's reply box". These are cheap to turn into buttons that send the same words, so the prompts hardly change.
+
+**F6. Model wording: the tool and the paste-back rules disagree.** WT3's "Optional model only if needed" and WT6's "One possible version, if this is what you mean:" allow modelled wording on the student's own content. The paste-back rules say "do not include replacement sentences the student could paste into their draft" and "any example must be a made-up example on different content". In a library the student asked for the model and the context is a chat; in Draft Desk the model sits beside the draft as a card. Which rule wins is not written down, and the rewrite check will flag it when it happens. This needs a decision, not just a wording fix (see R5).
+
+**F7. A chat round trip is heavy.** A student who revises and asks again in the same chat pastes another 45 to 63 KB, so the chat now holds two copies of the rules. On free plans this pushes the first copy out of the context window. A short "continue" message (the revised text, the previous version, and "keep going with the same tool") would be enough in the same chat, with the full prompt kept for a new chat.
+
+**F8. The summary is the only cross-tool structure, and it is optional.** It is a good shape (and its "AI's own account" note is exactly right), but it is only produced on request, and its fields are free text, so the app cannot count, tick or carry anything from it. WT2 already ends exchanges with "Move practised:", which is a ready-made progress hook nobody reads.
+
+**F9. Whole-piece sends meet the "Long inputs" rule.** For WT6 and WT9, more than about ten paragraphs means "review the first part in full, then summarise patterns". The app warns about length (`sendWarnings`) but does not offer to send in sections, as it does for WT4-S direct. This is consistent rather than wrong, but a student may not realise half the piece was only skimmed.
+
+## 4. Moving a student forward over time
+
+### What Draft Desk already has
+
+- Versions of the whole draft at every send, with word diffs.
+- Every sent step and reply, with tool, settings, version and how it was sent.
+- For WT4-S, every mistake with a `type` from WT4's fixed list, and the student's decision on each sentence (corrected, not sure, skipped, before and after).
+- The AI-use record and Read aloud, practice drafts and the paste box.
+
+So the evidence of progress is already stored. What is missing is a loop that uses it.
+
+### Three steps of a loop
+
+1. **Within one draft: finish what was started.** Carry the last feedback's task into the next round (R1), and let the student check corrections without a full re-review (the listed idea "Send the corrections back for checking"). Prompt need: one new fill-in.
+2. **Within one draft: a short list of open issues.** Idea B (Work on this draft) and idea C (pinned feedback) need each reply to say where each point is, what kind of issue it is, and what the student should do (R2, R3). The student ticks issues off; "Ask again" can send only the paragraphs with open issues.
+3. **Across drafts: what I keep doing.** Idea A (My writing practice). For mistakes, no prompt change is needed to start: count WT4-S `type` values across drafts and show the trend. For WT3/WT6/WT9/ST2 there is no shared vocabulary of issue types, so the tails in R3 should use a short fixed list per tool (for example WT3: missing link, claim without explanation, new idea too late; WT9: subject switch, buried subject). Practice itself would be a new hidden variant, like WT5-E, that drills a mistake type with made-up sentences only.
+
+### Guardrails for any of this
+
+- The student sees, edits and can delete anything Draft Desk "remembers"; nothing is hidden memory.
+- Everything the tutor says about progress is labelled as the AI's own account, as the summary already is.
+- No grades, scores or "levels" invented by the AI.
+- Practice uses made-up writing, never the student's assessed work (the rule already in `practice.js`).
+- Carried-forward feedback goes in as data inside the START/END fences, never as instructions.
+
+## 5. An editor or teacher wanting an analysis
+
+Three different people could mean "editor" here, and they need different answers.
+
+**A teacher or tutor looking at a student's piece with the student.** Most of what they want exists: WT4-S gives a complete mistake list with types and counts, WT3-P a sentence-role map of a paragraph, ST2 a structure snapshot and reverse outline. What is missing is one place that puts them together.
+
+- **E1. A local analysis report (no new prompt).** Build a page from replies Draft Desk already holds: mistake counts by type and by paragraph (WT4-S), paragraph maps (WT3-P), structure snapshot (ST2), and what the student did about each (decisions, versions). Save it with `C.webPage`, as comparisons and the record already are. The student makes it and chooses to share it, which fits "show my process" and idea I (portfolio). Low risk, medium size.
+
+**The student acting as their own editor**, wanting a full diagnostic of a piece before they start revising. E1 covers this too, plus R3's tails so the report can list open issues by paragraph.
+
+**A different reader, such as a teacher marking or a professional editor, wanting an analysis without the teaching loop.**
+
+- **E2. A "reader's report" delivery or variant.** Technically easy: a third delivery (`APP_DELIVERIES` already allows one) or an app variant whose header says "the reader is not the writer: diagnose, do not teach, do not rewrite", with structured output only. But it changes who the toolkit is for. The global rules' identity is a tutor for UK students; a teacher sending pupils' work to an AI provider raises data-protection and school-policy questions (consent, a DPIA, which provider); and a diagnostic for marking edges towards AI marking. It also gives students a route around the teaching loop by switching role, though the no-rewrite rule would still hold. A professional editor on non-student text is a different product altogether. This is Mark's decision; my suggestion is E1 now and E2 not before real-chat testing and a written stance.
+
+## 6. Recommendations, ranked by value
+
+Precondition for all prompt changes: the agreed real-chat testing (ChatGPT, Claude, Gemini, Copilot, free plans) has not been done, and the reply test kit holds seven made-up replies only. Any new reply format should be tested on practice drafts and registered there before it is relied on.
+
+| # | Recommendation | Value | Size | What changes | Libraries |
+|---|---|---|---|---|---|
+| R1 | **Carry the last feedback into revision rounds.** A new fill-in, for example `[[PREVIOUS_FEEDBACK]]`, filled with the previous round's revision task or summary (or "None"), inside the fenced blocks, with one line in the session block saying to check the student's attempt against it. | High: fixes F3, the base of every "move forward" idea | S | `03-app-session.md`, `APP_FILL_INS`, `core.js`, tests, the fill-in table. A breaking change to the contract, done together. | Unchanged |
+| R2 | **Number paragraphs for every tool, and send context.** `[P1]`, `[P2]` before each paragraph for all tools (sentences stay WT4-S only), and one neighbouring paragraph either side of a selection as `Context only`. The session block asks the tutor to refer to places by these numbers. | High: fixes F4, needed for C and B | S–M | `03-app-session.md`, `core.js`/`sentences.js` | Unchanged |
+| R3 | **A "Draft Desk notes" tail on every reply.** One shared app section (for example `pack-sections/app/04-reply-notes.md`) asks every tool to end with a few labelled lines: each point's place (`P2`, `S5`), the issue type from a short list, the next step for the student, and what the tutor was unsure of. Chat: labelled text between markers, like WT4-S. Direct: JSON Lines in a delivery block. The prose reply above it is unchanged. | High: fixes F1 and F8; feeds ideas B, C, J and A | M, plus real-chat tests | New app section, generator order, `core.js` reader, Feedback card | Unchanged |
+| R4 | **A short "continue in the same chat" message for chat rounds.** Offer "Same chat (short)" beside "New chat (full prompt)" when asking again. | Medium: fixes F7, matters most on free plans | S–M | A small app-side template, built with the others | Unchanged |
+| R5 | **Decide and write down the model-wording rule in Draft Desk.** Options: (a) in Draft Desk, models only as made-up examples on different content; (b) keep WT3/WT6's models but label them and exclude them from "Save to draft" paths; (c) leave as is. I would choose (a) for Draft Desk only, stated in the paste-back rules. | Medium: fixes F6, an integrity edge | S | `02-paste-back-rules.md` | Unchanged |
+| R6 | **Buttons for the typed commands.** Expand (ST2), Help me use this, Explain point N, Check my revision, sending the same words the prompts already know. | Medium: fixes F5 | S | App only; direct footers lose "type" wording | Unchanged |
+| R7 | **A "mistakes I keep making" view from WT4-S data.** Counts by type across drafts, before any practice feature. | Medium: first visible step of idea A, no prompt work | S–M | App only | Unchanged |
+| R8 | **Leave library-only rules out of app prompts.** Either an app-side build option that drops named sections of the shared rules (for example `exclude_sections:` in `draft-desk.yml`, checked so every named heading exists), or the deferred split of the global rules into a core and a library part. | Medium: fixes F2; clearer for free models | M (app-side) or L (split) | App-side option: generator and YAML only. Split: every pack. | App-side: unchanged. Split: every library changes, so only after the pilot and with Mark's go-ahead |
+| R9 | **Offer sections for long whole-piece sends** of WT6 and WT9, as WT4-S direct does. | Low–medium: fixes F9 | M | App only | Unchanged |
+| R10 | **E1, the local analysis report.** | Medium for teachers and self-editing students | M | App only, after R2/R3 make it richer | Unchanged |
+
+Not recommended now:
+
+- **JSON in chat replies.** Chat apps alter it when copied; WT4-S's labelled text is the right pattern for chat.
+- **Provider structured-output modes (JSON schema) for direct sends.** OpenAI, Anthropic, Gemini and Ollama support them, but OpenRouter's free router and some models do not, and it would split the direct path by provider. JSON Lines with local checks, as WT4-S does, works everywhere. Worth revisiting if real-chat testing shows many broken lines.
+- **Merging tools into one "analyse everything" prompt.** It would undo the one-tool rule that keeps the tutor focused.
+- **E2 (reader's report) before a decision on stance.**
+
+## 7. Questions for Mark
+
+1. Model wording (R5): should Draft Desk allow WT3's and WT6's modelled wording on the student's own content, or only made-up examples?
+2. Memory (R1, R7): is Draft Desk allowed to carry earlier feedback into later prompts, as long as the student can see and delete it?
+3. Editor or teacher use (E1, E2): is a shareable analysis report made by the student enough, or do you want a reader's-report mode for teachers?
+4. Order: R1 to R3 change the fill-in contract and add a reply format, so they are best done together as one Draft Desk release after the first real-chat tests. Is that the order you want?
