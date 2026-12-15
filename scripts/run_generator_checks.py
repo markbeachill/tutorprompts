@@ -277,6 +277,7 @@ def main() -> int:
         steps.append(("Create-examples page check", ["scripts/build_create_examples_page.py", "--check"]))
     if not args.skip_release_consistency:
         steps.append(("Release consistency check", ["scripts/release_consistency_check.py", "--fail-on-problems"]))
+    steps.append(("Draft Desk prompt archive check", ["scripts/archive_draft_desk_prompts.py"]))
 
     if not steps:
         print("No checks selected.")

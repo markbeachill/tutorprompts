@@ -222,7 +222,8 @@ v<version>/                   Fixed archive copy for each release (v2.1 … curr
 single-tools/                 One .md per tool + README + manifest + ZIP
 custom/                       Built custom packs + README + ZIP
 app/                          Draft Desk fill-in templates (chat and direct, per app tool) + app_manifest.json + app_prompts.js;
-                              app/all-tools/ has an app prompt for every tool (not loaded by Draft Desk)
+                              app/all-tools/ has an app prompt for every tool (not loaded by Draft Desk);
+                              app/archive/v<version>/ keeps the prompts each Draft Desk release shipped (never edited)
 ```
 
 The website's download links point directly at `latest/`, so the file names there are part of the public interface.
@@ -250,6 +251,7 @@ Most other site pages (home page, about, guides, student-help, testing pages, ch
 | `generator_health_report.py`      | Read-only: expected files, metadata, packs, outputs, ZIPs and workflows exist.               |
 | `release_consistency_check.py`    | Read-only: `release.yml`, generated libraries, archives, ZIPs and visible version labels agree. |
 | `clean_generator_artifacts.py`    | Dry-run by default; `--apply` removes caches and temp folders.                               |
+| `archive_draft_desk_prompts.py`   | Keeps the Draft Desk app prompts of every Draft Desk release in `docs/prompt-libraries/app/archive/v<version>/`, copied from the release's git tag. No options: read-only check (CI). After tagging a Draft Desk release: `git fetch --tags origin` then `--all-tags`, and commit. Never edit an archived folder. |
 | `library_fingerprint.py`          | CI guard: SHA-256 of every file in `docs/prompt-libraries/` (not `app/`) and `docs/audit-library/`, recorded in `src/library-fingerprints.json`. Fails if any library output changes. After an intended library change, run `--update` and commit the file (the release script does this itself). |
 
 ### 3.7 Release scripts and version policy

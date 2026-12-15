@@ -42,6 +42,9 @@ jobs:
       - name: Check prompt libraries and testing pack have not changed by accident
         run: python scripts/library_fingerprint.py
 
+      - name: Check archived Draft Desk prompts have not changed
+        run: python scripts/archive_draft_desk_prompts.py
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

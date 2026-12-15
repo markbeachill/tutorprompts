@@ -1,0 +1,639 @@
+{
+  "generator_feature": "app-prompts",
+  "app_id": "draft-desk",
+  "title": "Draft Desk app prompts",
+  "release_version": "4.4.1",
+  "prompt_library_version": "4.4.1",
+  "release_date": "2026-06-23",
+  "deliveries": [
+    "chat",
+    "direct"
+  ],
+  "fill_in_format": "[[NAME]]",
+  "fill_ins": [
+    {
+      "name": "ENGLISH_VARIETY",
+      "label": "English variety",
+      "kind": "line"
+    },
+    {
+      "name": "LEVEL",
+      "label": "Level",
+      "kind": "line"
+    },
+    {
+      "name": "SUBJECT",
+      "label": "Subject",
+      "kind": "line"
+    },
+    {
+      "name": "TASK_TYPE",
+      "label": "Task type",
+      "kind": "line"
+    },
+    {
+      "name": "EAL_MODE",
+      "label": "EAL mode",
+      "kind": "line"
+    },
+    {
+      "name": "FOCUS",
+      "label": "What the student is worried about",
+      "kind": "line"
+    },
+    {
+      "name": "SCOPE",
+      "label": "What is being sent",
+      "kind": "line"
+    },
+    {
+      "name": "RETURN_MODE",
+      "label": "What to bring back",
+      "kind": "line"
+    },
+    {
+      "name": "BRIEF",
+      "label": "Assignment brief",
+      "kind": "block"
+    },
+    {
+      "name": "PREVIOUS_TEXT",
+      "label": "Previous version",
+      "kind": "block"
+    },
+    {
+      "name": "STUDENT_TEXT",
+      "label": "Student writing",
+      "kind": "block"
+    }
+  ],
+  "markers": {
+    "summary_start": "=== DRAFT DESK SUMMARY ===",
+    "summary_end": "=== END DRAFT DESK SUMMARY ===",
+    "writing_start": "<<<STUDENT WRITING START>>>",
+    "writing_end": "<<<STUDENT WRITING END>>>",
+    "review_start": "=== DRAFT DESK SENTENCE REVIEW ===",
+    "review_end": "=== END DRAFT DESK SENTENCE REVIEW ==="
+  },
+  "tool_count": 22,
+  "tools": [
+    {
+      "code": "WT3",
+      "id": "single-paragraph-analysis",
+      "title": "Single Paragraph Analysis",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "check whether one paragraph gets its idea across.",
+      "recommended_scope": "selection",
+      "file": "wt3_single_paragraph_analysis_app.md",
+      "characters": 39639,
+      "sha256": "e9eedf45a0555e19303b425e7b8517c53a797933739e087de5f530d4a067ac66",
+      "deliveries": {
+        "chat": {
+          "file": "wt3_single_paragraph_analysis_app.md",
+          "characters": 39639,
+          "sha256": "e9eedf45a0555e19303b425e7b8517c53a797933739e087de5f530d4a067ac66"
+        },
+        "direct": {
+          "file": "wt3_single_paragraph_analysis_app_direct.md",
+          "characters": 39752,
+          "sha256": "b25e810e611d781edfc07e056c1c9d08fb30c57f496c0393ee3d8a6b5b22f307"
+        }
+      }
+    },
+    {
+      "code": "WT3-P",
+      "id": "wt3-paragraph-map",
+      "title": "Map my paragraph",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "see what each sentence does and where the reader needs a clearer link.",
+      "recommended_scope": "selection",
+      "base_code": "WT3",
+      "picker": "shown",
+      "file": "wt3_p_map_my_paragraph_app.md",
+      "characters": 41414,
+      "sha256": "cc614672e1f3fa0a6e7892311ee92ab411ceab78f7ed2565185e439243ac9c77",
+      "deliveries": {
+        "chat": {
+          "file": "wt3_p_map_my_paragraph_app.md",
+          "characters": 41414,
+          "sha256": "cc614672e1f3fa0a6e7892311ee92ab411ceab78f7ed2565185e439243ac9c77"
+        },
+        "direct": {
+          "file": "wt3_p_map_my_paragraph_app_direct.md",
+          "characters": 41529,
+          "sha256": "6d61831a31158e1f92864518ac7aa23f6358edfacd1c60d945b7158f47705d4d"
+        }
+      }
+    },
+    {
+      "code": "WT4",
+      "id": "find-mistakes",
+      "title": "Find My Mistakes",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "list and explain writing mistakes in grammar, wording, clarity and visible citation formatting.",
+      "recommended_scope": "selection",
+      "file": "wt4_find_my_mistakes_app.md",
+      "characters": 45912,
+      "sha256": "ff666b6b53fc69f3e58ef0e63cf97db78b8a348542e3baae866a636fd6afb06a",
+      "deliveries": {
+        "chat": {
+          "file": "wt4_find_my_mistakes_app.md",
+          "characters": 45912,
+          "sha256": "ff666b6b53fc69f3e58ef0e63cf97db78b8a348542e3baae866a636fd6afb06a"
+        },
+        "direct": {
+          "file": "wt4_find_my_mistakes_app_direct.md",
+          "characters": 46025,
+          "sha256": "870546ff4d333d631ee165d1d0730eb2febe631aeb69c23839d35f4460961a24"
+        }
+      }
+    },
+    {
+      "code": "WT4-S",
+      "id": "wt4-sentence-review",
+      "title": "Find My Mistakes, sentence by sentence",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "the same mistake check as WT4, shown one sentence at a time in Draft Desk's editor so you make each correction yourself.",
+      "recommended_scope": "selection",
+      "base_code": "WT4",
+      "picker": "shown",
+      "review_screen": "sentences",
+      "sentence_numbers": true,
+      "file": "wt4_s_find_my_mistakes_sentence_by_sentence_app.md",
+      "characters": 53869,
+      "sha256": "2e871ef1ce83084ac801f5dc9180973da3896c59b501be90c931c25d63a4a479",
+      "deliveries": {
+        "chat": {
+          "file": "wt4_s_find_my_mistakes_sentence_by_sentence_app.md",
+          "characters": 53869,
+          "sha256": "2e871ef1ce83084ac801f5dc9180973da3896c59b501be90c931c25d63a4a479"
+        },
+        "direct": {
+          "file": "wt4_s_find_my_mistakes_sentence_by_sentence_app_direct.md",
+          "characters": 52485,
+          "sha256": "660b8e01cac8b6e321aa1782898d43b45649b5995697967791914be23b102f6f"
+        }
+      }
+    },
+    {
+      "code": "WT2",
+      "id": "clarity-clinic",
+      "title": "Clarity Clinic",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "interactive",
+      "description": "make one sentence or paragraph clearer.",
+      "recommended_scope": "selection",
+      "file": "wt2_clarity_clinic_app.md",
+      "characters": 55398,
+      "sha256": "d009675cd49d2a2ac6f1e9a2536d1ea2297ac51174dfc0aaa8fe0185e733feb5",
+      "deliveries": {
+        "chat": {
+          "file": "wt2_clarity_clinic_app.md",
+          "characters": 55398,
+          "sha256": "d009675cd49d2a2ac6f1e9a2536d1ea2297ac51174dfc0aaa8fe0185e733feb5"
+        },
+        "direct": {
+          "file": "wt2_clarity_clinic_app_direct.md",
+          "characters": 55511,
+          "sha256": "02fd8b597baeeba7f624fe7c8d9729f726c9ab50936cc6b0615234287c45f118"
+        }
+      }
+    },
+    {
+      "code": "WT6",
+      "id": "style-clarity-review",
+      "title": "Style and Clarity Review",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "show how to improve readability, tone and style without rewriting your assignment.",
+      "recommended_scope": "selection",
+      "file": "wt6_style_and_clarity_review_app.md",
+      "characters": 41262,
+      "sha256": "dbb15002765707b3d3beac98c1870fd37414d66dae2ef43d44a1ab74841d94c7",
+      "deliveries": {
+        "chat": {
+          "file": "wt6_style_and_clarity_review_app.md",
+          "characters": 41262,
+          "sha256": "dbb15002765707b3d3beac98c1870fd37414d66dae2ef43d44a1ab74841d94c7"
+        },
+        "direct": {
+          "file": "wt6_style_and_clarity_review_app_direct.md",
+          "characters": 41375,
+          "sha256": "540fc18974487407c45de5a5f5eed36b4496d59430f30c89612949885140a644"
+        }
+      }
+    },
+    {
+      "code": "WT9",
+      "id": "flow-and-coherence",
+      "title": "Flow and Coherence: The Running Subject",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "interactive",
+      "description": "test paragraph flow by tracking grammatical subjects and hand-offs between sentences.",
+      "recommended_scope": "selection",
+      "file": "wt9_flow_and_coherence_the_running_subject_app.md",
+      "characters": 47816,
+      "sha256": "7f5b9a341184ccbede5c4e3eeb63e997297cf6f0f35554175ba83df0b004fd49",
+      "deliveries": {
+        "chat": {
+          "file": "wt9_flow_and_coherence_the_running_subject_app.md",
+          "characters": 47816,
+          "sha256": "7f5b9a341184ccbede5c4e3eeb63e997297cf6f0f35554175ba83df0b004fd49"
+        },
+        "direct": {
+          "file": "wt9_flow_and_coherence_the_running_subject_app_direct.md",
+          "characters": 47929,
+          "sha256": "1b77360ee4a233e3afe12a67e40df363492f87525f1cb2698ae050eb1eb9ccb5"
+        }
+      }
+    },
+    {
+      "code": "WT10",
+      "id": "learn-subjects",
+      "title": "Learn Subjects: Parsing Your Own Sentences",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "interactive",
+      "description": "practise finding subjects and verbs in your own sentences.",
+      "recommended_scope": "selection",
+      "file": "wt10_learn_subjects_parsing_your_own_sentences_app.md",
+      "characters": 42128,
+      "sha256": "5af653827d1e752d17bd43b226973f8ebd3ae4a7a9dcc9f3b66a648facfc7945",
+      "deliveries": {
+        "chat": {
+          "file": "wt10_learn_subjects_parsing_your_own_sentences_app.md",
+          "characters": 42128,
+          "sha256": "5af653827d1e752d17bd43b226973f8ebd3ae4a7a9dcc9f3b66a648facfc7945"
+        },
+        "direct": {
+          "file": "wt10_learn_subjects_parsing_your_own_sentences_app_direct.md",
+          "characters": 42242,
+          "sha256": "64264b68da3efe833ad8531ac770c7af4473c1880fc503b4bf699e6f4927e1d6"
+        }
+      }
+    },
+    {
+      "code": "ST2",
+      "id": "whole-work-structure-review",
+      "title": "Whole-Work Structure Review",
+      "family": "structure-tutor",
+      "family_label": "Structure Tutor tools",
+      "tool_mode": "tiered_review",
+      "description": "check the structure, order, flow and balance of the whole piece.",
+      "recommended_scope": "whole",
+      "file": "st2_whole_work_structure_review_app.md",
+      "characters": 38372,
+      "sha256": "1e25b10519bbf5b69b85f17fc2c51a8fe63261b99cb457a92fc9288eafb2c5d6",
+      "deliveries": {
+        "chat": {
+          "file": "st2_whole_work_structure_review_app.md",
+          "characters": 38372,
+          "sha256": "1e25b10519bbf5b69b85f17fc2c51a8fe63261b99cb457a92fc9288eafb2c5d6"
+        },
+        "direct": {
+          "file": "st2_whole_work_structure_review_app_direct.md",
+          "characters": 38485,
+          "sha256": "07db11977556018212e4357748a4accbd592b2bb2f44a4320bbd6ce32065a606"
+        }
+      }
+    },
+    {
+      "code": "ST1",
+      "id": "paragraph-structure-review",
+      "title": "Paragraph Structure Review Across a Whole Draft",
+      "family": "structure-tutor",
+      "family_label": "Structure Tutor tools",
+      "tool_mode": "tiered_review",
+      "description": "check how each paragraph works across a whole text.",
+      "recommended_scope": "whole",
+      "file": "st1_paragraph_structure_review_across_a_whole_draft_app.md",
+      "characters": 41110,
+      "sha256": "bebb428611b4a7803e82e609250f9934a5461014fb31db7a94664cbf6c6d9c03",
+      "deliveries": {
+        "chat": {
+          "file": "st1_paragraph_structure_review_across_a_whole_draft_app.md",
+          "characters": 41110,
+          "sha256": "bebb428611b4a7803e82e609250f9934a5461014fb31db7a94664cbf6c6d9c03"
+        },
+        "direct": {
+          "file": "st1_paragraph_structure_review_across_a_whole_draft_app_direct.md",
+          "characters": 41223,
+          "sha256": "68a93dee5ba0fc66a36413e3a7ce165812862a11a19907c9644db4987ba673a5"
+        }
+      }
+    },
+    {
+      "code": "ST3",
+      "id": "expert-meaning-review",
+      "title": "Expert Meaning Review",
+      "family": "structure-tutor",
+      "family_label": "Structure Tutor tools",
+      "tool_mode": "tiered_review",
+      "description": "check whether the ideas and interpretations make sense.",
+      "recommended_scope": "whole",
+      "file": "st3_expert_meaning_review_app.md",
+      "characters": 37462,
+      "sha256": "4a97fe907de079d097b7262f1bdba90316a0b47dc6e0c0d0633f4fd88a4ee3c6",
+      "deliveries": {
+        "chat": {
+          "file": "st3_expert_meaning_review_app.md",
+          "characters": 37462,
+          "sha256": "4a97fe907de079d097b7262f1bdba90316a0b47dc6e0c0d0633f4fd88a4ee3c6"
+        },
+        "direct": {
+          "file": "st3_expert_meaning_review_app_direct.md",
+          "characters": 37575,
+          "sha256": "b61dec4f49259ac0cb06784fd9da1247de31829fb289441e4ebd24d114f515f9"
+        }
+      }
+    },
+    {
+      "code": "ST4",
+      "id": "reverse-outline-mapper",
+      "title": "Reverse Outline Mapper",
+      "family": "structure-tutor",
+      "family_label": "Structure Tutor tools",
+      "tool_mode": "full_review",
+      "description": "map what each paragraph or section currently does so you can revise the structure yourself.",
+      "recommended_scope": "whole",
+      "file": "st4_reverse_outline_mapper_app.md",
+      "characters": 35809,
+      "sha256": "8df1134a2f72d22080dbe3a5d7154122e931bce590da6f32766bad0aab57a46d",
+      "deliveries": {
+        "chat": {
+          "file": "st4_reverse_outline_mapper_app.md",
+          "characters": 35809,
+          "sha256": "8df1134a2f72d22080dbe3a5d7154122e931bce590da6f32766bad0aab57a46d"
+        },
+        "direct": {
+          "file": "st4_reverse_outline_mapper_app_direct.md",
+          "characters": 35922,
+          "sha256": "bb91a72e2892d28c9ced98d2f8f528d7734217d857965f883aec0191e6bd0280"
+        }
+      }
+    },
+    {
+      "code": "AT2",
+      "id": "argument-map",
+      "title": "Argument Map",
+      "family": "academic-thinking",
+      "family_label": "Academic Thinking tools",
+      "tool_mode": "full_review",
+      "description": "identify the claim, supporting points, evidence, assumptions and gaps.",
+      "recommended_scope": "whole",
+      "file": "at2_argument_map_app.md",
+      "characters": 34162,
+      "sha256": "cfd57492b58ce412cf249aacae01879a26522a416cdf9dd8aac2cd24584baf36",
+      "deliveries": {
+        "chat": {
+          "file": "at2_argument_map_app.md",
+          "characters": 34162,
+          "sha256": "cfd57492b58ce412cf249aacae01879a26522a416cdf9dd8aac2cd24584baf36"
+        },
+        "direct": {
+          "file": "at2_argument_map_app_direct.md",
+          "characters": 34275,
+          "sha256": "9cb6a774675b9496701f337f7eb3a2f657476824852eabae89784d68cd8587a6"
+        }
+      }
+    },
+    {
+      "code": "AT3",
+      "id": "descriptive-analytical-check",
+      "title": "Descriptive vs Analytical Check",
+      "family": "academic-thinking",
+      "family_label": "Academic Thinking tools",
+      "tool_mode": "full_review",
+      "description": "check whether the writing is descriptive or analytical.",
+      "recommended_scope": "selection",
+      "file": "at3_descriptive_vs_analytical_check_app.md",
+      "characters": 34277,
+      "sha256": "4b28e53693685cc0b0036bb2ad76b7d0183b2c634d185bd1df4a3ddddc45f97e",
+      "deliveries": {
+        "chat": {
+          "file": "at3_descriptive_vs_analytical_check_app.md",
+          "characters": 34277,
+          "sha256": "4b28e53693685cc0b0036bb2ad76b7d0183b2c634d185bd1df4a3ddddc45f97e"
+        },
+        "direct": {
+          "file": "at3_descriptive_vs_analytical_check_app_direct.md",
+          "characters": 34390,
+          "sha256": "640091c5fd579649e83e30176ee3fe7e07b53bbd3825f1821839be9470a9bb66"
+        }
+      }
+    },
+    {
+      "code": "AT4",
+      "id": "evidence-gap-checker",
+      "title": "Evidence Gap Checker",
+      "family": "academic-thinking",
+      "family_label": "Academic Thinking tools",
+      "tool_mode": "full_review",
+      "description": "identify claims that need evidence.",
+      "recommended_scope": "selection",
+      "file": "at4_evidence_gap_checker_app.md",
+      "characters": 34152,
+      "sha256": "357004dc8595008328a001bbc01dd53ac25a815834d09979144c94ba4a125d73",
+      "deliveries": {
+        "chat": {
+          "file": "at4_evidence_gap_checker_app.md",
+          "characters": 34152,
+          "sha256": "357004dc8595008328a001bbc01dd53ac25a815834d09979144c94ba4a125d73"
+        },
+        "direct": {
+          "file": "at4_evidence_gap_checker_app_direct.md",
+          "characters": 34265,
+          "sha256": "fccb700f909023432c4b622d80dfc6572e3a550d8fc2baa06f4135ec947c1f43"
+        }
+      }
+    },
+    {
+      "code": "AT5",
+      "id": "concept-clarity-checker",
+      "title": "Concept Clarity Checker",
+      "family": "academic-thinking",
+      "family_label": "Academic Thinking tools",
+      "tool_mode": "full_review",
+      "description": "check whether key concepts are defined and used clearly.",
+      "recommended_scope": "selection",
+      "file": "at5_concept_clarity_checker_app.md",
+      "characters": 33990,
+      "sha256": "5a5ef552f5f63d6ad670b7f3e3b26bfa44b0f4b9a526fbb7923344d7ce2ea837",
+      "deliveries": {
+        "chat": {
+          "file": "at5_concept_clarity_checker_app.md",
+          "characters": 33990,
+          "sha256": "5a5ef552f5f63d6ad670b7f3e3b26bfa44b0f4b9a526fbb7923344d7ce2ea837"
+        },
+        "direct": {
+          "file": "at5_concept_clarity_checker_app_direct.md",
+          "characters": 34103,
+          "sha256": "14d923b34221c64ac7848fa28e296b534557b8058777f00ac2a5992cf5dc37d0"
+        }
+      }
+    },
+    {
+      "code": "AT6",
+      "id": "literature-use-checker",
+      "title": "Literature Use Checker",
+      "family": "academic-thinking",
+      "family_label": "Academic Thinking tools",
+      "tool_mode": "full_review",
+      "description": "review how sources are used.",
+      "recommended_scope": "selection",
+      "file": "at6_literature_use_checker_app.md",
+      "characters": 34438,
+      "sha256": "5fee76596e64df15fee691fad68553636e6c6ca5a70841913a8ace4172944633",
+      "deliveries": {
+        "chat": {
+          "file": "at6_literature_use_checker_app.md",
+          "characters": 34438,
+          "sha256": "5fee76596e64df15fee691fad68553636e6c6ca5a70841913a8ace4172944633"
+        },
+        "direct": {
+          "file": "at6_literature_use_checker_app_direct.md",
+          "characters": 34551,
+          "sha256": "5ad1f1b7bb3454f04eb8c3e8f9632bf8f3f4bc6f6549cb622ff8e56caee6c553"
+        }
+      }
+    },
+    {
+      "code": "AT7",
+      "id": "counterargument-limitations-checker",
+      "title": "Counterargument and Limitations Checker",
+      "family": "academic-thinking",
+      "family_label": "Academic Thinking tools",
+      "tool_mode": "tiered_review",
+      "description": "identify possible objections and limitations.",
+      "recommended_scope": "whole",
+      "file": "at7_counterargument_and_limitations_checker_app.md",
+      "characters": 36314,
+      "sha256": "d20269baa655626d91467b99f1eaaea5b9032272b56d719c6e36fda05b0baeab",
+      "deliveries": {
+        "chat": {
+          "file": "at7_counterargument_and_limitations_checker_app.md",
+          "characters": 36314,
+          "sha256": "d20269baa655626d91467b99f1eaaea5b9032272b56d719c6e36fda05b0baeab"
+        },
+        "direct": {
+          "file": "at7_counterargument_and_limitations_checker_app_direct.md",
+          "characters": 36427,
+          "sha256": "f7fe24781e0fe6611e7900d9b136bc03c94c87b4255e57bd6337e622f1330541"
+        }
+      }
+    },
+    {
+      "code": "AT9",
+      "id": "critical-opponent-review",
+      "title": "Critical Opponent Review",
+      "family": "academic-thinking",
+      "family_label": "Academic Thinking tools",
+      "tool_mode": "tiered_review",
+      "description": "challenge the argument from sceptical, opposing, picky or ideological viewpoints.",
+      "recommended_scope": "whole",
+      "file": "at9_critical_opponent_review_app.md",
+      "characters": 39388,
+      "sha256": "a5647f71d6109a1a94cabdcf41d26f2d2f7252c56a210ab453c16ca59556fb41",
+      "deliveries": {
+        "chat": {
+          "file": "at9_critical_opponent_review_app.md",
+          "characters": 39388,
+          "sha256": "a5647f71d6109a1a94cabdcf41d26f2d2f7252c56a210ab453c16ca59556fb41"
+        },
+        "direct": {
+          "file": "at9_critical_opponent_review_app_direct.md",
+          "characters": 39501,
+          "sha256": "064ab75f42f11cd87c0a59aafb0221955dfa3610deff666a70df586678bda519"
+        }
+      }
+    },
+    {
+      "code": "RP2",
+      "id": "methodology-fit-checker",
+      "title": "Methodology Fit Checker",
+      "family": "research-proposal",
+      "family_label": "Research Proposal tools",
+      "tool_mode": "full_review",
+      "description": "check whether the method fits the research question.",
+      "recommended_scope": "whole",
+      "file": "rp2_methodology_fit_checker_app.md",
+      "characters": 34638,
+      "sha256": "383adf303dcf5ef614d1e006cc5040deb7343ad3db013069ea4b339f67379b33",
+      "deliveries": {
+        "chat": {
+          "file": "rp2_methodology_fit_checker_app.md",
+          "characters": 34638,
+          "sha256": "383adf303dcf5ef614d1e006cc5040deb7343ad3db013069ea4b339f67379b33"
+        },
+        "direct": {
+          "file": "rp2_methodology_fit_checker_app_direct.md",
+          "characters": 34751,
+          "sha256": "08e5b0139a80a2b1dadefe470e856448c0fa1309a92214d81f781aa661dcfc3b"
+        }
+      }
+    },
+    {
+      "code": "RP3",
+      "id": "critical-supervisor-review",
+      "title": "Critical Research Supervisor Review",
+      "family": "research-proposal",
+      "family_label": "Research Proposal tools",
+      "tool_mode": "full_review",
+      "description": "review a proposal as a critical supervisor.",
+      "recommended_scope": "whole",
+      "file": "rp3_critical_research_supervisor_review_app.md",
+      "characters": 35732,
+      "sha256": "69dcb7a95a15317daa605d71fea35556436ad76e03147694cddd89919cd704aa",
+      "deliveries": {
+        "chat": {
+          "file": "rp3_critical_research_supervisor_review_app.md",
+          "characters": 35732,
+          "sha256": "69dcb7a95a15317daa605d71fea35556436ad76e03147694cddd89919cd704aa"
+        },
+        "direct": {
+          "file": "rp3_critical_research_supervisor_review_app_direct.md",
+          "characters": 35845,
+          "sha256": "192a8e4995b3858825f6881d43a928a69be2c579c8158a209b12797f8c7a3ed1"
+        }
+      }
+    },
+    {
+      "code": "WT5-E",
+      "id": "wt5-explain-mistake",
+      "title": "Explain this mistake",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "interactive",
+      "description": "a short lesson on one mistake from a sentence review, with practice; built by the Explain button in Draft Desk's sentence editor.",
+      "recommended_scope": "selection",
+      "base_code": "WT5",
+      "picker": "hidden",
+      "file": "wt5_e_explain_this_mistake_app.md",
+      "characters": 44034,
+      "sha256": "854049982f3c0e2f5e370b617b6d4d9cff472114a2371674f04cc16ba46ba91a",
+      "deliveries": {
+        "chat": {
+          "file": "wt5_e_explain_this_mistake_app.md",
+          "characters": 44034,
+          "sha256": "854049982f3c0e2f5e370b617b6d4d9cff472114a2371674f04cc16ba46ba91a"
+        },
+        "direct": {
+          "file": "wt5_e_explain_this_mistake_app_direct.md",
+          "characters": 44149,
+          "sha256": "2e3402b1557d8008a366296145745a932884632e564e8beb84e2adfe09f3dc42"
+        }
+      }
+    }
+  ]
+}
