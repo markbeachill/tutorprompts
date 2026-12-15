@@ -6,4 +6,5 @@ Current plans:
 
 - `in-tool-help-system-spec.md` — specification for a possible future in-tool help system and optional `EAL on` mode.
 - `draft-desk-ideas.md` — ideas for developing Draft Desk (writing-process history, desktop signing and updates, testing, more tools).
+- `draft-desk-prompt-formats.md` — review of what the Draft Desk app prompts send and ask for, whether those formats fit an app, and ranked recommendations (discussion only).
 - `draft-desk-tool-formats.md` — each tool in Draft Desk by usefulness, with the reply format (JSON Lines or none) and paragraph or sentence numbering that would help, and the risks for the AI (discussion only).
