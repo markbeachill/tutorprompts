@@ -211,6 +211,13 @@
     $("dd-count").textContent = C.formatNumber(C.countWords(editorText())) + " words";
   }
 
+  const NOTE = "Only you write here. Feedback from the AI stays beside your draft. Shift + right-click for spelling suggestions.";
+
+  /* Which writing area the student chose in Settings: "plain" (Plain text, the default) or "word" (Word-like). */
+  function editorKind() {
+    return window.DraftDeskEditor.cleanKind(state.settings.editor);
+  }
+
   async function mountEditor() {
     const host = $("dd-editor");
     host.innerHTML = "";
@@ -222,8 +229,13 @@
       onChange: onDraftChange,
       onSelectionChange: updateScopeStatus,
       onCommand: (name) => runCommand(name),
+      kind: editorKind(),
     });
-    if (editor.kind === "textarea") $("dd-editor-note").textContent = "Only you write here. (Plain text box: the styled editor did not load in this browser.)";
+    host.dataset.editor = editor.kind;
+    const note = $("dd-editor-note");
+    if (editor.kind === "textarea") note.textContent = "Only you write here. (Plain text box: the styled editor did not load in this browser.)";
+    else if (editorKind() === "word" && editor.kind !== "milkdown") note.textContent = "Only you write here. (The Word-like writing area did not load, so this is the plain text one.)";
+    else note.textContent = NOTE;
     updateCount();
     updateScopeStatus();
   }
@@ -1239,6 +1251,7 @@
     $("dd-def-english").value = state.settings.englishVariety || "UK English";
     $("dd-def-eal").checked = !!state.settings.eal;
     $("dd-theme").value = TH.get();
+    $("dd-editor-kind").value = editorKind();
     renderFeatureTable();
   }
 
@@ -3872,6 +3885,13 @@
     });
     $("dd-theme").innerHTML = TH.CHOICES.map((c) => `<option value="${c.id}">${C.escapeHtml(c.label)}</option>`).join("");
     $("dd-theme").addEventListener("change", (e) => TH.set(e.target.value));
+    $("dd-editor-kind").addEventListener("change", async (e) => {
+      if (saveTimer) saveNow();
+      state.settings.editor = window.DraftDeskEditor.cleanKind(e.target.value);
+      saveSoon();
+      if (piece()) await mountEditor();
+      flash(state.settings.editor === "word" ? "Your drafts now open in the Word-like writing area." : "Your drafts now open in the plain text writing area.");
+    });
     $("dd-simple-on").addEventListener("change", (e) => {
       state.settings.simple = FT.clean({ on: e.target.checked, hide: state.settings.simple.hide });
       saveSoon();

@@ -96,6 +96,7 @@ async function capture() {
     assets.set(path,read("../../docs"+path));
   }
   assets.set("/draft-desk/vendor/codemirror-editor.js",read("../../docs/draft-desk/vendor/codemirror-editor.js"));
+  assets.set("/draft-desk/vendor/milkdown-editor.js",read("../../docs/draft-desk/vendor/milkdown-editor.js"));
   // The bundled easy-to-read font, which the stylesheet asks for.
   for (const css of app.matchAll(/href="([^"]+\.css)"/g)) {
     for (const font of read("../../docs/draft-desk/"+css[1]).matchAll(/url\("\.\.\/(fonts\/[^"]+)"\)/g)) {
@@ -192,7 +193,7 @@ async function capture() {
         new Script(html.split("<script>")[1].split("</script>")[0]);
         assert.equal(results.get(key),"ready");
         const action = scene[3];
-        if (typeof action === "string" && !action.startsWith("dd-tool-") && action !== "trash" && !action.startsWith("review-")) {
+        if (typeof action === "string" && !action.startsWith("dd-tool-") && action !== "trash" && action !== "word-editor" && !action.startsWith("review-")) {
           for (const part of action.split("#")) assert.ok(html.includes('="'+part+'"'),part);
         }
       }

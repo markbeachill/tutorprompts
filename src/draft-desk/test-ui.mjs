@@ -114,6 +114,16 @@ test("every colour variable has a dark value too", () => {
   const hex = rest.match(/#[0-9a-fA-F]{3,6}\b/g) || [];
   assert.deepEqual(hex, [], "colours in the rules use variables (shadows and backdrops excepted)");
 });
+test("two writing areas: plain text (default) and Word-like, one setting, both bundles present", () => {
+  const editorJs = read("docs/draft-desk/js/editor.js");
+  assert.match(editorJs, /const KINDS = \["plain", "word"\];/);
+  assert.match(editorJs, /vendor\/milkdown-editor\.js/);
+  assert.match(editorJs, /vendor\/codemirror-editor\.js/);
+  const options = [...app.slice(app.indexOf('id="dd-editor-kind"'), app.indexOf("</select>", app.indexOf('id="dd-editor-kind"'))).matchAll(/value="([a-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(options, ["plain", "word"], "the first choice is the default");
+  for (const f of ["codemirror-editor.js", "milkdown-editor.js"]) assert.ok(existsSync(join(dd, "vendor", f)), f);
+  assert.match(read("docs/draft-desk/vendor/milkdown-editor.js"), /createMilkdownEditor/);
+});
 test("theme choices resolve as expected", () => {
   assert.equal(TH.resolve("auto", true), "dark");
   assert.equal(TH.resolve("auto", false), "light");

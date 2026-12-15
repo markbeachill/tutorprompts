@@ -1,0 +1,99 @@
+// Draft Desk: checks the Word-like editor (vendor/milkdown-editor.js) in a real browser.
+//
+//   node src/draft-desk/milkdown/test-browser.mjs
+//
+// Needs Playwright and a Chromium it can launch (not run in CI). For every practice draft it
+// checks that: the Markdown comes back unchanged when the editor opens it; every sentence
+// Draft Desk finds can be selected and reads back with the same offsets; replacing a
+// sentence, adding bold and undoing give the expected Markdown. It also checks a draft with a
+// table and footnotes, and that changing one table cell changes only that line.
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { dirname, join, extname } from "node:path";
+import assert from "node:assert/strict";
+
+const require = createRequire(import.meta.url);
+const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
+const P = require(join(root, "docs/draft-desk/js/practice.js"));
+const S = require(join(root, "docs/draft-desk/js/sentences.js"));
+const { chromium } = require("playwright");
+
+const page = '<!doctype html><html><body><div id="h"></div><script type="module">' +
+  'import { createMilkdownEditor } from "/docs/draft-desk/vendor/milkdown-editor.js";' +
+  'window.make = async (doc) => { const h = document.getElementById("h"); if (window.ed) ed.destroy(); h.innerHTML = ""; window.ed = await createMilkdownEditor(h, { doc }); return ed.getText(); };' +
+  'window.ready = true;</script></body></html>';
+const server = createServer(async (req, res) => {
+  const path = decodeURIComponent(req.url.split("?")[0]);
+  if (path === "/test.html") return res.writeHead(200, { "content-type": "text/html" }).end(page);
+  if (!path.startsWith("/docs/draft-desk/vendor/")) return res.writeHead(404).end();
+  try {
+    res.writeHead(200, { "content-type": extname(path) === ".js" ? "text/javascript" : "text/plain" }).end(await readFile(join(root, path)));
+  } catch {
+    res.writeHead(404).end();
+  }
+}).listen(0, "127.0.0.1");
+await new Promise((r) => server.once("listening", r));
+
+let passed = 0;
+const test = async (name, fn) => {
+  try {
+    await fn();
+    passed++;
+  } catch (err) {
+    console.error("not ok - " + name);
+    throw err;
+  }
+};
+
+const browser = await chromium.launch();
+try {
+  const pg = await browser.newPage();
+  pg.on("pageerror", (e) => console.error("page error:", e.message));
+  await pg.goto(`http://127.0.0.1:${server.address().port}/test.html`);
+  await pg.waitForFunction("window.ready");
+
+  for (const d of P.DRAFTS) {
+    await test(`${d.id}: opens unchanged`, async () => assert.equal(await pg.evaluate((t) => make(t), d.text), d.text));
+    await test(`${d.id}: every sentence selects and reads back`, async () => {
+      for (const s of S.splitDraftSentences(d.text)) {
+        const got = await pg.evaluate(([a, b]) => { ed.select(a, b); return ed.getSelection(); }, [s.start, s.end]);
+        assert.deepEqual([got.from, got.to, got.text], [s.start, s.end, d.text.slice(s.start, s.end)], s.text);
+      }
+    });
+    await test(`${d.id}: replace, bold and undo`, async () => {
+      const s = S.splitDraftSentences(d.text)[1];
+      const ins = "This is a sentence the student rewrote.";
+      const [after, sel] = await pg.evaluate(([a, b, ins]) => { ed.applyChange({ from: a, to: b, insert: ins, selFrom: a, selTo: a + ins.length }); return [ed.getText(), ed.getSelection().text]; }, [s.start, s.end, ins]);
+      assert.equal(after, d.text.slice(0, s.start) + ins + d.text.slice(s.end));
+      assert.equal(sel, ins);
+      const bold = await pg.evaluate(() => { const t = ed.getText(); const i = t.indexOf("student"); ed.applyChange({ from: i, to: i + 7, insert: "**student**", selFrom: i + 2, selTo: i + 9 }); return [ed.getText().includes("**student**"), ed.getSelection().text]; });
+      assert.deepEqual(bold, [true, "student"]);
+      assert.equal(await pg.evaluate(() => { ed.undo(); return ed.getText().includes("**student**"); }), false);
+    });
+  }
+
+  const tableDoc = "## Results\n\nCases rose after 2019.[^1]\n\n| Year | Cases |\n| - | - |\n| 2019 | 120 |\n| 2020 | 180 |\n\nThis suggests an effect.[^2]\n\n[^1]: 1999 figures were lower (made-up note).\n\n[^2]: See section 4.";
+  await test("table and footnotes: open unchanged and show as a table", async () => {
+    assert.equal(await pg.evaluate((t) => make(t), tableDoc), tableDoc);
+    assert.equal(await pg.evaluate(() => document.querySelectorAll(".dd-milkdown td").length), 4);
+    assert.equal(await pg.evaluate(() => document.querySelectorAll(".dd-milkdown sup").length), 2);
+  });
+  await test("table and footnotes: sentences and the note text map exactly", async () => {
+    for (const piece of ["Cases rose after 2019.", "This suggests an effect.", "1999 figures were lower", "See section 4."]) {
+      const a = tableDoc.indexOf(piece);
+      const got = await pg.evaluate(([a, b]) => { ed.select(a, b); return ed.getSelection(); }, [a, a + piece.length]);
+      assert.equal(got.text, piece);
+    }
+  });
+  await test("table: changing one cell changes only that line", async () => {
+    const a = tableDoc.indexOf("180");
+    const after = await pg.evaluate(([a]) => { ed.applyChange({ from: a, to: a + 3, insert: "190", selFrom: a, selTo: a }); return ed.getText(); }, [a]);
+    assert.equal(after, tableDoc.replace("180", "190"));
+  });
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(`${passed} Word-like editor tests passed.`);
