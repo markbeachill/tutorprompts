@@ -4,7 +4,7 @@
 // the Windows and Linux installers, whatever its tag is called (v0.9.0 or desktop-v0.9.0): js/updates.js.
 (function () {
   const U = window.DraftDeskUpdates;
-  const FALLBACK = { version: "0.11.0", tag: "v0.11.0" };
+  const FALLBACK = { version: "0.14.0", tag: "v0.14.0" };
   function platform(nav) {
     const os = nav.userAgentData?.platform || nav.platform || "";
     const ua = nav.userAgent || "";
