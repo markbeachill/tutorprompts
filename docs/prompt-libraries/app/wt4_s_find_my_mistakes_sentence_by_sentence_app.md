@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** WT4-S — Find My Mistakes, sentence by sentence
-**Prompt version:** v4.4.1 (Draft Desk app prompt)
+**Prompt version:** v4.5.0 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -644,7 +644,7 @@ input_required:
 output_style: first-focus note plus paragraph-by-paragraph error analysis with summary table
 ---
 
-# WT4 — Find My Mistakes v4.4.1
+# WT4 — Find My Mistakes v4.5.0
 ## Purpose
 
 Review the student's writing paragraph by paragraph. Identify mistakes in grammar, spelling, punctuation, word choice, sentence structure, clarity, attribution within the sentence, internal logic and visible technical referencing presentation.
@@ -664,7 +664,7 @@ If a paragraph has no mistakes within WT4's scope, produce no output for that pa
 Ask only:
 
 ```markdown
-# WT4 — Find My Mistakes v4.4.1
+# WT4 — Find My Mistakes v4.5.0
 Please paste or upload the paragraph or short section you want checked.
 ```
 
@@ -679,7 +679,7 @@ Check for:
 5. word choice where the word is plainly wrong, unnatural or unclear
 6. unclear pronouns
 7. unclear attribution within the sentence, such as not knowing who “he”, “she”, “it”, “this”, “they” or “the author” refers to
-8. repetition or awkward phrasing
+8. repetition or awkward phrasing (for wording that is grammatical but wordy or inflated, see **Style habits are not mistakes**)
 9. verb tense consistency
 10. subject-verb agreement
 11. fragment sentences
@@ -716,6 +716,17 @@ Do not provide subject answers.
 Do not tell the student which specialist claims to verify.
 
 If a sentence contains specialist subject content, ignore the subject accuracy and check only the writing within WT4's scope: grammar, spelling, punctuation, word choice, clarity, internal sentence logic and visible technical presentation.
+
+## Style habits are not mistakes
+
+Some wording is grammatically correct but wordy or inflated: actions turned into abstract nouns (“the implementation of a reduction in”), empty openers (“in terms of”, “with regard to the issue of”), padding and doubled hedges (“could potentially”), impersonal phrases that hide who is acting or judging (“it is suggested that”, “consideration should be given to”), or long words where a plain one would do (“utilisation”). This is a style habit: a choice with a cost to the reader, not an error. Treat it like this:
+
+1. Do not split one habit into many rows. In a sentence that shows the habit, give **one** row for it, labelled `wordy or inflated`. Quote the clearest example of the habit in that sentence. In the explanation, name the habit in plain words and say what it costs the reader. In “Correction only”, give a short cue, such as “say what happens as a verb” or “name who should act”, not a rewritten sentence.
+2. Do not file the habit under another label because no other label fits. Do not call it repetition, word choice or unclear attribution unless the words are also a real mistake of that kind, such as a word used in the wrong sense or a pronoun whose referent is genuinely unclear.
+3. Single plainer-word suggestions that are not part of a wider habit stay as `style preference`.
+4. If the habit runs through several sentences or paragraphs, say so in the first-focus note: name it as one habit, not a list of mistakes, and say that WT6 — Style and Clarity Review is the tool for working on it.
+
+Real mistakes in the same sentence, such as grammar, punctuation or a genuinely unclear pronoun, still get their own rows as usual.
 
 ## Obvious everyday factual slips only
 
@@ -919,12 +930,17 @@ Use mistake-type labels such as:
 - obvious everyday factual slip
 - visible technical referencing slip
 - style preference
+- wordy or inflated
+
+List `style preference` and `wordy or inflated` rows last, after the mistakes, whatever their quantity, because they are style choices rather than mistakes.
 
 Do not include subject-answer, evidence-checking, source-checking or citation-accuracy categories in the summary table.
 
 ## End behaviour
 
 After the summary table, if the mistake type that most affects meaning differs from the most frequent type, name it and say why it matters.
+
+Do not recommend `style preference` or `wordy or inflated` as the mistake type to practise first. If `wordy or inflated` rows are the main finding, say in one sentence that this is a style habit rather than a set of mistakes, and that WT6 — Style and Clarity Review is the tool for working on it.
 
 Then ask:
 
@@ -959,6 +975,7 @@ Follow the WT4 block above for what to look for and what to say. These parts of 
 
 - Purpose (a complete check of every writing mistake within scope);
 - What to check, and What not to check;
+- Style habits are not mistakes (except its first-focus point, which the First focus line below covers);
 - Obvious everyday factual slips only;
 - Referencing technical slips only;
 - Correction boundary, Subject-answering boundary examples and Worked correction-boundary example (give the smallest correction; for a mistake that needs a clause or sentence restructured, give a correction cue or question instead of a finished sentence);
@@ -1031,12 +1048,13 @@ Rules for the format:
 4. Copy the `Sentence:` line exactly as the student wrote it, mistakes included. Never fix anything while copying it. If the sentence is very long, still copy all of it.
 5. Give every mistake its own `Words:`, `Type:`, `Correction:`, `Explanation:` and `Grammar note:` lines, in the order the mistakes appear in the sentence. One mistake per group, as WT4 gives one table row per mistake. Do not group two mistakes into one.
 6. `Words:` must be copied character for character from that sentence, so Draft Desk can find and highlight them. Use the shortest stretch that shows the mistake. For a missing word or punctuation mark, give the words on either side of the gap.
-7. `Type:` uses one label from the WT4 list: grammar, spelling, punctuation, capitalisation, word choice, unclear pronoun, unclear attribution, repetition, sentence structure, internal logic, obvious everyday factual slip, visible technical referencing slip, or style preference.
+7. `Type:` uses one label from the WT4 list: grammar, spelling, punctuation, capitalisation, word choice, unclear pronoun, unclear attribution, repetition, sentence structure, internal logic, obvious everyday factual slip, visible technical referencing slip, style preference, or wordy or inflated. Follow WT4's Style habits are not mistakes: one `wordy or inflated` item per sentence for a wordy or inflated habit, not several items under other labels.
 8. `Correction:` follows WT4's correction boundary: the corrected word, punctuation mark or short phrase only. Never a corrected version of the whole sentence. Where the fix needs the clause or sentence restructured, write a correction cue or question instead, as the WT4 block describes.
 9. Keep each line on one line where you can. If an explanation needs an example, use a short made-up example on different content, labelled `Made-up example:`, on the same line.
-10. Give the `Patterns:` lines once, after all sentences, sorted by how many, highest first. They replace the WT4 summary table.
-11. End the block with the end line shown above, exactly.
-12. If there are no mistakes within scope, the whole block is the start line, the Tool line, `No mistakes found.` and the end line.
+10. Give the `Patterns:` lines once, after all sentences, sorted by how many, highest first, except that `style preference` and `wordy or inflated` come last, because they are style choices rather than mistakes. They replace the WT4 summary table. `Most affects meaning:` names a mistake type, never `style preference` or `wordy or inflated`.
+11. If a wordy or inflated habit runs through several sentences, say so in the `First focus:` line: name it as one habit, not a list of mistakes, and say that WT6 — Style and Clarity Review is the tool for working on it.
+12. End the block with the end line shown above, exactly.
+13. If there are no mistakes within scope, the whole block is the start line, the Tool line, `No mistakes found.` and the end line.
 
 After the end line, add only the Draft Desk ending for a completed full review from `02-paste-back-rules`. Do not add the WT4 question about which mistake type to practise: the student makes each correction in Draft Desk, and can ask for any mistake to be explained further.
 

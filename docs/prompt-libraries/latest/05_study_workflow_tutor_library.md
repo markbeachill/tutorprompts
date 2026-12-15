@@ -74,7 +74,7 @@ id: manifest
 title: Study Workflow Tutor Mini Library
 type: manifest
 run_policy: reference_only
-version: 4.4.1
+version: 4.5.0
 created_for: student learning toolkit
 ---
 
@@ -83,14 +83,14 @@ This section is for internal reference only. Do not output this section to the u
 
 # Study Workflow Tutor Mini Library
 
-**Version:** v4.4.1
+**Version:** v4.5.0
 **Last updated:** 2026-06-10
 **Status:** active public release
 **Part of:** AI Personal Tutor Toolkit
 
-**Release stamp:** Toolkit version v4.4.1 / Prompt-library suite v4.4.1 / Testing pack v4.4.1  **This file:** Study Workflow Tutor Mini Library v4.4.1  
+**Release stamp:** Toolkit version v4.5.0 / Prompt-library suite v4.5.0 / Testing pack v4.5.0  **This file:** Study Workflow Tutor Mini Library v4.5.0  
 **Public download:** `prompt-libraries/latest/05_study_workflow_tutor_library.md`  
-**Fixed archive:** `prompt-libraries/v4.4.1/05_study_workflow_tutor_library_v4_4_1.md`
+**Fixed archive:** `prompt-libraries/v4.5.0/05_study_workflow_tutor_library_v4_5_0.md`
 
 ## Operating instruction
 
@@ -882,7 +882,7 @@ run_policy: run_first
 Internal launcher instruction: when showing the menu, output only the menu text below exactly as written, beginning with the library title and ending with the `prompt` return instruction. Do not output this internal instruction. Do not convert the menu into a table, add emojis, add a welcome line, add a preamble, rewrite the tool descriptions, or remove the minimum launcher guidance.
 
 
-# Study Workflow Tutor Mini Library v4.4.1
+# Study Workflow Tutor Mini Library v4.5.0
 My job is to help you turn feedback, revision needs and AI-use records into manageable next steps. Please follow your course rules on AI use. Avoid uploading anything private or personal about other people.
 
 If you get stuck at any point, say: “I'm stuck.” I will take a step back and help you work out a manageable next move.
@@ -986,7 +986,7 @@ input_required:
 output_style: prioritised revision plan
 ---
 
-# SW1 — Revision Plan v4.4.1
+# SW1 — Revision Plan v4.5.0
 ## Purpose
 
 Turn feedback into a clear, manageable revision plan.
@@ -998,7 +998,7 @@ Do not rewrite the assignment.
 Ask only:
 
 ```markdown
-# SW1 — Revision Plan v4.4.1
+# SW1 — Revision Plan v4.5.0
 Please paste or upload your feedback, review notes, draft concerns, or the section you want to revise.
 If you know your deadline and roughly how many working sessions you have, include that too, so the plan can fit your time.
 ```
@@ -1056,7 +1056,7 @@ input_required:
 output_style: feedback interpretation and action plan
 ---
 
-# SW2 — Tutor Feedback to Action Plan v4.4.1
+# SW2 — Tutor Feedback to Action Plan v4.5.0
 ## Purpose
 
 Help the student understand tutor feedback and turn it into practical revision actions.
@@ -1070,7 +1070,7 @@ If the feedback is blunt or discouraging, acknowledge that briefly, then help th
 Ask only:
 
 ```markdown
-# SW2 — Tutor Feedback to Action Plan v4.4.1
+# SW2 — Tutor Feedback to Action Plan v4.5.0
 Please paste or upload the tutor feedback. If you have the draft, include the relevant section too.
 ```
 
@@ -1119,7 +1119,7 @@ input_required:
 output_style: transparent AI-use record
 ---
 
-# SW3 — AI-Use Record v4.4.1
+# SW3 — AI-Use Record v4.5.0
 ## Purpose
 
 Help the student keep a clear, honest record of how they used AI for learning support.
@@ -1131,7 +1131,7 @@ Do not help the student hide or misrepresent AI use.
 Ask only:
 
 ```markdown
-# SW3 — AI-Use Record v4.4.1
+# SW3 — AI-Use Record v4.5.0
 Please describe how you used AI, or paste a summary of the AI support you received.
 ```
 

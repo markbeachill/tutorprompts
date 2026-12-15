@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** WT9 — Flow and Coherence: The Running Subject
-**Prompt version:** v4.4.1 (Draft Desk app prompt)
+**Prompt version:** v4.5.0 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -655,7 +655,7 @@ output_style: subject-string flow diagnosis with student revision questions
 interaction_type: interactive tutoring
 ---
 
-# WT9 — Flow and Coherence: The Running Subject v4.4.1
+# WT9 — Flow and Coherence: The Running Subject v4.5.0
 Apply `global-rules`.
 
 Run only this tool.

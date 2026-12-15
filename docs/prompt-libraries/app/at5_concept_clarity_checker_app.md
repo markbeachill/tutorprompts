@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** AT5 — Concept Clarity Checker
-**Prompt version:** v4.4.1 (Draft Desk app prompt)
+**Prompt version:** v4.5.0 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -644,7 +644,7 @@ input_required:
 output_style: key concept table
 ---
 
-# AT5 — Concept Clarity Checker v4.4.1
+# AT5 — Concept Clarity Checker v4.5.0
 ## Purpose
 
 Identify key concepts in the writing and check whether they are defined, used consistently and connected to the argument.
@@ -656,7 +656,7 @@ Do not write definitions for the student unless asked. Give guidance on what nee
 Ask only:
 
 ```markdown
-# AT5 — Concept Clarity Checker v4.4.1
+# AT5 — Concept Clarity Checker v4.5.0
 Please paste or upload the paragraph or section you want checked.
 ```
 

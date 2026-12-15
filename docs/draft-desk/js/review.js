@@ -56,6 +56,8 @@
     }
     return {n:r.n,mistakes};
   }
+  const STYLE_TYPES=new Set(["style preference","wordy or inflated"]);
+  function style(type) {return STYLE_TYPES.has(String(type).toLowerCase())?1:0;}
   function report(step,markers) {
     const rows=Object.values(step.job.records), counts=new Map();
     const lines=[markers.review_start,"Tool: WT4-S","First focus: "+(rows.length===step.sentences.length?"":"PARTIAL review. ")+rows.length+" of "+step.sentences.length+" sentences checked."];
@@ -67,8 +69,12 @@
         counts.set(m.type,(counts.get(m.type)||0)+1);
       }
     }
+    // Style choices (WT4's "Style habits are not mistakes") come after the mistakes, and a
+    // wordy or inflated habit found in two or more sentences is named once, with WT6.
+    const wordy=counts.get("wordy or inflated")||0;
+    if(wordy>=2) lines[2]+=" Wordy or inflated wording runs through "+wordy+" sentences: this is one style habit, not a list of mistakes. WT6 Style and Clarity Review is the tool for working on it.";
     if(!counts.size) lines.push("No mistakes found.");
-    else lines.push("Patterns:",...Array.from(counts,([type,n])=>"- "+type+": "+n));
+    else lines.push("Patterns:",...Array.from(counts).sort((x,y)=>style(x[0])-style(y[0])||y[1]-x[1]).map(([type,n])=>"- "+type+": "+n));
     return lines.concat(markers.review_end).join("\n");
   }
   root.DraftDeskReview={scope,sections,input,record,report};

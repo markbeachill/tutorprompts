@@ -1,8 +1,8 @@
 {
   "generator_feature": "single-tool-packs",
-  "toolkit_version": "4.4.1",
-  "prompt_library_version": "4.4.1",
-  "release_date": "2026-06-23",
+  "toolkit_version": "4.5.0",
+  "prompt_library_version": "4.5.0",
+  "release_date": "2026-12-15",
   "pack_count": 32,
   "packs": [
     {
