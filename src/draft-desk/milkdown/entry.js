@@ -29,6 +29,7 @@ import { Plugin, TextSelection, AllSelection } from "@milkdown/kit/prose/state";
 export function charMap(doc, md) {
   const pm = [];
   const mdAt = [];
+  const len = []; // how many Markdown characters each entry stands for (a footnote mark: its whole [^label])
   let i = 0;
   doc.descendants((node, pos) => {
     if (node.isText) {
@@ -40,6 +41,7 @@ export function charMap(doc, md) {
         if (j >= md.length) j = i; // not found: keep the last place (should not happen)
         pm.push(pos + k);
         mdAt.push(j);
+        len.push(1);
         i = j < md.length ? j + 1 : i;
       }
       return false;
@@ -51,7 +53,7 @@ export function charMap(doc, md) {
       const tag = "[^" + node.attrs.label + "]";
       const j = md.indexOf(tag, i);
       if (j >= 0) {
-        if (name === "footnote_reference") { pm.push(pos); mdAt.push(j); }
+        if (name === "footnote_reference") { pm.push(pos); mdAt.push(j); len.push(tag.length); }
         i = j + tag.length + (name === "footnote_definition" && md[j + tag.length] === ":" ? 1 : 0);
       }
       return name === "footnote_definition";
@@ -62,11 +64,12 @@ export function charMap(doc, md) {
       if (j < 0) j = i;
       pm.push(pos);
       mdAt.push(j);
+      len.push(1);
       i = j + 1;
     }
     return true;
   });
-  return { pm, md: mdAt, mdLength: md.length };
+  return { pm, md: mdAt, len, mdLength: md.length };
 }
 
 function lastAtOrBefore(arr, value) {
@@ -86,14 +89,14 @@ export function pmToMd(map, pos) {
   if (k < 0) return 0;
   if (map.pm[k] === pos) return map.md[k];
   // After the last character of a text run (or between blocks): just after it.
-  return Math.min(map.md[k] + 1, map.mdLength);
+  return Math.min(map.md[k] + map.len[k], map.mdLength);
 }
 
 /* Document position -> Markdown offset, for the end of a range: just after the character
    before it, so a selection that ends on a bold word does not take the closing marks. */
 export function pmToMdEnd(map, pos) {
   const k = lastAtOrBefore(map.pm, pos - 1);
-  if (k >= 0 && map.pm[k] === pos - 1) return map.md[k] + 1;
+  if (k >= 0 && map.pm[k] === pos - 1) return map.md[k] + map.len[k];
   return pmToMd(map, pos);
 }
 

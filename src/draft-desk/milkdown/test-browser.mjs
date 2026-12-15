@@ -6,7 +6,8 @@
 // checks that: the Markdown comes back unchanged when the editor opens it; every sentence
 // Draft Desk finds can be selected and reads back with the same offsets; replacing a
 // sentence, adding bold and undoing give the expected Markdown. It also checks a draft with a
-// table and footnotes, and that changing one table cell changes only that line.
+// table and footnotes, that changing one table cell changes only that line, and (js/word.js)
+// that a Word download opens again with its tables and footnotes, and Word paste.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -18,16 +19,17 @@ const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const P = require(join(root, "docs/draft-desk/js/practice.js"));
 const S = require(join(root, "docs/draft-desk/js/sentences.js"));
+const X = require(join(root, "docs/draft-desk/js/docx.js"));
 const { chromium } = require("playwright");
 
 const page = '<!doctype html><html><body><div id="h"></div><script type="module">' +
   'import { createMilkdownEditor } from "/docs/draft-desk/vendor/milkdown-editor.js";' +
   'window.make = async (doc) => { const h = document.getElementById("h"); if (window.ed) ed.destroy(); h.innerHTML = ""; window.ed = await createMilkdownEditor(h, { doc }); return ed.getText(); };' +
-  'window.ready = true;</script></body></html>';
+  'window.ready = true;</script><script src="/docs/draft-desk/js/word.js"></script></body></html>';
 const server = createServer(async (req, res) => {
   const path = decodeURIComponent(req.url.split("?")[0]);
   if (path === "/test.html") return res.writeHead(200, { "content-type": "text/html" }).end(page);
-  if (!path.startsWith("/docs/draft-desk/vendor/")) return res.writeHead(404).end();
+  if (!path.startsWith("/docs/draft-desk/vendor/") && path !== "/docs/draft-desk/js/word.js") return res.writeHead(404).end();
   try {
     res.writeHead(200, { "content-type": extname(path) === ".js" ? "text/javascript" : "text/plain" }).end(await readFile(join(root, path)));
   } catch {
@@ -87,10 +89,30 @@ try {
       assert.equal(got.text, piece);
     }
   });
+  await test("footnote mark: the place just after it is just after [^1]", async () => {
+    await pg.evaluate((t) => make(t), "My intro.[^1]\n\n[^1]: A note.");
+    const sel = await pg.evaluate(() => { const sup = document.querySelector(".dd-milkdown sup"); const r = document.createRange(); r.setStartAfter(sup); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r); return new Promise((ok) => setTimeout(() => ok(ed.getSelection()), 50)); });
+    assert.deepEqual([sel.from, sel.to], [13, 13]);
+  });
   await test("table: changing one cell changes only that line", async () => {
+    await pg.evaluate((t) => make(t), tableDoc);
     const a = tableDoc.indexOf("180");
     const after = await pg.evaluate(([a]) => { ed.applyChange({ from: a, to: a + 3, insert: "190", selFrom: a, selTo: a }); return ed.getText(); }, [a]);
     assert.equal(after, tableDoc.replace("180", "190"));
+  });
+
+  // Word files and pasting (js/word.js needs a browser: DOMParser, DecompressionStream).
+  await test("Word download, then open it again: tables and footnotes come back", async () => {
+    const md = "# Results\n\nCases rose.[^1] It fell.[^2]\n\n| Year | Cases |\n| - | - |\n| 2019 | 120 |\n\n[^1]: First note.\n\n[^2]: Second note.";
+    const back = await pg.evaluate((a) => DraftDeskWord.docx(new Uint8Array(a).buffer), [...X.markdownToDocx(md, "T")]);
+    assert.equal(back, "# Results\n\nCases rose.[^1] It fell.[^2]\n\n| Year | Cases |\n| - | - |\n| 2019 | 120 |\n\n[^1]: First note.\n\n[^2]: Second note.");
+  });
+  await test("pasting from Word: a table and a footnote", async () => {
+    const html = '<p class=MsoNormal>Rose.<a style="mso-footnote-id:ftn1" href="#_ftn1" name="_ftnref1"><span class=MsoFootnoteReference>[1]</span></a> Next.</p>' +
+      '<table><tr><td><p>Year</p></td><td><p>Cases | all</p></td></tr><tr><td colspan=2><p>Merged</p></td></tr></table>' +
+      '<div style="mso-element:footnote" id=ftn1><p class=MsoFootnoteText><a href="#_ftnref1" name="_ftn1"><span class=MsoFootnoteReference>[1]</span></a> A note.</p></div>';
+    assert.equal(await pg.evaluate((h) => DraftDeskWord.htmlText(h, { format: true }), html),
+      "Rose.[^1] Next.\n\n| Year | Cases \\| all |\n| - | - |\n| Merged |  |\n\n[^1]: A note.");
   });
 } finally {
   await browser.close();

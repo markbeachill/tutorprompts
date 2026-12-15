@@ -32,7 +32,9 @@
   /* What to say for a piece of draft text: the words without Markdown marks. */
   function sayable(text) {
     return String(text || "")
-      .replace(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+)+/gm, "")
+      .replace(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+|\[\^[^\]\s]+\]:\s*)+/gm, "")
+      .replace(/\[\^[^\]\s]+\]/g, "")
+      .replace(/\\([\\`*_{}[\]()#+\-.!|<>~^])/g, "$1")
       .replace(/(\*\*|__)(?=\S)(.+?\S)\1/g, "$2")
       .replace(/(^|[^*_\w])([*_])(?=\S)([^*_\n]+?\S)\2(?![*_\w])/g, "$1$3")
       .replace(/\s+/g, " ")

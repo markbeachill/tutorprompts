@@ -1551,10 +1551,20 @@
     d.showModal();
     return d;
   }
+  /* Pasted text with paragraphs, a table or a footnote starts and ends on a line of its own,
+     so it never runs into the paragraph the cursor is in. */
+  function asBlocks(text) {
+    if(!/\n\s*\n|^\s*(#{1,6}\s|\||>|\[\^[^\]\s]+\]:)/.test(text)) return text;
+    const all=editorText(), {from,to}=editor.getSelection();
+    const before=all.slice(0,from), after=all.slice(to);
+    const lead=!before || /\n\s*\n\s*$/.test(before) ? "" : /\n\s*$/.test(before) ? "\n" : "\n\n";
+    const tail=!after || /^\s*\n\s*\n/.test(after) ? "" : /^\s*\n/.test(after) ? "\n" : "\n\n";
+    return lead+text.trim()+tail;
+  }
   function pasteSource(html,plain,target) {
     const insert=text=>{
       if(target) target.setRangeText(text,target.selectionStart,target.selectionEnd,"end");
-      else editor.insertText(text);
+      else editor.insertText(asBlocks(W.relabelNotes(text,editorText())));
     };
     if(!html) return insert(W.clean(plain));
     const convert=(mode,structure)=>mode==="exact"?W.clean(plain):W.htmlText(html,{format:mode==="rich",structure})||W.clean(plain);

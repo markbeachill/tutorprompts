@@ -10,8 +10,13 @@
   const FILL_IN_RE = /\[\[([A-Z_]+)\]\]/g;
   const LONG_SELECTION_WORDS = 800;
 
+  // Words, not Markdown: table pipes and lines, and footnote marks, are not counted.
   function countWords(text) {
-    const m = String(text || "").trim().match(/[^\s]+/g);
+    const m = String(text || "")
+      .replace(/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/gm, " ")
+      .replace(/\[\^[^\]\s]+\]:?/g, " ")
+      .replace(/(^|\s)\|(?=\s|$)/g, " ")
+      .trim().match(/[^\s]+/g);
     return m ? m.length : 0;
   }
 

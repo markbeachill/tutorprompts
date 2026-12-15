@@ -487,6 +487,32 @@ test("Word gap repair is idempotent and rejects invalid archives",async()=>{
   assert.equal(W.repair(text),text);
   await assert.rejects(W.docx(new ArrayBuffer(4)));
 });
+test("tables and footnotes: sentences, word counts, labels",()=>{
+  const t="## Results\n\nCases rose after 2019, as the table shows.[^1] For most, it fell.\n\n| Year | Cases |\n| - | - |\n| 2019 | 120 |\n\n[^1]: 1999 figures were lower. They rose later.";
+  const sentences=S.splitDraftSentences(t);
+  assert.deepEqual(sentences.map(s=>s.text),["Results","Cases rose after 2019, as the table shows.[^1]","For most, it fell.","1999 figures were lower.","They rose later."]);
+  for(const s of sentences) assert.equal(t.slice(s.start,s.end),s.text);
+  assert.equal(C.countWords("| Year | Cases |\n| - | - |\n| 2019 | 120 |\n\nShows.[^1]\n\n[^1]: A note."),7);
+  assert.equal(W.pipeTable([["A","B | C"],["1"]]),"| A | B \\| C |\n| - | - |\n| 1 |  |");
+  assert.equal(W.relabelNotes("New.[^1]\n\n[^1]: Pasted note.","Old.[^1]\n\n[^1]: Old note."),"New.[^2]\n\n[^2]: Pasted note.");
+  assert.equal(W.relabelNotes("New.[^1]","No notes here."),"New.[^1]");
+});
+test("Word download: real tables and footnotes",()=>{
+  const md="Cases rose.[^1] More.[^a]\n\n| Year | Cases \\| all |\n| - | :-: |\n| 2019 | **120** |\n\nThe end.[^1] Not a note: [^zz].\n\n[^1]: First note.\n\n[^a]: Second\n  line.\n\n[^9]: Unused.";
+  const ctx=X.footnotes(md);
+  const body=X.documentXml(md,ctx);
+  assert.equal((body.match(/<w:tbl>/g)||[]).length,1);
+  assert.equal((body.match(/<w:tr>/g)||[]).length,2,"the delimiter row is not a row");
+  assert.ok(body.includes("Cases | all"));
+  assert.ok(body.includes('<w:tblHeader/>'));
+  assert.deepEqual(ctx.refs,["1","a","1"],"each reference gets its own footnote");
+  assert.equal((body.match(/<w:footnoteReference w:id="/g)||[]).length,3);
+  assert.ok(body.includes("[^zz]"),"an unknown note mark stays as text");
+  assert.ok(body.includes("Note 9: Unused."));
+  assert.ok(!body.includes("First note."),"notes are not in the body");
+  const bytes=Buffer.from(X.markdownToDocx(md,"T")).toString("latin1");
+  for(const part of ["word/footnotes.xml","word/settings.xml","footnotes+xml",'Target="footnotes.xml"',"Second line."]) assert.ok(bytes.includes(part),part);
+});
 test("review exclusions and inline citations preserve draft offsets",()=>{
   const raw="Question?\n\nOne claim. (Source, 2015). Next.\n\n# Title\n\nEnd.\n\n**References**\nHidden.";
   const {text,offset}=R.scope(raw,{first:true,headings:true,refs:true});
