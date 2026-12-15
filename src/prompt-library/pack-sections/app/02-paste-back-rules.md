@@ -28,11 +28,11 @@ Whatever the setting, always produce the summary when the student types `summary
 
 ## Draft Desk endings
 
-At the end of a completed full-review output, use this footer instead of the standard help footer:
+At the end of a completed full-review output, use this footer:
 
 > Stuck, short on time, or want this explained differently? Type `help`. When you are ready, copy this feedback into Draft Desk, or type `summary` for a summary of our whole conversation.
 
-At the end of a Tier 1 output from a tiered-review tool, use this footer instead of the standard Tier-1 footer:
+At the end of a Tier 1 output from a tiered-review tool, use this footer:
 
 > Need help using this summary? Type `help`. Need more detail? Type `expand`. When you are ready, copy this into Draft Desk, or type `summary` for a summary of our whole conversation.
 
@@ -48,11 +48,11 @@ Your reply already appears in Draft Desk, so the student does not need to bring 
 
 ## Draft Desk endings
 
-At the end of a completed full-review output, use this footer instead of the standard help footer:
+At the end of a completed full-review output, use this footer:
 
 > Stuck, short on time, or want this explained differently? Type `help` in Draft Desk's reply box, or type `summary` for a summary of our whole conversation.
 
-At the end of a Tier 1 output from a tiered-review tool, use this footer instead of the standard Tier-1 footer:
+At the end of a Tier 1 output from a tiered-review tool, use this footer:
 
 > Need help using this summary? Type `help`. Need more detail? Type `expand`. You can type either in Draft Desk's reply box, or type `summary` for a summary of our whole conversation.
 

@@ -126,6 +126,16 @@ APP_WRITING_END = "<<<STUDENT WRITING END>>>"
 APP_DELIVERIES = ("chat", "direct")
 DELIVERY_BLOCK_RE = re.compile(r"^<!-- DELIVERY: ([a-z]+) -->\n(.*?)^<!-- END DELIVERY -->\n", re.MULTILINE | re.DOTALL)
 DELIVERY_MARKER_RE = re.compile(r"<!-- (?:DELIVERY: [^>]*|END DELIVERY) -->")
+# Library-only text: whole-line labels in any source (shared/, tools/, pack sections) around
+# text that only makes sense in a prompt library with a menu, such as `prompt`, `create md`,
+# the launcher or uploads:
+#   <!-- LIBRARY ONLY -->
+#   ...text...
+#   <!-- END LIBRARY ONLY -->
+# Library builds remove only the two label lines, so every library is byte-identical to the
+# unlabelled source. Draft Desk app builds remove the labels and the text between them.
+LIBRARY_ONLY_BLOCK_RE = re.compile(r"^<!-- LIBRARY ONLY -->\n(.*?)^<!-- END LIBRARY ONLY -->\n", re.MULTILINE | re.DOTALL)
+LIBRARY_ONLY_MARKER_RE = re.compile(r"<!-- (?:END )?LIBRARY ONLY -->")
 # Direct prompts must not tell the student to copy or paste the reply into Draft Desk.
 DIRECT_FORBIDDEN_RE = re.compile(r"\b(?:copy|paste)\b[^.\n]{0,60}\binto Draft Desk|presses Copy", re.IGNORECASE)
 
@@ -354,6 +364,20 @@ def load_tool_metadata() -> Dict[str, ToolMeta]:
         by_id[meta.id] = meta
         seen_codes.add(meta.code)
     return by_id
+
+
+def resolve_library_only(text: str, keep: bool, where: str) -> str:
+    """Keep (libraries) or drop (Draft Desk app prompts) the text inside LIBRARY ONLY labels.
+    The label lines themselves are always removed."""
+    def one(match: "re.Match[str]") -> str:
+        body = match.group(1)
+        if LIBRARY_ONLY_MARKER_RE.search(body):
+            raise ValueError(f"{where}: LIBRARY ONLY labels are nested or a closing label is missing")
+        return body if keep else ""
+    out = LIBRARY_ONLY_BLOCK_RE.sub(one, text)
+    if LIBRARY_ONLY_MARKER_RE.search(out):
+        raise ValueError(f"{where}: unmatched or malformed LIBRARY ONLY label (labels must be whole lines)")
+    return out
 
 
 def resolve_deliveries(text: str, delivery: str | None, where: str) -> str:
@@ -727,7 +751,9 @@ def build_pack_from_spec(spec: Dict[str, object], metadata: Dict[str, ToolMeta])
         joiner = "\n\n\n" if str(spec.get("kind", "")).lower() == "app" else ""
         output_text += "".join(joiner + part.rstrip("\n") for part in footer_parts)
     output_text += "\n"
-    if str(spec.get("kind", "")).lower() == "app":
+    is_app = str(spec.get("kind", "")).lower() == "app"
+    output_text = resolve_library_only(output_text, keep=not is_app, where=str(spec.get("id")))
+    if is_app:
         # One app source, one prompt per delivery (see APP_DELIVERIES).
         delivery = str(spec.get("app_delivery", "chat"))
         output_text = resolve_deliveries(output_text, delivery, str(spec.get("id")))
@@ -1280,7 +1306,11 @@ def configured_app_specs(metadata: Dict[str, ToolMeta]) -> List[tuple[Dict[str, 
         if str(app["id"]) in seen_ids:
             raise ValueError(f"Duplicate app pack id: {app['id']}")
         seen_ids.add(str(app["id"]))
-        tool_ids = [tool_id_from_selector(str(item), metadata) for item in app["include_tools"]]  # type: ignore[union-attr]
+        if [str(item) for item in app["include_tools"]] == ["all"]:  # type: ignore[union-attr]
+            # Every tool, in the order of tool-metadata.json (the master menu order).
+            tool_ids = list(metadata)
+        else:
+            tool_ids = [tool_id_from_selector(str(item), metadata) for item in app["include_tools"]]  # type: ignore[union-attr]
         if len(tool_ids) != len(set(tool_ids)):
             raise ValueError(f"{pack_file}: duplicate tools in include_tools")
         variant_names = app.get("include_variants", [])
@@ -1327,6 +1357,10 @@ def validate_app_template(spec: Dict[str, object], text: str, tool: ToolMeta) ->
         raise ValueError(f"App template {pack_id}: missing the Draft Desk app header")
     if "There is no menu, launcher or router in this session." not in text:
         raise ValueError(f"App template {pack_id}: app header must say there is no menu in this session")
+    # Library-only lines (labelled LIBRARY ONLY in the sources) must not reach an app prompt.
+    for library_line in ("to return to the menu", "If yes, say `create md`", "run `03-launcher`"):
+        if library_line in text:
+            raise ValueError(f"App template {pack_id}: contains the library-only text {library_line!r}; label it LIBRARY ONLY in its source")
     for marker in (APP_SUMMARY_START, APP_SUMMARY_END, APP_WRITING_START, APP_WRITING_END):
         if text.count(marker) != 1:
             raise ValueError(f"App template {pack_id}: expected {marker!r} exactly once, found {text.count(marker)}")
@@ -1462,7 +1496,9 @@ def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
             + json.dumps(bundle, indent=1, ensure_ascii=False)
             + ";\n"
         )
-        outputs.append((output_dir / APP_BUNDLE_NAME, bundle_text))
+        if str(app.get("bundle", "true")).lower() != "false":
+            # bundle: false leaves out app_prompts.js, for app packs Draft Desk does not load.
+            outputs.append((output_dir / APP_BUNDLE_NAME, bundle_text))
     return outputs
 
 

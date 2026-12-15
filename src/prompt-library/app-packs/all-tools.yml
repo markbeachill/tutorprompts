@@ -1,0 +1,17 @@
+# Every tool as a Draft Desk app prompt.
+# Draft Desk's own tool list is draft-desk.yml. This pack builds an app prompt (chat and
+# direct) for every tool in tool-metadata.json, so any tool can be tried in Draft Desk's
+# form before it is added to the app: paste one into an AI chat after filling the [[NAME]]
+# lines by hand, or compare it with the library version. Draft Desk does not load these
+# (bundle: false, so no app_prompts.js). The same app sections and checks apply, and the
+# library-only text in shared/ and tools/ is left out, as in every app prompt.
+id: all-tools
+title: Draft Desk app prompts for every tool
+kind: app
+output_dir: docs/prompt-libraries/app/all-tools
+bundle: false
+deliveries:
+  - chat
+  - direct
+include_tools:
+  - all
