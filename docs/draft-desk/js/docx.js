@@ -1,6 +1,6 @@
 /* Draft Desk: "Download for Word". Turns the draft's plain Markdown into a small .docx
-   (headings, paragraphs, bold, italic, bulleted and numbered lines, quotes). No libraries:
-   a stored (uncompressed) ZIP with the few XML parts Word needs. No DOM, so it can be
+   (headings, paragraphs, bold, italic, bulleted and numbered lines, quotes, tables and
+   footnotes). No libraries: a stored (uncompressed) ZIP with the few XML parts Word needs. No DOM, so it can be
    tested with Node. Loaded in the browser as window.DraftDeskDocx. */
 (function (root, factory) {
   const api = factory();
@@ -11,67 +11,162 @@
 
   const xmlEsc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
 
-  /* Inline **bold**, __bold__, *italic*, _italic_ into Word runs. */
-  function runs(text) {
+  /* Inline **bold**, __bold__, *italic*, _italic_ into Word runs, and [^label] into a
+     footnote reference when ctx (from bodyXml) knows the note. A backslash before a mark
+     (\* \[ \|, as Markdown writers add) is dropped. */
+  function runs(text, ctx) {
     const out = [];
-    const re = /(\*\*|__)(.+?)\1|(\*|_)(?!\s)(.+?)(?<!\s)\3/g;
+    const re = /(\*\*|__)(.+?)\1|(\*|_)(?!\s)(.+?)(?<!\s)\3|\[\^([^\]\s]+)\]/g;
     let last = 0;
     let m;
     while ((m = re.exec(text))) {
+      if (m[5] !== undefined && !(ctx && ctx.notes.has(m[5]))) continue;
       if (m.index > last) out.push({ t: text.slice(last, m.index) });
-      if (m[2] !== undefined) out.push({ t: m[2], b: true });
+      if (m[5] !== undefined) out.push({ note: ctx.ref(m[5]) });
+      else if (m[2] !== undefined) out.push({ t: m[2], b: true });
       else out.push({ t: m[4], i: true });
       last = re.lastIndex;
     }
     if (last < text.length) out.push({ t: text.slice(last) });
     return out
       .map((r) => {
+        if (r.note) return `<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="${r.note}"/></w:r>`;
         const pr = (r.b ? "<w:b/>" : "") + (r.i ? "<w:i/>" : "");
-        return `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<w:t xml:space="preserve">${xmlEsc(r.t)}</w:t></w:r>`;
+        const t = r.t.replace(/\\([\\`*_{}[\]()#+\-.!|<>~^])/g, "$1");
+        return `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<w:t xml:space="preserve">${xmlEsc(t)}</w:t></w:r>`;
       })
       .join("");
   }
 
-  function para(text, style) {
-    return `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}${runs(text)}</w:p>`;
+  function para(text, style, ctx) {
+    return `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}${runs(text, ctx)}</w:p>`;
+  }
+
+  // ---------------------------------------------------------------- tables
+  const TABLE_LINE = /^\s*\|.*\|\s*$/;
+  const DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+  /* The cells of one Markdown table row (pipes escaped as \| stay in the cell). */
+  function cells(line) {
+    const inner = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+    const out = [];
+    let cur = "";
+    for (let i = 0; i < inner.length; i++) {
+      if (inner[i] === "\\" && inner[i + 1] === "|") { cur += "|"; i++; }
+      else if (inner[i] === "|") { out.push(cur.trim()); cur = ""; }
+      else cur += inner[i];
+    }
+    out.push(cur.trim());
+    return out;
+  }
+  /* A Markdown table (header row, delimiter row, body rows) to a Word table with lines. */
+  function tableXml(lines, ctx) {
+    const rows = lines.filter((l, i) => !(i === 1 && DELIMITER.test(l))).map(cells);
+    const width = Math.max(...rows.map((r) => r.length));
+    const col = Math.floor(9026 / width); // the page's text width (A4, 1 inch margins) in twentieths of a point
+    const border = (side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`;
+    const head = lines.length > 1 && DELIMITER.test(lines[1]);
+    return (
+      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>' +
+      ["top", "left", "bottom", "right", "insideH", "insideV"].map(border).join("") +
+      '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
+      "<w:tblGrid>" + `<w:gridCol w:w="${col}"/>`.repeat(width) + "</w:tblGrid>" +
+      rows
+        .map((r, i) => {
+          const header = head && i === 0;
+          return (
+            `<w:tr>${header ? "<w:trPr><w:tblHeader/></w:trPr>" : ""}` +
+            Array.from({ length: width }, (_, k) => {
+              const text = r[k] || "";
+              return `<w:tc><w:tcPr><w:tcW w:w="${col}" w:type="dxa"/></w:tcPr>` +
+                `<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr>${runs(header && text ? `**${text.replace(/^\*\*(.*)\*\*$/, "$1")}**` : text, ctx)}</w:p></w:tc>`;
+            }).join("") +
+            "</w:tr>"
+          );
+        })
+        .join("") +
+      "</w:tbl><w:p/>"
+    );
+  }
+
+  // ---------------------------------------------------------------- footnotes
+  const NOTE_DEF = /^\[\^([^\]\s]+)\]:\s?(.*)$/;
+  /* Footnotes in the draft: definitions ("[^1]: text", with indented lines after it) and each
+     reference in order. Word numbers footnotes itself, 1, 2, 3 …, and gives every reference a
+     footnote of its own, so a note referred to twice is written twice. */
+  function footnotes(markdown) {
+    const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+    const defs = new Map();
+    const keep = [];
+    for (let i = 0; i < lines.length; i++) {
+      const m = NOTE_DEF.exec(lines[i]);
+      if (!m) { keep.push(lines[i]); continue; }
+      const text = [m[2]];
+      while (i + 1 < lines.length && /^( {2,}|\t)\S/.test(lines[i + 1])) text.push(lines[++i].trim());
+      defs.set(m[1], text.join(" ").trim());
+    }
+    const body = keep.join("\n");
+    const refs = []; // the label of footnote 1, 2, 3 …
+    const ref = (label) => refs.push(label);
+    return { body, notes: defs, refs, ref };
   }
 
   /* Markdown lines to document.xml body paragraphs. Lines in one block join with a space. */
-  function bodyXml(markdown) {
-    const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+  function bodyXml(markdown, ctx) {
+    ctx = ctx || footnotes(markdown);
+    const lines = (ctx.body !== undefined ? ctx.body : String(markdown || "")).replace(/\r\n?/g, "\n").split("\n");
     const out = [];
     let buf = [];
     const flush = () => {
-      if (buf.length) out.push(para(buf.join(" ")));
+      if (buf.length) out.push(para(buf.join(" "), "", ctx));
       buf = [];
     };
-    for (const raw of lines) {
-      const line = raw.replace(/\s+$/, "");
+    for (let n = 0; n < lines.length; n++) {
+      const line = lines[n].replace(/\s+$/, "");
       let m;
       if (!line.trim()) flush();
-      else if ((m = line.match(/^(#{1,3})\s+(.*)$/))) {
+      else if (TABLE_LINE.test(line)) {
         flush();
-        out.push(para(m[2], "Heading" + m[1].length));
+        const table = [line];
+        while (n + 1 < lines.length && TABLE_LINE.test(lines[n + 1])) table.push(lines[++n]);
+        out.push(tableXml(table, ctx));
+      } else if ((m = line.match(/^(#{1,3})\s+(.*)$/))) {
+        flush();
+        out.push(para(m[2], "Heading" + m[1].length, ctx));
       } else if ((m = line.match(/^\s*[-*+]\s+(.*)$/))) {
         flush();
-        out.push(para("• " + m[1], "ListPara"));
+        out.push(para("• " + m[1], "ListPara", ctx));
       } else if ((m = line.match(/^\s*(\d+)[.)]\s+(.*)$/))) {
         flush();
-        out.push(para(m[1] + ". " + m[2], "ListPara"));
+        out.push(para(m[1] + ". " + m[2], "ListPara", ctx));
       } else if ((m = line.match(/^>\s?(.*)$/))) {
         flush();
-        out.push(para(m[1], "Quote"));
+        out.push(para(m[1], "Quote", ctx));
       } else buf.push(line.trim());
     }
     flush();
+    // A note that nothing in the text refers to: keep its words, as a paragraph at the end.
+    for (const [label, text] of ctx.notes) if (!ctx.refs.includes(label)) out.push(para(`Note ${label}: ${text}`, "", ctx));
     return out.join("") || "<w:p/>";
   }
 
-  function documentXml(markdown) {
+  function footnotesXml(ctx) {
+    const sep = (id, type, inner) => `<w:footnote w:type="${type}" w:id="${id}"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r>${inner}</w:r></w:p></w:footnote>`;
+    let notes = "";
+    for (const [i, label] of ctx.refs.entries()) {
+      notes += `<w:footnote w:id="${i + 1}"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr>` +
+        '<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>' +
+        runs(ctx.notes.get(label) || "", null) + "</w:p></w:footnote>";
+    }
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      sep(-1, "separator", "<w:separator/>") + sep(0, "continuationSeparator", "<w:continuationSeparator/>") + notes + "</w:footnotes>";
+  }
+
+  function documentXml(markdown, ctx) {
     return (
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
-      bodyXml(markdown) +
+      bodyXml(markdown, ctx) +
       '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>' +
       "</w:body></w:document>"
     );
@@ -87,6 +182,9 @@
     '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="200"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/></w:rPr></w:style>' +
     '<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="160"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style>' +
     '<w:style w:type="paragraph" w:styleId="ListPara"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/><w:ind w:left="360" w:hanging="360"/></w:pPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="22"/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="20"/></w:rPr></w:style>' +
+    '<w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>' +
     '<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="720" w:right="720"/></w:pPr><w:rPr><w:i/></w:rPr></w:style>' +
     "</w:styles>";
 
@@ -97,6 +195,8 @@
     '<Default Extension="xml" ContentType="application/xml"/>' +
     '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
     '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>' +
+    '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>' +
     '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
     "</Types>";
 
@@ -111,7 +211,14 @@
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/>' +
+    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>' +
     "</Relationships>";
+
+  const SETTINGS =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr></w:settings>';
 
   function coreXml(title) {
     const now = new Date().toISOString().replace(/\.\d+Z$/, "Z");
@@ -175,15 +282,19 @@
 
   /* The .docx file's bytes for a draft. */
   function markdownToDocx(markdown, title) {
+    const ctx = footnotes(markdown);
+    const doc = documentXml(markdown, ctx); // first, so the notes are numbered in order
     return zip([
       { name: "[Content_Types].xml", data: CONTENT_TYPES },
       { name: "_rels/.rels", data: ROOT_RELS },
       { name: "docProps/core.xml", data: coreXml(title) },
-      { name: "word/document.xml", data: documentXml(markdown) },
+      { name: "word/document.xml", data: doc },
+      { name: "word/footnotes.xml", data: footnotesXml(ctx) },
+      { name: "word/settings.xml", data: SETTINGS },
       { name: "word/_rels/document.xml.rels", data: DOC_RELS },
       { name: "word/styles.xml", data: STYLES },
     ]);
   }
 
-  return { markdownToDocx, documentXml, bodyXml, crc32, zip };
+  return { markdownToDocx, documentXml, bodyXml, footnotes, cells, crc32, zip };
 });

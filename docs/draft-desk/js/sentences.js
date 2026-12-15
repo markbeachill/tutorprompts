@@ -15,7 +15,11 @@
   );
   const OPENERS = /[\p{Lu}\d"“‘'([]/u;
   const CLOSERS = /["'”’)\]*_]/;
-  const LINE_PREFIX = /^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+)*/;
+  const LINE_PREFIX = /^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+|\[\^[^\]\s]+\]:\s*)*/;
+  // A line of a Markdown table: not sentences (a table is read as a whole by the tutor).
+  const TABLE_LINE = /^\s*\|.*\|\s*$/;
+  // A footnote mark straight after the end of a sentence: "… shows.[^1] Next".
+  const NOTE_AFTER = /^\[\^[^\]\s]+\]/;
 
   function endsWithAbbreviation(fragment) {
     const tok = fragment.trim().split(/\s+/).pop().replace(/^[("'“‘[]+/, "").toLowerCase();
@@ -28,7 +32,9 @@
 
   /* Split text into numbered sentences with their offsets in the text.
      Each line is split on . ! ? followed by a space and a capital, digit or opening quote.
-     Headings and list items are units of their own. Returns [{n, start, end, text}]. */
+     Headings and list items are units of their own. Table lines are left out; a footnote's text
+     ("[^1]: …") is split like any line, and a footnote mark after a full stop stays with its
+     sentence. Returns [{n, start, end, text}]. */
   function splitDraftSentences(text) {
     const src = String(text || "");
     const out = [];
@@ -48,12 +54,15 @@
     while ((m = lineRe.exec(src))) {
       const line = m[0];
       const base = m.index;
+      if (TABLE_LINE.test(line)) continue;
       let i = LINE_PREFIX.exec(line)[0].length;
       let start = i;
       for (; i < line.length; i++) {
         if (!".!?".includes(line[i])) continue;
         let e = i + 1;
         while (e < line.length && (".!?".includes(line[e]) || CLOSERS.test(line[e]))) e++;
+        const note = NOTE_AFTER.exec(line.slice(e));
+        if (note) e += note[0].length;
         if (e >= line.length || !/\s/.test(line[e])) continue;
         let nx = e;
         while (nx < line.length && /\s/.test(line[nx])) nx++;
