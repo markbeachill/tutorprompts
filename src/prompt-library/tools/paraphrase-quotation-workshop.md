@@ -498,8 +498,10 @@ End with one focused task, not a long list.
 
 For an unfinished stage, end by asking the student to do the next step and paste it back.
 
+<!-- LIBRARY ONLY -->
 For a completed check, end with:
 
 “Type `prompt` to return to the menu, paste a revised attempt for checking, or say `create md` for a clean Markdown version.”
 
+<!-- END LIBRARY ONLY -->
 <!-- END FILE -->

@@ -125,6 +125,7 @@ Pitch to the student's stated level. For English-as-an-additional-language stude
 
 ## Ending
 
+<!-- LIBRARY ONLY -->
 Offer the Markdown version per the global rules:
 
 > Would you like this as a clean Markdown file or Markdown-ready version? If yes, say `create md`.
@@ -132,4 +133,5 @@ Offer the Markdown version per the global rules:
 Then:
 
 Type `prompt` to return to the menu.
+<!-- END LIBRARY ONLY -->
 <!-- END FILE -->

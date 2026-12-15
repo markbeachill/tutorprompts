@@ -114,7 +114,9 @@ When the student asks to stop, asks for a summary, or the discussion has reached
 
 List 3 actions the student could take.
 
+<!-- LIBRARY ONLY -->
 End with:
 
 “You can type `prompt` to return to the menu, continue the discussion, or ask for a clean Markdown version by typing `create md`.”
+<!-- END LIBRARY ONLY -->
 <!-- END FILE -->

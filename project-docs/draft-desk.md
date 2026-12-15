@@ -6,6 +6,8 @@ By default it never calls an AI: the student copies the prompt into their own ch
 
 The original tools are **WT3** Single Paragraph Analysis (a selection, one full review), **WT4** Find My Mistakes (a paragraph or section, a complete mistake check; its numbered copy of the student's paragraph is allowed by the paste-back rules and ignored by the rewrite check), **WT2** Clarity Clinic (a selection, several turns, ends with a summary) and **ST2** Whole-Work Structure Review (the whole piece, tiered). An experimental prompt, **WT4-S** Find My Mistakes, sentence by sentence, is an *app variant* of WT4 that feeds the **Review and correct** screen (see below). WT4 itself is unchanged.
 
+**More tools (December 2026).** Thirteen more tools that review the student's own writing were added at Mark's request: WT10, ST1, ST3, ST4, AT2, AT3, AT4, AT5, AT6, AT7, AT9, RP2 and RP3. They use the ordinary feedback path (shown under Feedback, no special screen). The Ask tutor list groups tools under their family's heading. `whole_piece` in `draft-desk.yml` lists non-tiered tools that suggest sending the whole piece (ST4, AT2, RP2, RP3); tiered tools always do. None has been tried in a real chat in Draft Desk's form yet. Tools whose main input is not a draft (WT1, WT5, WT7, WT8, AT1, AT8, AT10, RP1, RP4, RP5, SW1–SW3) are not in the list; their app prompts are in `app/all-tools/`.
+
 Design background: the "App vision and comparison", "Editor options" and "Prompt building" notes from December 2026. This file is the current truth.
 
 ## Files
@@ -82,13 +84,26 @@ desktop/scripts/make-icon.py                      Redraws desktop/build/icon.png
 `scripts/build_prompt_libraries.py` builds app prompts with the core packs (no extra flag), and `--check` / `--ci` fail if they are stale. For each tool in `include_tools` it assembles:
 
 1. `pack-sections/app/header.md` (instead of `header.md`)
-2. `shared/01-global-rules.md` (unchanged)
-3. `shared/05-help-system.md` (unchanged)
+2. `shared/01-global-rules.md` (library-only text left out)
+3. `shared/05-help-system.md` (library-only text left out)
 4. `pack-sections/app/02-paste-back-rules.md` (instead of `02-markdown-output-rules`)
-5. the tool block, word for word (local `menu_number: 1`)
+5. the tool block, word for word apart from library-only text (local `menu_number: 1`)
 6. `pack-sections/app/03-app-session.md`, last, so the student's writing ends the prompt
 
-No manifest, launcher or router: the app has already chosen the tool. The global rules still mention `prompt`, the menu and `create md`; the app header tells the AI how to read those lines in a Draft Desk session. Splitting the global rules into a shared core and a library-delivery part is deliberately deferred until the pilot shows the app is worth keeping, because it changes every pack.
+No manifest, launcher or router: the app has already chosen the tool.
+
+**Library-only text.** Text in the shared rules and tool blocks that only makes sense in a prompt library (returning to the menu with `prompt`, `create md` offers, the library help footers, help at a menu, help option 5's section, uploads and working documents) sits between whole-line labels:
+
+```text
+<!-- LIBRARY ONLY -->
+## Returning to the menu
+...
+<!-- END LIBRARY ONLY -->
+```
+
+Library builds remove only the two label lines, so every library stays byte-identical (`python scripts/library_fingerprint.py` proves it). App builds remove the labels and the text between them. Labels may go in any source, including `tools/` and `shared/`; the build refuses an unmatched or nested label, and `validate_app_template` refuses an app prompt that still says "to return to the menu", "If yes, say `create md`" or "run `03-launcher`" (label the line in its source). The app header keeps only the replacements that are still needed: `prompt` or `menu` typed by the student, help option 5, the safe fallback's menu option and a typed `create md`. When you add library wording to a tool (a `prompt` ending, a `create md` offer), label it.
+
+**Every tool as an app prompt.** `app-packs/all-tools.yml` (`include_tools: [all]`, `bundle: false`) builds a chat and a direct app prompt for every tool into `docs/prompt-libraries/app/all-tools/`, with its own `app_manifest.json` and no `app_prompts.js`, so Draft Desk does not load them. They are for trying a tool in Draft Desk's form before adding it to `draft-desk.yml` (fill the `[[NAME]]` lines by hand). Tools whose input is not a draft (WT1 routing, WT7 references, AT8 source lists, RP5 brainstorming, SW1 and SW2 feedback) need app-side thought before they join the app.
 
 ## Chat and direct prompts (deliveries)
 

@@ -16,13 +16,36 @@ output_dir: docs/prompt-libraries/app
 deliveries:
   - chat
   - direct
+# In the order the Ask tutor list shows them, grouped by family. The first six were the
+# pilot set; the rest were added in December 2026 (Mark) because they review the
+# student's own writing, which is what Draft Desk sends.
 include_tools:
   - WT3
   - WT4
   - WT2
   - WT6
   - WT9
+  - WT10
   - ST2
+  - ST1
+  - ST3
+  - ST4
+  - AT2
+  - AT3
+  - AT4
+  - AT5
+  - AT6
+  - AT7
+  - AT9
+  - RP2
+  - RP3
+# Tools that work best on the whole piece although they are not tiered reviews (tiered
+# tools are always "whole piece"). Draft Desk suggests the whole piece when one is chosen.
+whole_piece:
+  - ST4
+  - AT2
+  - RP2
+  - RP3
 # App variants (src/prompt-library/app-variants/): a second app prompt for a tool, with an
 # output built for a Draft Desk screen. Listed after their base tool. The base tool's own
 # app prompt is unchanged.
