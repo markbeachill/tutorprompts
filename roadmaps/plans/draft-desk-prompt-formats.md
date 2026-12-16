@@ -1,6 +1,15 @@
 # Draft Desk app prompts: what they send, what they ask for, and where next
 
-Status: **discussion only** (asked for by Mark, 15 December 2026). Nothing here is built, and nothing here changes the prompt libraries. The current truth is `project-docs/draft-desk.md`; ideas already agreed or listed are in `draft-desk-ideas.md` (this report refers to them by their letters, such as idea A). Reviewed against `main` at Draft Desk 0.12.0, toolkit 4.4.1.
+Status: **discussion only** (asked for by Mark, 15 December 2026). Nothing here is built, and nothing here changes the prompt libraries. The current truth is `project-docs/draft-desk.md`; ideas already agreed or listed are in `draft-desk-ideas.md` (this report refers to them by their letters, such as idea A). Reviewed against `main` at Draft Desk 0.12.0, toolkit 4.4.1, and **brought up to date on 16 December 2026** (Draft Desk 0.15.0, toolkit 4.5.0): see "What has changed since the review" below. Sections 1 to 6 keep the original analysis, with notes where it no longer holds.
+
+## What has changed since the review (16 December 2026)
+
+- **R8 is done (F2 fixed).** Library-only text in `shared/` and `tools/` now sits between `<!-- LIBRARY ONLY -->` labels and is left out of app prompts (PR 20), and each app prompt keeps only its own tool mode's part of "Tool modes" (`<!-- TOOL MODE -->` labels, PR 21). Libraries stay byte-identical. The app header no longer has to cancel menu, `prompt` and `create md` habits 40 KB later.
+- **More prompts, smaller prompts.** Draft Desk now has 19 tools (PR 20 added 13: WT9, WT10, ST1, ST3, ST4, AT2 to AT7, AT9, RP2, RP3) plus the variants WT3-P, WT4-S and WT5-E, so 22 prompts, each built for chat and direct. They are now 34 to 57 KB (they were 45 to 63 KB). The table in section 1 is updated.
+- **The level is a line of guidance, not a label.** The `LEVEL` fill-in now carries one of six levels with ages and a line on how to pitch the feedback (for example "University. Pitch the feedback for this level: Academic writing: sources, referencing, argument."), with a default level in Settings (PR 27, Draft Desk 0.15.0). No new fill-in was added, so the contract is unchanged.
+- **WT4 and WT6 changed in library 4.5.0** (PR 25). WT4 and WT4-S gained a `wordy or inflated` type, one per sentence, listed after mistakes and named once with a pointer to WT6. WT6 now opens with **Reading this as** and names habits with the student's own examples before its improvements. A re-run on the food waste practice draft (16 December, logged-out ChatGPT) showed WT4-S going from 12 rows to 3, and WT6 still picking a "strong passage" with the habit it criticised and still using the fixed register note (project file `language-choice/rerun-4.5.0-food-waste.md`).
+- **Still true:** F1, F3 to F9. Only WT4-S feeds the app's screens; revision rounds still do not send the last feedback; non-WT4-S tools still get no paragraph numbers; Expand and Help are still typed words; WT3's "Optional model only if needed" and WT6's "One possible version" still sit beside the paste-back rule against replacement sentences; whole-piece sends of WT6 and WT9 are still not offered in sections. The agreed real-chat testing has still not been done in a planned way.
+- **Questions in section 7 are still open.** Nothing in R1 to R7, R9 or R10 has been built.
 
 ## In short
 
@@ -34,17 +43,28 @@ The session block's fill-ins are: English variety, level, subject, task type, EA
 
 ### Per tool
 
-| Prompt | Mode | Usually sent | Extra in what is sent | Chat / direct size |
-|---|---|---|---|---|
-| WT3 Single Paragraph Analysis | full review | a selection | nothing | 46.8 / 46.9 KB |
-| WT3-P Map my paragraph | full review (variant) | a selection | nothing | 48.5 / 48.7 KB |
-| WT4 Find My Mistakes | full review | a section | nothing | 53.0 / 53.1 KB |
-| WT4-S sentence by sentence | full review (variant) | a section or whole piece | `[S1]` … markers; direct also sends `Context only (do not review):` neighbours and splits long pieces into about 600-word sections | 61.0 / 59.6 KB |
-| WT5-E Explain this mistake | interactive (hidden variant) | one mistake's labelled lines | built by the Explain button | 51.1 / 51.2 KB |
-| WT2 Clarity Clinic | interactive | a sentence or short passage | nothing | 62.6 / 62.7 KB |
-| WT6 Style and Clarity Review | full review | a section | nothing | 48.2 / 48.3 KB |
-| WT9 Flow and Coherence | interactive | a paragraph | nothing | 55.0 / 55.1 KB |
-| ST2 Whole-Work Structure Review | tiered review | the whole piece | nothing | 44.7 / 44.8 KB |
+Sizes as of 16 December 2026 (Draft Desk 0.15.0, library 4.5.0). Only WT4-S sends anything extra (`[S1]` … markers; direct also sends `Context only (do not review):` neighbours and splits long pieces into about 600-word sections); WT5-E is built by the Explain button. Tool modes are from `tool-metadata.json`.
+
+| Prompt | Mode | Chat / direct size (KB) |
+|---|---|---|
+| WT2 Clarity Clinic | interactive | 55.7 / 55.8 |
+| WT3 Single Paragraph Analysis | full review | 39.7 / 39.8 |
+| WT3-P Map my paragraph | full review (variant) | 41.5 / 41.6 |
+| WT4 Find My Mistakes | full review | 48.4 / 48.5 |
+| WT4-S sentence by sentence | full review (variant) | 57.1 / 55.3 |
+| WT5-E Explain this mistake | interactive (hidden variant) | 44.2 / 44.3 |
+| WT6 Style and Clarity Review | full review | 47.6 / 47.7 |
+| WT9 Flow and Coherence | interactive | 47.9 / 48.1 |
+| WT10 Learn Subjects | interactive | 42.2 / 42.4 |
+| ST1 Paragraph structure across a draft | tiered review | 41.2 / 41.3 |
+| ST2 Whole-Work Structure Review | tiered review | 38.5 / 38.6 |
+| ST3 Expert Meaning Review | tiered review | 37.5 / 37.7 |
+| ST4 Reverse Outline Mapper | full review | 35.9 / 36.0 |
+| AT2 to AT6 | full review | 34.1 to 34.6 |
+| AT7 Counterargument and Limitations | tiered review | 36.4 / 36.5 |
+| AT9 Critical Opponent Review | tiered review | 39.5 / 39.6 |
+| RP2 Methodology Fit Checker | full review | 34.7 / 34.8 |
+| RP3 Critical Research Supervisor Review | full review | 35.8 / 35.9 |
 
 Chat and direct are the same text apart from the delivery blocks. In chat, every new round (for example "Ask again" with the previous version ticked) is a whole new prompt of this size. In direct mode, follow-ups in the same conversation resend the first prompt plus the turns so far, which is normal for these APIs.
 
@@ -81,7 +101,7 @@ Every reply also goes through the rewrite check (a heuristic that notes sentence
 
 **F1. Eight of nine replies are prose the app can only display.** The app has structured screens (Review tab, sentence cards, Paragraphs, Versions, "about v2" on feedback cards), but only WT4-S feeds them. WT6 already asks the tutor for a `Location:` and `Original wording:` per improvement, and WT3-P numbers sentences, so the information is half there; it just is not in a form Draft Desk can use to scroll to a paragraph or tick off a task. Ideas B (Work on this draft), C (feedback pinned to the draft) and J (what the tutor was unsure of) all need this.
 
-**F2. The prompt contains library instructions that the header then cancels.** In the global rules, "Selected-tool start prompts", "Working documents and student input" (uploads), "Free-plan advice", "Markdown output default" (offer `create md` after every output) and "Returning to the menu" are about 3 KB written for a chatbox library. "Tool modes" (4.9 KB) describes all four modes when each prompt needs one. In the help system, "Help at a menu" and option 5 assume a menu. Tool blocks end with library lines too: WT3 ends "type `prompt` … or say `create md`", WT9 offers `create md` then "Type `prompt` to return to the menu". The header's five replacement lines handle this, and it works in principle, but it asks a free-plan model to hold "do X" and "in this session, do not do X" at the same time, 40 KB apart. Size matters less than this contradiction: the saving would be about 10 KB of about 50 KB.
+**F2. The prompt contains library instructions that the header then cancels.** *(Fixed by R8, PRs 20 and 21. Kept for the record.)* In the global rules, "Selected-tool start prompts", "Working documents and student input" (uploads), "Free-plan advice", "Markdown output default" (offer `create md` after every output) and "Returning to the menu" are about 3 KB written for a chatbox library. "Tool modes" (4.9 KB) describes all four modes when each prompt needs one. In the help system, "Help at a menu" and option 5 assume a menu. Tool blocks end with library lines too: WT3 ends "type `prompt` … or say `create md`", WT9 offers `create md` then "Type `prompt` to return to the menu". The header's five replacement lines handle this, and it works in principle, but it asks a free-plan model to hold "do X" and "in this session, do not do X" at the same time, 40 KB apart. Size matters less than this contradiction: the saving would be about 10 KB of about 50 KB.
 
 **F3. Revision rounds lose the thread.** When the student ticks "with the previous version", the app sends the previous text and the new text, and the session block says "review their attempt as the tool's revised-version step describes". But the tool's revision step assumes the tutor remembers what it asked for (WT3: the revision task; WT2: the sentence to rewrite; WT6: "Your turn"). In a new chat, or a new direct conversation, the tutor has never seen that feedback. Draft Desk holds it (the feedback step for the previous sent step) but does not send it. This is the gap that most limits "moving a student forward".
 
@@ -149,7 +169,7 @@ Precondition for all prompt changes: the agreed real-chat testing (ChatGPT, Clau
 | R5 | **Decide and write down the model-wording rule in Draft Desk.** Options: (a) in Draft Desk, models only as made-up examples on different content; (b) keep WT3/WT6's models but label them and exclude them from "Save to draft" paths; (c) leave as is. I would choose (a) for Draft Desk only, stated in the paste-back rules. | Medium: fixes F6, an integrity edge | S | `02-paste-back-rules.md` | Unchanged |
 | R6 | **Buttons for the typed commands.** Expand (ST2), Help me use this, Explain point N, Check my revision, sending the same words the prompts already know. | Medium: fixes F5 | S | App only; direct footers lose "type" wording | Unchanged |
 | R7 | **A "mistakes I keep making" view from WT4-S data.** Counts by type across drafts, before any practice feature. | Medium: first visible step of idea A, no prompt work | S–M | App only | Unchanged |
-| R8 | **Leave library-only rules out of app prompts.** Either an app-side build option that drops named sections of the shared rules (for example `exclude_sections:` in `draft-desk.yml`, checked so every named heading exists), or the deferred split of the global rules into a core and a library part. | Medium: fixes F2; clearer for free models | M (app-side) or L (split) | App-side option: generator and YAML only. Split: every pack. | App-side: unchanged. Split: every library changes, so only after the pilot and with Mark's go-ahead |
+| R8 | **Done (PRs 20 and 21).** **Leave library-only rules out of app prompts.** Either an app-side build option that drops named sections of the shared rules (for example `exclude_sections:` in `draft-desk.yml`, checked so every named heading exists), or the deferred split of the global rules into a core and a library part. | Medium: fixes F2; clearer for free models | M (app-side) or L (split) | App-side option: generator and YAML only. Split: every pack. | App-side: unchanged. Split: every library changes, so only after the pilot and with Mark's go-ahead |
 | R9 | **Offer sections for long whole-piece sends** of WT6 and WT9, as WT4-S direct does. | Low–medium: fixes F9 | M | App only | Unchanged |
 | R10 | **E1, the local analysis report.** | Medium for teachers and self-editing students | M | App only, after R2/R3 make it richer | Unchanged |
 
@@ -166,3 +186,4 @@ Not recommended now:
 2. Memory (R1, R7): is Draft Desk allowed to carry earlier feedback into later prompts, as long as the student can see and delete it?
 3. Editor or teacher use (E1, E2): is a shareable analysis report made by the student enough, or do you want a reader's-report mode for teachers?
 4. Order: R1 to R3 change the fill-in contract and add a reply format, so they are best done together as one Draft Desk release after the first real-chat tests. Is that the order you want?
+5. (Added 16 December 2026) WT6's two misses in the 4.5.0 re-run (strong passage, register note): fix them in a 4.5.1 library change now, or wait for a signed-in model to confirm first?
