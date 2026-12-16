@@ -9,7 +9,7 @@ Status: **discussion only** (asked for by Mark, 15 December 2026). Nothing here 
 - **The level is a line of guidance, not a label.** The `LEVEL` fill-in now carries one of six levels with ages and a line on how to pitch the feedback (for example "University. Pitch the feedback for this level: Academic writing: sources, referencing, argument."), with a default level in Settings (PR 27, Draft Desk 0.15.0). No new fill-in was added, so the contract is unchanged.
 - **WT4 and WT6 changed in library 4.5.0** (PR 25). WT4 and WT4-S gained a `wordy or inflated` type, one per sentence, listed after mistakes and named once with a pointer to WT6. WT6 now opens with **Reading this as** and names habits with the student's own examples before its improvements. A re-run on the food waste practice draft (16 December, logged-out ChatGPT) showed WT4-S going from 12 rows to 3, and WT6 still picking a "strong passage" with the habit it criticised and still using the fixed register note (project file `language-choice/rerun-4.5.0-food-waste.md`).
 - **Still true:** F1, F3 to F9. Only WT4-S feeds the app's screens; revision rounds still do not send the last feedback; non-WT4-S tools still get no paragraph numbers; Expand and Help are still typed words; WT3's "Optional model only if needed" and WT6's "One possible version" still sit beside the paste-back rule against replacement sentences; whole-piece sends of WT6 and WT9 are still not offered in sections. The agreed real-chat testing has still not been done in a planned way.
-- **Questions in section 7 are still open.** Nothing in R1 to R7, R9 or R10 has been built.
+- **Mark answered section 7 on 16 December 2026** (see sections 7 and 8). Nothing in R1 to R7, R9 or R10 has been built yet.
 
 ## In short
 
@@ -180,10 +180,32 @@ Not recommended now:
 - **Merging tools into one "analyse everything" prompt.** It would undo the one-tool rule that keeps the tutor focused.
 - **E2 (reader's report) before a decision on stance.**
 
-## 7. Questions for Mark
+## 7. Questions for Mark, and his answers (16 December 2026)
 
-1. Model wording (R5): should Draft Desk allow WT3's and WT6's modelled wording on the student's own content, or only made-up examples?
-2. Memory (R1, R7): is Draft Desk allowed to carry earlier feedback into later prompts, as long as the student can see and delete it?
-3. Editor or teacher use (E1, E2): is a shareable analysis report made by the student enough, or do you want a reader's-report mode for teachers?
-4. Order: R1 to R3 change the fill-in contract and add a reply format, so they are best done together as one Draft Desk release after the first real-chat tests. Is that the order you want?
-5. (Added 16 December 2026) WT6's two misses in the 4.5.0 re-run (strong passage, register note): fix them in a 4.5.1 library change now, or wait for a signed-in model to confirm first?
+1. **Model wording (R5).** Should Draft Desk allow WT3's and WT6's modelled wording on the student's own content, or only made-up examples?
+   *Mark:* follow the approach already in the libraries, which came out of a lot of testing; his memory was that one modelled wording may be OK, but no more.
+   *What the libraries say (checked 16 December 2026):* models are never the default, and his memory is about right.
+   - Global rules: show a move with a made-up example on different content; "provide a full model only after the student asks, after the student has attempted a revision, or when it is clearly labelled as a teaching example"; no submission-ready sections "unless the selected tool explicitly allows a very small model sentence for teaching".
+   - WT3: "Do not provide a model paragraph by default." Section 8 allows one controlled model of the paragraph's logic only if the student asks or is confused, introduced as "one possible version … not wording to copy", then the student says what to keep, change or reject and writes their own.
+   - WT6: no polished replacement sentence by default and never "several submission-ready replacement sentences in a single review"; model wording "sparingly", labelled **one possible version**, and not where the student's meaning is unclear.
+   - Draft Desk is stricter than the libraries: since the pilot (12 December 2026) its paste-back rules say no replacement sentences at all and only made-up examples on different content. That line was written for the app, not tested in the libraries.
+   *Decision:* bring Draft Desk back to the library rule. Change the paste-back rules so that, where the selected tool allows it, one clearly labelled model is allowed when the student asks or is stuck, with the tool's own wording and follow-up; everything else stays as it is. App-only change (`pack-sections/app/02-paste-back-rules.md`), libraries unchanged. Not built yet.
+2. **Memory (R1, R7).** *Mark:* nothing stops feedback being carried into the next session; the question is whether it is the best thing to do. Make it an option.
+3. **Editor or teacher use (E1, E2).** *Mark:* the current record is technical JSON, not for people. Build the more sophisticated, teacher-facing report (a generated web page with drill-down, like a dashboard), which the student can use too; student and teacher versions should be very similar. A simple version can come later if wanted.
+4. **Order (R1 to R3).** *Mark:* yes, one release after the first real-chat tests, with these conditions:
+   - Each of R1, R2 and R3 is a **switch, per report (per send), default off**.
+   - **Take care with R2** (paragraph numbers): it may break replies, so test it hardest.
+   - **R3 becomes a compressed summary.** Every reply ends with a short compressed summary, and only that summary is reused later (by R1 in the next round, and by the E1 report), not the whole feedback.
+5. **WT6 after the 4.5.0 re-run** (strong passage, register note): fix in a 4.5.1 library change now, or re-test with a signed-in model first? *Still open.*
+
+## 8. The plan after Mark's answers
+
+| # | What | Status |
+|---|---|---|
+| R5 | Paste-back rules follow the libraries: one labelled model only where the tool allows it, on request or when stuck. | Agreed, not built. App-only. |
+| R3 | A **compressed summary** at the end of every reply, in a fixed short shape (chat: labelled lines between markers, like WT4-S; direct: one JSON line). It is the only part of a reply that Draft Desk reuses. Switch per send, default off. | Agreed, after real-chat tests. |
+| R1 | Carry the last reply's **compressed summary** (not the whole feedback) into the next round as `[[PREVIOUS_FEEDBACK]]`, inside the fenced blocks. Switch per send, default off. Student can see and delete what is carried. | Agreed, after real-chat tests. Contract change. |
+| R2 | Paragraph numbers and neighbouring context for every tool. Switch per send, default off. Test across all 19 tools before it is offered. | Agreed, with caution. |
+| E1 | A teacher-facing **analysis report**: a generated web page with drill-down (mistakes by type and paragraph, maps, structure, versions, what the student did, the compressed summaries), saved with `C.webPage`; the student can use and share the same page. Replaces the JSON-only view as the human-readable record. | Agreed. Richer once R3 exists. |
+| E2 | A separate reader's-report prompt for teachers. | Not now: E1 serves teachers without a new prompt. |
+| R4, R6, R7, R9 | Short "same chat" message; buttons for typed commands; mistakes I keep making; sections for long sends. | Unchanged, not yet scheduled. |
