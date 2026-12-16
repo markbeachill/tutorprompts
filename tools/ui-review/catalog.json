@@ -130,6 +130,12 @@
     "history",
     "dd-view-record"
   ],
+  "V4": [
+    "Versions",
+    "Analysis report",
+    "history",
+    "dd-view-report"
+  ],
   "S1": [
     "Settings",
     "Draft options",
