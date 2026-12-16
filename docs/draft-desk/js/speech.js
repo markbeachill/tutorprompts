@@ -3,9 +3,10 @@
    The computer reads the student's own draft back to them, one sentence at a time, and the
    reading view highlights the sentence being read. It uses the browser's own speech
    (speechSynthesis): no AI, and Draft Desk sends nothing. Voices marked as online by the
-   system (localService false, such as some of Chrome's "Google" voices) may send the text
-   to the browser maker's speech service, so Draft Desk prefers voices on this computer and
-   labels the others "online".
+   system (localService false, such as some of Chrome's "Google" voices and Edge's "Natural"
+   voices) may send the text to the browser maker's speech service, so Draft Desk prefers
+   voices on this computer and labels the others "online". The student can also download a
+   built-in voice (Kokoro, js/builtin-voice.js) that runs on this computer and sounds natural.
 
    This file is the pure part: the sentences to read and their places in the draft, the
    words to say, which voice to use and the speeds. The screen part is in app.js
@@ -89,22 +90,79 @@
     return [a, b];
   }
 
-  /* The voices worth offering for an English: English voices, this English first, voices on
-     this computer before online ones, then by name. Each is {name, lang, online, voice}. */
-  function voiceChoices(voices, english) {
+  /* The built-in voice's speakers (Kokoro), best first. British English uses the British
+     speakers, US and Canadian English the American ones, Australian English the British ones. */
+  const BUILTIN = {
+    gb: [
+      { id: "bf_emma", name: "Emma" },
+      { id: "bm_george", name: "George" },
+      { id: "bf_isabella", name: "Isabella" },
+      { id: "bm_fable", name: "Fable" },
+    ],
+    us: [
+      { id: "af_heart", name: "Heart" },
+      { id: "af_bella", name: "Bella" },
+      { id: "am_michael", name: "Michael" },
+      { id: "am_fenrir", name: "Fenrir" },
+    ],
+  };
+  const BUILTIN_PREFIX = "builtin:";
+  const GROUPS = {
+    builtin: "Built-in voices (on this computer)",
+    local: "On this computer",
+    natural: "Natural voices (online)",
+    online: "Other online voices",
+  };
+
+  /* The built-in speakers for an English, as voice choices. */
+  function builtinVoices(english) {
+    const want = LANGS[english] || "en-GB";
+    const set = want === "en-US" || want === "en-CA" ? BUILTIN.us : BUILTIN.gb;
+    const lang = set === BUILTIN.us ? "en-US" : "en-GB";
+    return set.map((b) => ({ name: BUILTIN_PREFIX + b.id, label: `${b.name} (built-in)`, lang, kind: "builtin", online: false, id: b.id, voice: null }));
+  }
+
+  /* The voices worth offering for an English. With opts.builtin (the built-in voice is on this
+     computer) its speakers come first; then, for the student's English before other Englishes:
+     voices on this computer, natural online voices (Edge's "Microsoft … Online (Natural)",
+     which sound like Word's Read Aloud), other online voices; then by name.
+     Each is {name, label, lang, kind, online, voice}; kind is builtin, local, natural or online. */
+  function voiceChoices(voices, english, opts) {
     const want = (LANGS[english] || "en-GB").toLowerCase();
+    const rank = { builtin: 0, local: 1, natural: 2, online: 3 };
     const list = (voices || [])
       .filter((v) => v && /^en([-_]|$)/i.test(v.lang || ""))
-      .map((v) => ({ name: v.name, lang: v.lang, online: v.localService === false, voice: v }));
-    const score = (c) => (c.lang.replace("_", "-").toLowerCase() === want ? 0 : 2) + (c.online ? 1 : 0);
-    return list.sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name));
+      .map((v) => {
+        const online = v.localService === false;
+        const kind = !online ? "local" : /\bnatural\b/i.test(v.name || "") ? "natural" : "online";
+        return { name: v.name, label: v.name + (online ? " (online)" : ""), lang: v.lang, kind, online, voice: v };
+      });
+    const score = (c) => (c.kind === "builtin" || c.lang.replace("_", "-").toLowerCase() === want ? 0 : 4) + rank[c.kind];
+    const sorted = list.sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name));
+    return (opts && opts.builtin ? builtinVoices(english) : []).concat(sorted);
   }
 
   /* The voice to use: the one the student chose if it is still there, otherwise the best
-     choice (on this computer, in their English). null when there is no English voice. */
-  function pickVoice(voices, english, chosen) {
-    const list = voiceChoices(voices, english);
-    return (chosen && list.find((c) => c.name === chosen)) || list[0] || null;
+     choice (the built-in voice if it is on this computer, otherwise a voice on this computer,
+     in their English). A built-in speaker chosen for another English becomes the first
+     speaker for this one. null when there is no English voice. */
+  function pickVoice(voices, english, chosen, opts) {
+    const list = voiceChoices(voices, english, opts);
+    const builtinChosen = typeof chosen === "string" && chosen.startsWith(BUILTIN_PREFIX);
+    return (
+      (chosen && list.find((c) => c.name === chosen)) ||
+      (builtinChosen && list.find((c) => c.kind === "builtin")) ||
+      list[0] ||
+      null
+    );
+  }
+
+  /* A tip under the voice when a better voice is there to choose: a basic voice on this
+     computer is reading and the browser also has natural voices. "" otherwise. */
+  function voiceTip(list, chosen) {
+    if (!chosen || chosen.kind !== "local") return "";
+    if (!(list || []).some((c) => c.kind === "natural")) return "";
+    return "This browser also has natural voices that sound like Word's Read Aloud. They are online: choose Better voices… under Voice.";
   }
 
   /* "Sentence 3 of 12 (paragraph 2)". */
@@ -114,5 +172,5 @@
     return `Sentence ${i + 1} of ${list.length} (paragraph ${u.para})`;
   }
 
-  return { RATES, LANGS, cleanRate, sayable, units, startAt, paragraphRange, voiceChoices, pickVoice, where };
+  return { RATES, LANGS, BUILTIN, GROUPS, cleanRate, sayable, units, startAt, paragraphRange, builtinVoices, voiceChoices, pickVoice, voiceTip, where };
 });

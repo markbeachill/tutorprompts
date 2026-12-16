@@ -874,7 +874,9 @@
      to read from there. Nothing is sent by Draft Desk. Pause cancels the speech and remembers
      the sentence (more reliable than the browser's own pause). */
   const synth = typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance === "function" ? window.speechSynthesis : null;
-  const reader = { on: false, playing: false, list: [], text: "", i: 0, first: 0, last: -1, token: 0 };
+  const reader = { on: false, playing: false, list: [], text: "", i: 0, first: 0, last: -1, token: 0, handle: null, builtin: false };
+  // The built-in voice (js/builtin-voice.js): Kokoro, downloaded once when the student asks.
+  const BV = window.DraftDeskBuiltinVoice || { supported: false, isDownloaded: async () => false };
 
   function readSettings() {
     const r = state.settings.readAloud && typeof state.settings.readAloud === "object" ? state.settings.readAloud : {};
@@ -883,6 +885,22 @@
   }
   const readVoices = () => (synth ? synth.getVoices() : []);
   const readEnglish = () => tutorSettings().englishVariety || "UK English";
+  const readChoices = () => SP.voiceChoices(readVoices(), readEnglish(), { builtin: reader.builtin });
+  const readVoice = () => SP.pickVoice(readVoices(), readEnglish(), readSettings().voice, { builtin: reader.builtin });
+
+  /* Stop whatever is speaking: the computer's voice or the built-in one. */
+  function hush() {
+    if (synth) synth.cancel();
+    if (reader.handle) reader.handle.cancel();
+    reader.handle = null;
+  }
+
+  /* Is the built-in voice on this computer? Checked when reading starts and after a download. */
+  async function checkBuiltin() {
+    const was = reader.builtin;
+    reader.builtin = await BV.isDownloaded();
+    if (was !== reader.builtin && reader.on) renderVoiceChoices();
+  }
 
   function iconLabel(btn, icon, label) {
     const I = window.DraftDeskIcons;
@@ -890,27 +908,136 @@
   }
 
   function readerNote(text) {
-    const v = SP.pickVoice(readVoices(), readEnglish(), readSettings().voice);
+    const v = readVoice();
     $("dd-read-note").textContent =
       text ||
-      (!synth
-        ? "This browser cannot read aloud. Try Chrome, Edge or Firefox, or the desktop app."
-        : !readVoices().length
-          ? "Waiting for your computer's voices. If nothing is read, your computer may have no English voice installed."
-          : v && v.online
-            ? "This is an online voice: your browser may send the text to its speech service to read it. Choose a voice without (online) to keep your writing on this computer."
-            : "");
+      (v && v.kind === "builtin"
+        ? ""
+        : !synth
+          ? "This browser cannot read aloud. Try Chrome, Edge or Firefox, or the desktop app."
+          : !readVoices().length
+            ? "Waiting for your computer's voices. If nothing is read, your computer may have no English voice installed."
+            : v && v.online
+              ? "This is an online voice: your browser may send the text to its speech service to read it. Choose a voice without (online) to keep your writing on this computer."
+              : SP.voiceTip(readChoices(), v));
   }
 
+  const BETTER = "better-voices";
   function renderVoiceChoices() {
     const sel = $("dd-read-voice");
-    const list = SP.voiceChoices(readVoices(), readEnglish());
-    const chosen = SP.pickVoice(readVoices(), readEnglish(), readSettings().voice);
+    const list = readChoices();
+    const chosen = readVoice();
     sel.innerHTML = "";
     if (!list.length) sel.add(new Option(synth ? "Your computer's voice" : "No voice", ""));
-    for (const c of list) sel.add(new Option(c.name + (c.online ? " (online)" : ""), c.name));
+    // Grouped: built-in, on this computer, natural (online), other online.
+    let group = null;
+    for (const c of list) {
+      if (!group || group.dataset.kind !== c.kind) {
+        group = document.createElement("optgroup");
+        group.label = SP.GROUPS[c.kind];
+        group.dataset.kind = c.kind;
+        sel.append(group);
+      }
+      group.append(new Option(c.label, c.name));
+    }
+    // Last: Better voices… opens the box about natural voices (it is not a voice).
+    const more = document.createElement("optgroup");
+    more.label = "More";
+    more.append(new Option("Better voices…", BETTER));
+    sel.append(more);
     sel.value = chosen ? chosen.name : "";
     readerNote();
+  }
+
+  /* Better voices: the built-in voice (download or remove), the browser's natural online
+     voices, and on Windows a free add-on that makes the Narrator voices available to every app. */
+  function showBetterVoices() {
+    const naturals = readChoices().filter((c) => c.kind === "natural");
+    const windows = /Windows/i.test(navigator.userAgent || "");
+    const d = popup(
+      "Better voices",
+      `<section class="dd-voices">
+        <h3>Built-in voice <span class="dd-voices-tag">on this computer, nothing sent</span></h3>
+        <p>A natural-sounding voice that Draft Desk runs on this computer, so your writing never leaves it. It is a download of about 115 MB, once (the voice model comes from Hugging Face). After that it works offline. On an older computer it may take a moment before each sentence.</p>
+        <p class="dd-voices-state" data-v="state"></p>
+        <progress data-v="bar" max="1" value="0" hidden></progress>
+        <p><button type="button" class="dd-btn dd-btn-primary dd-btn-small" data-v="get">Download the built-in voice</button>
+        <button type="button" class="dd-btn dd-btn-small" data-v="remove" hidden>Remove it from this computer</button></p>
+      </section>
+      <section class="dd-voices">
+        <h3>Natural voices <span class="dd-voices-tag">online</span></h3>
+        <p data-v="natural"></p>
+        <p><button type="button" class="dd-btn dd-btn-small" data-v="use" hidden>Use a natural voice</button></p>
+      </section>
+      <section class="dd-voices" data-v="win" hidden>
+        <h3>Windows: the Narrator voices in every app <span class="dd-voices-tag">free add-on</span></h3>
+        <p>Windows 11 has natural voices for Narrator that work offline, but it does not offer them to other apps. A free add-on, NaturalVoiceSAPIAdapter, makes them available to every app, Draft Desk included. You install it yourself (ask first on a school or work computer); it is not part of Draft Desk. After installing it and adding voices in Narrator's settings, restart Draft Desk and choose one under Voice.</p>
+        <p><a href="https://github.com/gexgd0419/NaturalVoiceSAPIAdapter" target="_blank" rel="noopener">NaturalVoiceSAPIAdapter on GitHub</a></p>
+      </section>`
+    );
+    const q = (k) => d.querySelector(`[data-v="${k}"]`);
+    q("win").hidden = !windows;
+    q("natural").textContent = naturals.length
+      ? `This browser has ${naturals.length} natural voice${naturals.length === 1 ? "" : "s"}, like the ones Word's Read Aloud uses. They are online: your browser sends each sentence to Microsoft to read it.`
+      : "Microsoft Edge has natural online voices, like the ones Word's Read Aloud uses. Open Draft Desk's website in Edge to choose one. They are online: Edge sends each sentence to Microsoft to read it.";
+    q("use").hidden = !naturals.length;
+    if (naturals.length) q("use").textContent = `Use ${naturals[0].name.replace(/^Microsoft\s+/, "").replace(/\s+Online.*$/, "")}`;
+    q("use").addEventListener("click", () => {
+      readSettings().voice = naturals[0].name;
+      saveSoon();
+      renderVoiceChoices();
+      d.close();
+      if (reader.playing) speakFrom(reader.i);
+    });
+    const state = (text) => (q("state").textContent = text);
+    const show = (have) => {
+      q("get").hidden = have;
+      q("remove").hidden = !have;
+      state(
+        !BV.supported
+          ? "This browser cannot run the built-in voice. Try Chrome or Edge, or the desktop app."
+          : have
+            ? "The built-in voice is on this computer. Choose Emma, George or another (built-in) voice under Voice."
+            : ""
+      );
+      q("get").disabled = !BV.supported;
+    };
+    BV.isDownloaded().then(show);
+    q("get").addEventListener("click", async () => {
+      q("get").disabled = true;
+      q("bar").hidden = false;
+      state("Downloading the built-in voice…");
+      try {
+        // Sizes from the servers can be of compressed files, so count against the known size.
+        await BV.download(({ loaded }) => {
+          const mb = loaded / 1048576;
+          q("bar").value = Math.min(1, mb / 115);
+          state(`Downloading the built-in voice… ${Math.round(mb)} MB of about 115 MB`);
+        });
+        q("bar").hidden = true;
+        reader.builtin = true;
+        readSettings().voice = SP.builtinVoices(readEnglish())[0].name;
+        saveSoon();
+        renderVoiceChoices();
+        show(true);
+        if (reader.playing) speakFrom(reader.i);
+      } catch (err) {
+        q("bar").hidden = true;
+        q("get").disabled = false;
+        state(`The download did not finish (${err.message}). Check your internet connection and try again.`);
+      }
+    });
+    q("remove").addEventListener("click", async () => {
+      if (readVoice() && readVoice().kind === "builtin") pauseReading();
+      await BV.remove();
+      reader.builtin = false;
+      if (String(readSettings().voice).startsWith("builtin:")) readSettings().voice = "";
+      saveSoon();
+      renderVoiceChoices();
+      show(false);
+      state("Removed. The built-in voice is no longer on this computer.");
+    });
+    d.add("Close", () => d.close(), true);
   }
 
   function renderReading() {
@@ -946,17 +1073,18 @@
   function speakFrom(i) {
     reader.token++;
     const token = reader.token;
-    if (synth) synth.cancel();
+    hush();
     reader.i = i;
     if (i < reader.first || i > reader.last) {
       reader.playing = false;
       return markReading();
     }
+    const v = readVoice();
+    if (v && v.kind === "builtin") return speakBuiltin(i, v, token);
     reader.playing = !!synth;
     markReading();
     if (!synth) return;
     const u = new window.SpeechSynthesisUtterance(reader.list[i].say);
-    const v = SP.pickVoice(readVoices(), readEnglish(), readSettings().voice);
     if (v) {
       u.voice = v.voice;
       u.lang = v.lang;
@@ -978,10 +1106,39 @@
     synth.speak(u);
   }
 
+  /* The same, with the built-in voice: make the sentence's speech on this computer, play it,
+     and start making the next one meanwhile. */
+  function speakBuiltin(i, v, token) {
+    reader.playing = true;
+    markReading();
+    const opts = { voice: v.id, rate: readSettings().rate };
+    const slow = setTimeout(() => token === reader.token && readerNote("Getting the built-in voice ready…"), 700);
+    const h = BV.speak(reader.list[i].say, opts);
+    reader.handle = h;
+    if (i < reader.last) BV.prefetch(reader.list[i + 1].say, opts);
+    h.done.then(
+      () => {
+        clearTimeout(slow);
+        if (token !== reader.token) return;
+        readerNote();
+        reader.handle = null;
+        if (reader.playing) speakFrom(i + 1);
+      },
+      (err) => {
+        clearTimeout(slow);
+        if (token !== reader.token) return;
+        reader.playing = false;
+        reader.handle = null;
+        markReading();
+        readerNote(`The built-in voice did not read this sentence (${err.message}). Press Read to try again, or choose another voice.`);
+      }
+    );
+  }
+
   function pauseReading() {
     reader.playing = false;
     reader.token++;
-    if (synth) synth.cancel();
+    hush();
     markReading();
   }
 
@@ -1018,7 +1175,13 @@
     renderVoiceChoices();
     renderReading();
     $("dd-reading").focus();
-    speakFrom(first);
+    // A built-in voice the student chose waits for the check that it is still on this computer.
+    const go = () => reader.on && speakFrom(first);
+    if (String(readSettings().voice).startsWith("builtin:") && !reader.builtin) checkBuiltin().then(go);
+    else {
+      go();
+      checkBuiltin();
+    }
   }
 
   function stopReading(editHere) {
@@ -1027,7 +1190,7 @@
     reader.on = false;
     reader.playing = false;
     reader.token++;
-    if (synth) synth.cancel();
+    hush();
     $("dd-reader").hidden = true;
     delete $("dd-draft-pane").dataset.reading;
     if (!editor) return;
@@ -1057,6 +1220,11 @@
       if (reader.playing) speakFrom(reader.i);
     });
     $("dd-read-voice").addEventListener("change", (e) => {
+      if (e.target.value === BETTER) {
+        const v = readVoice();
+        e.target.value = v ? v.name : "";
+        return showBetterVoices();
+      }
       readSettings().voice = e.target.value;
       saveSoon();
       readerNote();
@@ -1086,7 +1254,7 @@
       }
     });
     if (synth && synth.addEventListener) synth.addEventListener("voiceschanged", () => reader.on && renderVoiceChoices());
-    window.addEventListener("pagehide", () => synth && synth.cancel());
+    window.addEventListener("pagehide", hush);
     window.addEventListener("hashchange", () => takeHandoff());
   }
 

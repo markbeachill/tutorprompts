@@ -68,7 +68,15 @@
     if (word) while (!document.querySelector(".dd-milkdown table") && performance.now() < deadline) await wait(50);
     if (!document.querySelector(word ? ".dd-milkdown table" : ".cm-editor") || !get("dd-tool-WT9")) throw Error("Editor or app prompts failed to load");
     if (action === "steady") return steady();
-    if (typeof action === "string" && action !== "trash" && !word && !reviewMode) {
+    if (action === "better-voices") {
+      // Read aloud, then Better voices… (the last entry of the Voice list).
+      get("dd-read-aloud").click();
+      const pick = get("dd-read-voice");
+      pick.value = "better-voices";
+      pick.dispatchEvent(new Event("change"));
+      if (!document.querySelector("dialog.dd-pop[open]")) throw Error("Better voices did not open");
+    }
+    if (typeof action === "string" && action !== "trash" && action !== "better-voices" && !word && !reviewMode) {
       // "button#part": press the button, then show that part (for example a Settings section).
       const [button, part] = action.split("#");
       const target = button === "showHistory" ? document.querySelector('[data-act="showHistory"]') : get(button);

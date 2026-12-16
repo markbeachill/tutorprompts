@@ -1,0 +1,12 @@
+{
+  "name": "draft-desk-kokoro",
+  "private": true,
+  "description": "Copies the vendored kokoro-js web build (Read aloud's built-in voice) into docs/draft-desk/vendor/. Not needed to build the prompt libraries.",
+  "type": "module",
+  "scripts": {
+    "build": "node copy.mjs"
+  },
+  "dependencies": {
+    "kokoro-js": "1.2.1"
+  }
+}
