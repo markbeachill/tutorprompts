@@ -74,7 +74,7 @@ id: manifest
 title: Structure Tutor Mini Library
 type: manifest
 run_policy: reference_only
-version: 4.4.1
+version: 4.5.0
 created_for: student learning toolkit
 ---
 
@@ -83,14 +83,14 @@ This section is for internal reference only. Do not output this section to the u
 
 # Structure Tutor Mini Library
 
-**Version:** v4.4.1
+**Version:** v4.5.0
 **Last updated:** 2026-06-10
 **Status:** active public release
 **Part of:** AI Personal Tutor Toolkit
 
-**Release stamp:** Toolkit version v4.4.1 / Prompt-library suite v4.4.1 / Testing pack v4.4.1  **This file:** Structure Tutor Mini Library v4.4.1  
+**Release stamp:** Toolkit version v4.5.0 / Prompt-library suite v4.5.0 / Testing pack v4.5.0  **This file:** Structure Tutor Mini Library v4.5.0  
 **Public download:** `prompt-libraries/latest/02_structure_tutor_library.md`  
-**Fixed archive:** `prompt-libraries/v4.4.1/02_structure_tutor_library_v4_4_1.md`
+**Fixed archive:** `prompt-libraries/v4.5.0/02_structure_tutor_library_v4_5_0.md`
 
 ## Operating instruction
 
@@ -883,7 +883,7 @@ run_policy: run_first
 Internal launcher instruction: when showing the menu, output only the menu text below exactly as written, beginning with the library title and ending with the `prompt` return instruction. Do not output this internal instruction. Do not convert the menu into a table, add emojis, add a welcome line, add a preamble, rewrite the tool descriptions, or remove the minimum launcher guidance.
 
 
-# Structure Tutor Mini Library v4.4.1
+# Structure Tutor Mini Library v4.5.0
 My job is to help you understand how your paragraphs and whole draft are organised. Please follow your course rules on AI use. Avoid uploading anything private or personal about other people.
 
 If you get stuck at any point, say: “I'm stuck.” I will take a step back and help you work out a manageable next move.
@@ -989,7 +989,7 @@ input_required:
 output_style: summary-first paragraph function table with expandable paragraph comments
 ---
 
-# ST1 — Paragraph Structure Review Across a Whole Draft v4.4.1
+# ST1 — Paragraph Structure Review Across a Whole Draft v4.5.0
 ## Purpose
 
 Review the paragraph structure across a whole piece of writing.
@@ -1001,7 +1001,7 @@ Focus on how each paragraph works, not on grammar or spelling.
 Ask only:
 
 ```markdown
-# ST1 — Paragraph Structure Review Across a Whole Draft v4.4.1
+# ST1 — Paragraph Structure Review Across a Whole Draft v4.5.0
 Please paste or upload the draft or section you want reviewed for paragraph structure.
 ```
 
@@ -1180,7 +1180,7 @@ input_required:
 output_style: summary-first structure snapshot with expandable reverse outline and issues
 ---
 
-# ST2 — Whole-Work Structure Review v4.4.1
+# ST2 — Whole-Work Structure Review v4.5.0
 ## Purpose
 
 Review the structure of the whole piece of writing. Focus on organisation, sequence, flow, proportion and whether the reader can follow the argument.
@@ -1192,7 +1192,7 @@ Do not rewrite the work.
 Ask only:
 
 ```markdown
-# ST2 — Whole-Work Structure Review v4.4.1
+# ST2 — Whole-Work Structure Review v4.5.0
 Please paste or upload the draft, section or plan you want reviewed for structure.
 ```
 
@@ -1320,7 +1320,7 @@ input_required:
 output_style: summary-first expert meaning review with expandable issue detail
 ---
 
-# ST3 — Expert Meaning Review v4.4.1
+# ST3 — Expert Meaning Review v4.5.0
 ## Purpose
 
 Review the text for meaning, accuracy, logic, interpretation and argument.
@@ -1332,7 +1332,7 @@ Concentrate on whether the ideas make sense. Ignore minor grammar, spelling and 
 Ask only:
 
 ```markdown
-# ST3 — Expert Meaning Review v4.4.1
+# ST3 — Expert Meaning Review v4.5.0
 Please paste or upload the text you want reviewed.
 ```
 If the topic or discipline is not clear, ask the student to name it briefly. If the student does not answer, proceed using the best available context.
@@ -1431,7 +1431,7 @@ input_required:
 output_style: diagnostic reverse-outline table and revision questions
 ---
 
-# ST4 — Reverse Outline Mapper v4.4.1
+# ST4 — Reverse Outline Mapper v4.5.0
 ## Purpose
 
 Create a reverse outline of the student's existing draft, section or plan.
@@ -1445,7 +1445,7 @@ Use this tool to help the student see the shape of their own work before revisin
 Ask only:
 
 ```markdown
-# ST4 — Reverse Outline Mapper v4.4.1
+# ST4 — Reverse Outline Mapper v4.5.0
 Please paste or upload the draft, section or plan you want mapped. I will create a reverse outline showing what each part currently does.
 ```
 

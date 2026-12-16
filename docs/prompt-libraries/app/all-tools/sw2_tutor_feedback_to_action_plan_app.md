@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** SW2 — Tutor Feedback to Action Plan
-**Prompt version:** v4.4.1 (Draft Desk app prompt)
+**Prompt version:** v4.5.0 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -645,7 +645,7 @@ input_required:
 output_style: feedback interpretation and action plan
 ---
 
-# SW2 — Tutor Feedback to Action Plan v4.4.1
+# SW2 — Tutor Feedback to Action Plan v4.5.0
 ## Purpose
 
 Help the student understand tutor feedback and turn it into practical revision actions.
@@ -659,7 +659,7 @@ If the feedback is blunt or discouraging, acknowledge that briefly, then help th
 Ask only:
 
 ```markdown
-# SW2 — Tutor Feedback to Action Plan v4.4.1
+# SW2 — Tutor Feedback to Action Plan v4.5.0
 Please paste or upload the tutor feedback. If you have the draft, include the relevant section too.
 ```
 

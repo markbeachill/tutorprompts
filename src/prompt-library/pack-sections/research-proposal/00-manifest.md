@@ -4,7 +4,7 @@ id: manifest
 title: Research Proposal Tutor Mini Library
 type: manifest
 run_policy: reference_only
-version: 4.4.1
+version: 4.5.0
 created_for: student learning toolkit
 ---
 
@@ -13,14 +13,14 @@ This section is for internal reference only. Do not output this section to the u
 
 # Research Proposal Tutor Mini Library
 
-**Version:** v4.4.1
+**Version:** v4.5.0
 **Last updated:** 2026-06-10
 **Status:** active public release
 **Part of:** AI Personal Tutor Toolkit
 
-**Release stamp:** Toolkit version v4.4.1 / Prompt-library suite v4.4.1 / Testing pack v4.4.1  **This file:** Research Proposal Tutor Mini Library v4.4.1  
+**Release stamp:** Toolkit version v4.5.0 / Prompt-library suite v4.5.0 / Testing pack v4.5.0  **This file:** Research Proposal Tutor Mini Library v4.5.0  
 **Public download:** `prompt-libraries/latest/04_research_proposal_tutor_library.md`  
-**Fixed archive:** `prompt-libraries/v4.4.1/04_research_proposal_tutor_library_v4_4_1.md`
+**Fixed archive:** `prompt-libraries/v4.5.0/04_research_proposal_tutor_library_v4_5_0.md`
 
 ## Operating instruction
 

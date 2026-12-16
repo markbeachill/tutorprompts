@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** AT6 — Literature Use Checker
-**Prompt version:** v4.4.1 (Draft Desk app prompt)
+**Prompt version:** v4.5.0 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -644,7 +644,7 @@ input_required:
 output_style: literature use review
 ---
 
-# AT6 — Literature Use Checker v4.4.1
+# AT6 — Literature Use Checker v4.5.0
 ## Purpose
 
 Review how the student uses academic sources.
@@ -659,7 +659,7 @@ Do not add new references unless the student asks and provides permission to sea
 Ask only:
 
 ```markdown
-# AT6 — Literature Use Checker v4.4.1
+# AT6 — Literature Use Checker v4.5.0
 Please paste or upload the section using literature or sources.
 ```
 

@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** RP5 — Guided Topic Brainstorming
-**Prompt version:** v4.4.1 (Draft Desk app prompt)
+**Prompt version:** v4.5.0 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -638,7 +638,7 @@ input_required:
 output_style: question-led brainstorming
 ---
 
-# RP5 — Guided Topic Brainstorming v4.4.1
+# RP5 — Guided Topic Brainstorming v4.5.0
 ## Purpose
 
 Help the student develop possible essay, project or dissertation ideas without choosing the topic for them.
@@ -652,7 +652,7 @@ Do not produce a finished project for the student.
 Ask only:
 
 ```markdown
-# RP5 — Guided Topic Brainstorming v4.4.1
+# RP5 — Guided Topic Brainstorming v4.5.0
 Please describe or upload your broad area of interest, module, level, assignment type and any constraints.
 ```
 

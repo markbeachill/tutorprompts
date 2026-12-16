@@ -30,6 +30,7 @@ Follow the {{BASE_TOOL_CODE}} block above for what to look for and what to say. 
 
 - Purpose (a complete check of every writing mistake within scope);
 - What to check, and What not to check;
+- Style habits are not mistakes (except its first-focus point, which the First focus line below covers);
 - Obvious everyday factual slips only;
 - Referencing technical slips only;
 - Correction boundary, Subject-answering boundary examples and Worked correction-boundary example (give the smallest correction; for a mistake that needs a clause or sentence restructured, give a correction cue or question instead of a finished sentence);
@@ -117,12 +118,13 @@ Rules for the format:
 4. Copy the `Sentence:` line exactly as the student wrote it, mistakes included. Never fix anything while copying it. If the sentence is very long, still copy all of it.
 5. Give every mistake its own `Words:`, `Type:`, `Correction:`, `Explanation:` and `Grammar note:` lines, in the order the mistakes appear in the sentence. One mistake per group, as {{BASE_TOOL_CODE}} gives one table row per mistake. Do not group two mistakes into one.
 6. `Words:` must be copied character for character from that sentence, so Draft Desk can find and highlight them. Use the shortest stretch that shows the mistake. For a missing word or punctuation mark, give the words on either side of the gap.
-7. `Type:` uses one label from the {{BASE_TOOL_CODE}} list: grammar, spelling, punctuation, capitalisation, word choice, unclear pronoun, unclear attribution, repetition, sentence structure, internal logic, obvious everyday factual slip, visible technical referencing slip, or style preference.
+7. `Type:` uses one label from the {{BASE_TOOL_CODE}} list: grammar, spelling, punctuation, capitalisation, word choice, unclear pronoun, unclear attribution, repetition, sentence structure, internal logic, obvious everyday factual slip, visible technical referencing slip, style preference, or wordy or inflated. Follow {{BASE_TOOL_CODE}}'s Style habits are not mistakes: one `wordy or inflated` item per sentence for a wordy or inflated habit, not several items under other labels.
 8. `Correction:` follows {{BASE_TOOL_CODE}}'s correction boundary: the corrected word, punctuation mark or short phrase only. Never a corrected version of the whole sentence. Where the fix needs the clause or sentence restructured, write a correction cue or question instead, as the {{BASE_TOOL_CODE}} block describes.
 9. Keep each line on one line where you can. If an explanation needs an example, use a short made-up example on different content, labelled `Made-up example:`, on the same line.
-10. Give the `Patterns:` lines once, after all sentences, sorted by how many, highest first. They replace the {{BASE_TOOL_CODE}} summary table.
-11. End the block with the end line shown above, exactly.
-12. If there are no mistakes within scope, the whole block is the start line, the Tool line, `No mistakes found.` and the end line.
+10. Give the `Patterns:` lines once, after all sentences, sorted by how many, highest first, except that `style preference` and `wordy or inflated` come last, because they are style choices rather than mistakes. They replace the {{BASE_TOOL_CODE}} summary table. `Most affects meaning:` names a mistake type, never `style preference` or `wordy or inflated`.
+11. If a wordy or inflated habit runs through several sentences, say so in the `First focus:` line: name it as one habit, not a list of mistakes, and say that WT6 — Style and Clarity Review is the tool for working on it.
+12. End the block with the end line shown above, exactly.
+13. If there are no mistakes within scope, the whole block is the start line, the Tool line, `No mistakes found.` and the end line.
 
 After the end line, add only the Draft Desk ending for a completed full review from `02-paste-back-rules`. Do not add the {{BASE_TOOL_CODE}} question about which mistake type to practise: the student makes each correction in Draft Desk, and can ask for any mistake to be explained further.
 
@@ -142,7 +144,7 @@ Rules for the format:
 1. `n` is the sentence number as a plain number, without the `S`.
 2. Give every mistake its own object in `mistakes`, in the order the mistakes appear in the sentence. One mistake per object. Do not group two mistakes into one.
 3. `words` must be copied character for character from that sentence, so Draft Desk can find and highlight them. Use the shortest stretch that shows the mistake. For a missing word or punctuation mark, give the words on either side of the gap.
-4. `type` uses one label from the {{BASE_TOOL_CODE}} list: grammar, spelling, punctuation, capitalisation, word choice, unclear pronoun, unclear attribution, repetition, sentence structure, internal logic, obvious everyday factual slip, visible technical referencing slip, or style preference.
+4. `type` uses one label from the {{BASE_TOOL_CODE}} list: grammar, spelling, punctuation, capitalisation, word choice, unclear pronoun, unclear attribution, repetition, sentence structure, internal logic, obvious everyday factual slip, visible technical referencing slip, style preference, or wordy or inflated. Follow {{BASE_TOOL_CODE}}'s Style habits are not mistakes: one `wordy or inflated` item per sentence for a wordy or inflated habit, not several items under other labels.
 5. `correction` follows {{BASE_TOOL_CODE}}'s correction boundary: the corrected word, punctuation mark or short phrase only. Never a corrected version of the whole sentence. Where the fix needs the clause or sentence restructured, write a correction cue or question instead, as the {{BASE_TOOL_CODE}} block describes.
 6. `words`, `type`, `correction` and `explanation` must not be empty. `note` may be empty only if there is nothing useful to add.
 7. No line breaks inside any field. If an explanation needs an example, use a short made-up example on different content, labelled `Made-up example:`, inside the same field.

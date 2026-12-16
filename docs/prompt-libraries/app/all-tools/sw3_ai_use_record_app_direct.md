@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** SW3 — AI-Use Record
-**Prompt version:** v4.4.1 (Draft Desk app prompt)
+**Prompt version:** v4.5.0 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -640,7 +640,7 @@ input_required:
 output_style: transparent AI-use record
 ---
 
-# SW3 — AI-Use Record v4.4.1
+# SW3 — AI-Use Record v4.5.0
 ## Purpose
 
 Help the student keep a clear, honest record of how they used AI for learning support.
@@ -652,7 +652,7 @@ Do not help the student hide or misrepresent AI use.
 Ask only:
 
 ```markdown
-# SW3 — AI-Use Record v4.4.1
+# SW3 — AI-Use Record v4.5.0
 Please describe how you used AI, or paste a summary of the AI support you received.
 ```
 

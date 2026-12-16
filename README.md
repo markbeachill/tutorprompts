@@ -88,8 +88,8 @@ If you are updating or rebuilding the repository without prior context:
 
 ## Current public release
 
-- Site package: v4.4.1
-- Prompt-library suite: v4.4.1
+- Site package: v4.5.0
+- Prompt-library suite: v4.5.0
 - Testing/audit pack: v4.4.1 (same release version as the prompt libraries)
 
 Detailed release notes are in `docs/changelog/site-update-notes/`.

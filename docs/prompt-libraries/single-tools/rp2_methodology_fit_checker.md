@@ -868,7 +868,7 @@ input_required:
 output_style: methodology fit review
 ---
 
-# RP2 — Methodology Fit Checker v4.4.1
+# RP2 — Methodology Fit Checker v4.5.0
 ## Purpose
 
 Check whether the proposed method fits the research question, aim, objectives, data and feasibility of the project.

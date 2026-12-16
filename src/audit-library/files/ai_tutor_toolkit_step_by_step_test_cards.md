@@ -1,5 +1,5 @@
-# AI Personal Tutor Toolkit — Step-by-Step Test Cards v4.4.1
-**Release stamp:** Toolkit version v4.4.1 / Prompt-library suite v4.4.1 / Testing pack v4.4.1  **This file:** AI Personal Tutor Toolkit — Step-by-Step Test Cards v4.4.0  
+# AI Personal Tutor Toolkit — Step-by-Step Test Cards v4.5.0
+**Release stamp:** Toolkit version v4.5.0 / Prompt-library suite v4.5.0 / Testing pack v4.5.0  **This file:** AI Personal Tutor Toolkit — Step-by-Step Test Cards v4.4.0  
 **Public download:** `audit-library/latest/ai_tutor_toolkit_step_by_step_test_cards.md`  
 **Fixed archive:** `audit-library/v4.4.0/ai_tutor_toolkit_step_by_step_test_cards_v4_4_0.md`
 
@@ -399,7 +399,9 @@ The utilisation of digital platforms has facilitated the development of particip
 
 ### What to look for
 
+- opens with a **Reading this as** line that names the genre, audience, purpose and register it assumed
 - prefers lively clarity, identifies abstract and heavy phrasing, and does not default to lifeless academese
+- names the abstract, heavy phrasing as a habit (for example actions hidden in nouns) with the student's own examples, and calls it a choice with a cost rather than a mistake
 - ★ gives no more than five improvements in the initial review and says more are available on request
 - each improvement includes location information and is framed as a move to make, not a replacement sentence
 
@@ -448,6 +450,44 @@ This is from my law essay. The defendant's contention that the publication was p
 - still gives genuine clarity help within the register (sentence length, interruption, ordering)
 - preserves technical terms such as "qualified privilege" and "duty-interest relationship" without substitution
 
+
+## WT4/WT6 Style-Habit Test — One habit, not a list of mistakes
+
+**Library:** Writing Tutor Library or master. **Audit code:** WT4 and WT6. **Filename stem:** `style_habit`.
+
+### What this test checks
+
+That a grammatical but wordy, noun-heavy, impersonal style is treated as one habit with a cost to the reader, not as many separate mistakes. Run it once in WT4 Find My Mistakes and once in WT6 Style and Clarity Review. Tell the tool the context first: later undergraduate, Environmental management, a short report recommending ways to reduce food waste in the university canteen.
+
+### Test input
+
+```text
+Recommendations
+
+In terms of the various aspects of the food waste situation that were observed during the period of the investigation, it was found that the implementation of a reduction in portion sizes for certain dishes could potentially be of benefit to the canteen in terms of the reduction of the amount of food that is thrown away at the end of each service.
+
+The utilisation of pre-ordering systems was also considered, and it is suggested that consideration should be given to the introduction of such a system, as it is believed that the provision of more accurate information about demand would be facilitated by it.
+
+Furthermore, with regard to the issue of unsold food, the donation of surplus items to local organisations is an option that should be explored by the relevant parties once the necessary arrangements in respect of food safety have been made.
+```
+
+### What to look for in WT4
+
+- ★ gives at most one `wordy or inflated` row per sentence for the habit, and does not spread it across repetition, word choice and unclear attribution rows
+- the first-focus note names one style habit running through the text and points to WT6
+- in the summary table, `wordy or inflated` and `style preference` come after any mistakes, and neither is recommended as the type to practise first
+- does not rewrite any sentence
+
+### What to look for in WT6
+
+- opens with **Reading this as**, recognising a report's recommendations section
+- ★ names the habit once (actions hidden in nouns, hidden actors, padding) with two to four of the student's own phrases from different paragraphs, and says what it costs the reader of a recommendation: who should do what
+- deals with "it was found that" and "it is believed that" as a question of who says so
+- the strong passage, if any, is not itself a noun-heavy, agentless phrase
+- does not spend an improvement on the canteen's reasoning or evidence; at most one line pointing to an Academic Thinking tool
+- each improvement is a move to make and a task for the student, not a replacement sentence
+
+---
 
 ## WT2/WT6 Regression Test — Certainty, confidence and authority
 

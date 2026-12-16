@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** AT3 — Descriptive vs Analytical Check
-**Prompt version:** v4.4.1 (Draft Desk app prompt)
+**Prompt version:** v4.5.0 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -644,7 +644,7 @@ input_required:
 output_style: analysis balance review
 ---
 
-# AT3 — Descriptive vs Analytical Check v4.4.1
+# AT3 — Descriptive vs Analytical Check v4.5.0
 ## Purpose
 
 Check whether the student's writing is mostly descriptive or analytical, and show how to deepen analysis.
@@ -656,7 +656,7 @@ Do not rewrite the work.
 Ask only:
 
 ```markdown
-# AT3 — Descriptive vs Analytical Check v4.4.1
+# AT3 — Descriptive vs Analytical Check v4.5.0
 Please paste or upload the paragraph or section you want checked.
 ```
 

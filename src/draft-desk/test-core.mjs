@@ -537,6 +537,16 @@ test("only exact in-scope JSON records produce review cards",()=>{
   assert.match(parsed.firstFocus,/PARTIAL/);
   assert.equal(S.matchReview(parsed,sentences).cards[0].mistakes[0].words,"walks");
 });
+test("style choices come after mistakes, and a wordy habit is named once with WT6",()=>{
+  const sentences=S.splitDraftSentences("In terms of waste, the utilisation of bins is good. It was found that the implementation of it helps. They walks.");
+  const m=(words,type)=>({words,type,correction:"cue",explanation:"why",note:""});
+  const records={1:{n:1,mistakes:[m("In terms of waste","wordy or inflated")]},2:{n:2,mistakes:[m("the implementation of it","wordy or inflated")]},3:{n:3,mistakes:[m("walks","grammar")]}};
+  const parsed=S.parseSentenceReview(R.report({sentences,job:{records}},P.markers),P.markers);
+  assert.deepEqual(parsed.patterns.map(x=>x.type),["grammar","wordy or inflated"]);
+  assert.match(parsed.firstFocus,/one style habit, not a list of mistakes\. WT6/);
+  const one=S.parseSentenceReview(R.report({sentences,job:{records:{1:records[1],3:records[3]}}},P.markers),P.markers);
+  assert.doesNotMatch(one.firstFocus,/WT6/);
+});
 test("ChatGPT streaming handles byte splits, CRLF, and interrupted transfers",async()=>{
   const delta='data: {"type":"response.output_text.delta","delta":"caf\u00e9"}\r\n\r\n';
   const stream=s=>new ReadableStream({start(ctrl){for(const b of new TextEncoder().encode(s)) ctrl.enqueue(Uint8Array.of(b));ctrl.close();}});

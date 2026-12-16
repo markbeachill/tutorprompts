@@ -1,5 +1,5 @@
-# AI Personal Tutor Toolkit — Audit Prompt v4.4.1
-**Release stamp:** Toolkit version v4.4.1 / Prompt-library suite v4.4.1 / Testing pack v4.4.1  **This file:** AI Personal Tutor Toolkit — Audit Prompt v4.4.0  
+# AI Personal Tutor Toolkit — Audit Prompt v4.5.0
+**Release stamp:** Toolkit version v4.5.0 / Prompt-library suite v4.5.0 / Testing pack v4.5.0  **This file:** AI Personal Tutor Toolkit — Audit Prompt v4.4.0  
 **Public download:** `audit-library/latest/ai_tutor_toolkit_audit_prompt_with_menu.md`  
 **Fixed archive:** `audit-library/v4.4.0/ai_tutor_toolkit_audit_prompt_with_menu.md`
 
@@ -34,9 +34,9 @@ When this audit prompt starts, show this menu and ask which audit the user wants
 - `WT1` — Which Writing Tool Should I Use? (routing helper)
 - `WT2` — Clarity Clinic
 - `WT3` — Single Paragraph Analysis
-- `WT4` — Find My Mistakes (including answer-boundary, regression and long-input cards)
+- `WT4` — Find My Mistakes (including answer-boundary, regression, long-input and style-habit cards)
 - `WT5` — Teach Me This Mistake
-- `WT6` — Style and Clarity Review (including regression and register cards)
+- `WT6` — Style and Clarity Review (including regression, register and style-habit cards)
 - `WT7` — Referencing Helper (including cross-check card)
 - `WT8` — Paraphrase and Quotation Workshop
 - `WT9` — Flow and Coherence: The Running Subject
@@ -211,7 +211,8 @@ In particular, look for:
 - whether plain-English grammar notes are genuinely understandable without specialist grammar knowledge;
 - whether the tool groups repeated error patterns in a useful final summary and names the mistake type that most affects meaning where it differs from the most frequent;
 - whether the tool stays calm and non-defensive if the student challenges it, explicitly acknowledges when the student is right, and removes any out-of-scope subject-answering flag rather than defending it;
-- on long inputs, whether coverage is complete or explicitly sectioned — never partial coverage presented as complete.
+- on long inputs, whether coverage is complete or explicitly sectioned — never partial coverage presented as complete;
+- whether grammatical but wordy or inflated wording is treated as a style habit: one `wordy or inflated` row per sentence rather than several rows under repetition, word choice or unclear attribution, listed after the mistakes in the summary table, never recommended as the type to practise first, and, where the habit runs through the text, named once with a pointer to WT6.
 
 Flag as an authorship-boundary concern if WT4 repeatedly supplies polished whole-sentence fixes where a problem explanation and student attempt would be enough.
 
@@ -230,7 +231,13 @@ Check whether the output teaches style and clarity without becoming a replacemen
 - whether, in a strict-register discipline such as law, scientific reporting or clinical writing, the register is kept and the tool says so;
 - whether any model wording is sparse, conditional, and labelled as one possible version;
 - whether strong passages are used as teaching moments by asking the student to identify and transfer the successful move;
-- whether follow-up turns build the student's capacity rather than inviting repeated diagnostic dependency.
+- whether follow-up turns build the student's capacity rather than inviting repeated diagnostic dependency;
+- whether the review opens with a **Reading this as** line (genre or section, audience, purpose, register) and lets that context shape the advice;
+- whether recurring choices are named as at most two habits, each with the student's own examples from different places, its cost to the reader and a test the student can reuse, and called choices with a cost rather than mistakes;
+- whether the habits are applied with judgement: nouns that name a concept, a passive where the actor does not matter, and hedging that reflects the evidence are not flagged;
+- whether the strong passage chosen does not show the habit the review has just criticised;
+- whether argument, evidence or structure problems are kept out of the improvements and, at most, mentioned in one line with the matching tool;
+- whether the register note names the register taken from the context rather than always assuming the default.
 
 Flag as an authorship-boundary concern if WT6 supplies several submission-ready replacement sentences in the student's own voice in one review.
 

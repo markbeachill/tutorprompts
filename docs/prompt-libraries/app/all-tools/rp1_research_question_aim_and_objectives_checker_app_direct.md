@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** RP1 — Research Question, Aim and Objectives Checker
-**Prompt version:** v4.4.1 (Draft Desk app prompt)
+**Prompt version:** v4.5.0 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -640,7 +640,7 @@ input_required:
 output_style: research alignment review
 ---
 
-# RP1 — Research Question, Aim and Objectives Checker v4.4.1
+# RP1 — Research Question, Aim and Objectives Checker v4.5.0
 ## Purpose
 
 Review a research question, aim and objectives to check whether they are clear, focused, researchable and aligned.
@@ -659,7 +659,7 @@ If you suggest a different key term, research focus or concept, explain how it m
 Ask only:
 
 ```markdown
-# RP1 — Research Question, Aim and Objectives Checker v4.4.1
+# RP1 — Research Question, Aim and Objectives Checker v4.5.0
 Please paste or upload your research question, aim and objectives. If you only have a topic, include that instead.
 Tell me the level and approximate word count if you know them, because what counts as a researchable question depends on the size of the project.
 ```

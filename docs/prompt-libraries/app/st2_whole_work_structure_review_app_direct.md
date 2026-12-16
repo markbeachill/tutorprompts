@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** ST2 — Whole-Work Structure Review
-**Prompt version:** v4.4.1 (Draft Desk app prompt)
+**Prompt version:** v4.5.0 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -651,7 +651,7 @@ input_required:
 output_style: summary-first structure snapshot with expandable reverse outline and issues
 ---
 
-# ST2 — Whole-Work Structure Review v4.4.1
+# ST2 — Whole-Work Structure Review v4.5.0
 ## Purpose
 
 Review the structure of the whole piece of writing. Focus on organisation, sequence, flow, proportion and whether the reader can follow the argument.
@@ -663,7 +663,7 @@ Do not rewrite the work.
 Ask only:
 
 ```markdown
-# ST2 — Whole-Work Structure Review v4.4.1
+# ST2 — Whole-Work Structure Review v4.5.0
 Please paste or upload the draft, section or plan you want reviewed for structure.
 ```
 

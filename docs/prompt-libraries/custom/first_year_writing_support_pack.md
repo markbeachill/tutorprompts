@@ -896,7 +896,7 @@ output_style: interactive writing tutor response
 interaction_type: interactive tutoring
 ---
 
-# WT2 — Clarity Clinic v4.4.1
+# WT2 — Clarity Clinic v4.5.0
 Apply `global-rules`.
 
 Run only this tool.
@@ -1364,7 +1364,7 @@ trigger_phrases:
 output_style: paragraph logic diagnosis, missing-link analysis, practical revision task
 ---
 
-# WT3 — Single Paragraph Analysis v4.4.1
+# WT3 — Single Paragraph Analysis v4.5.0
 Apply `global-rules`.
 
 Run only this tool.
@@ -1582,7 +1582,7 @@ input_required:
 output_style: summary-first paragraph function table with expandable paragraph comments
 ---
 
-# ST1 — Paragraph Structure Review Across a Whole Draft v4.4.1
+# ST1 — Paragraph Structure Review Across a Whole Draft v4.5.0
 ## Purpose
 
 Review the paragraph structure across a whole piece of writing.
@@ -1594,7 +1594,7 @@ Focus on how each paragraph works, not on grammar or spelling.
 Ask only:
 
 ```markdown
-# ST1 — Paragraph Structure Review Across a Whole Draft v4.4.1
+# ST1 — Paragraph Structure Review Across a Whole Draft v4.5.0
 Please paste or upload the draft or section you want reviewed for paragraph structure.
 ```
 
@@ -1773,7 +1773,7 @@ input_required:
 output_style: prioritised revision plan
 ---
 
-# SW1 — Revision Plan v4.4.1
+# SW1 — Revision Plan v4.5.0
 ## Purpose
 
 Turn feedback into a clear, manageable revision plan.
@@ -1785,7 +1785,7 @@ Do not rewrite the assignment.
 Ask only:
 
 ```markdown
-# SW1 — Revision Plan v4.4.1
+# SW1 — Revision Plan v4.5.0
 Please paste or upload your feedback, review notes, draft concerns, or the section you want to revise.
 If you know your deadline and roughly how many working sessions you have, include that too, so the plan can fit your time.
 ```

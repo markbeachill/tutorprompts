@@ -1,6 +1,6 @@
 # AI Personal Tutor Toolkit — release manifest
 
-Toolkit release: Site v4.4.0 / Prompt libraries v4.4.1 / Testing pack v4.4.1
+Toolkit release: Site v4.4.0 / Prompt libraries v4.5.0 / Testing pack v4.5.0
 
 This manifest describes the current public site package after the v4.4.1 site entry-route and download-guidance refresh.
 

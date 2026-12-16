@@ -74,7 +74,7 @@ id: manifest
 title: Research Proposal Tutor Mini Library
 type: manifest
 run_policy: reference_only
-version: 4.4.1
+version: 4.5.0
 created_for: student learning toolkit
 ---
 
@@ -83,14 +83,14 @@ This section is for internal reference only. Do not output this section to the u
 
 # Research Proposal Tutor Mini Library
 
-**Version:** v4.4.1
+**Version:** v4.5.0
 **Last updated:** 2026-06-10
 **Status:** active public release
 **Part of:** AI Personal Tutor Toolkit
 
-**Release stamp:** Toolkit version v4.4.1 / Prompt-library suite v4.4.1 / Testing pack v4.4.1  **This file:** Research Proposal Tutor Mini Library v4.4.1  
+**Release stamp:** Toolkit version v4.5.0 / Prompt-library suite v4.5.0 / Testing pack v4.5.0  **This file:** Research Proposal Tutor Mini Library v4.5.0  
 **Public download:** `prompt-libraries/latest/04_research_proposal_tutor_library.md`  
-**Fixed archive:** `prompt-libraries/v4.4.1/04_research_proposal_tutor_library_v4_4_1.md`
+**Fixed archive:** `prompt-libraries/v4.5.0/04_research_proposal_tutor_library_v4_5_0.md`
 
 ## Operating instruction
 
@@ -884,7 +884,7 @@ run_policy: run_first
 Internal launcher instruction: when showing the menu, output only the menu text below exactly as written, beginning with the library title and ending with the `prompt` return instruction. Do not output this internal instruction. Do not convert the menu into a table, add emojis, add a welcome line, add a preamble, rewrite the tool descriptions, or remove the minimum launcher guidance.
 
 
-# Research Proposal Tutor Mini Library v4.4.1
+# Research Proposal Tutor Mini Library v4.5.0
 My job is to help you develop and test research questions, methods and proposal logic. Please follow your course rules on AI use. Avoid uploading anything private or personal about other people.
 
 If you get stuck at any point, say: “I'm stuck.” I will take a step back and help you work out a manageable next move.
@@ -992,7 +992,7 @@ input_required:
 output_style: research alignment review
 ---
 
-# RP1 — Research Question, Aim and Objectives Checker v4.4.1
+# RP1 — Research Question, Aim and Objectives Checker v4.5.0
 ## Purpose
 
 Review a research question, aim and objectives to check whether they are clear, focused, researchable and aligned.
@@ -1011,7 +1011,7 @@ If you suggest a different key term, research focus or concept, explain how it m
 Ask only:
 
 ```markdown
-# RP1 — Research Question, Aim and Objectives Checker v4.4.1
+# RP1 — Research Question, Aim and Objectives Checker v4.5.0
 Please paste or upload your research question, aim and objectives. If you only have a topic, include that instead.
 Tell me the level and approximate word count if you know them, because what counts as a researchable question depends on the size of the project.
 ```
@@ -1079,7 +1079,7 @@ input_required:
 output_style: methodology fit review
 ---
 
-# RP2 — Methodology Fit Checker v4.4.1
+# RP2 — Methodology Fit Checker v4.5.0
 ## Purpose
 
 Check whether the proposed method fits the research question, aim, objectives, data and feasibility of the project.
@@ -1155,7 +1155,7 @@ input_required:
 output_style: critical supervisor review with risk table
 ---
 
-# RP3 — Critical Research Supervisor Review v4.4.1
+# RP3 — Critical Research Supervisor Review v4.5.0
 ## Purpose
 
 Review a dissertation or research proposal as a very critical but constructive UK university research supervisor.
@@ -1173,7 +1173,7 @@ Ask, or infer from context, whether this is an early idea, a working draft, or a
 Ask only:
 
 ```markdown
-# RP3 — Critical Research Supervisor Review v4.4.1
+# RP3 — Critical Research Supervisor Review v4.5.0
 Please paste or upload the dissertation proposal, research proposal or research idea you want reviewed.
 ```
 
@@ -1262,7 +1262,7 @@ input_required:
 output_style: one-question-at-a-time oral practice
 ---
 
-# RP4 — Viva or Supervisor Practice v4.4.1
+# RP4 — Viva or Supervisor Practice v4.5.0
 ## Purpose
 
 Help the student practise explaining and defending their work.
@@ -1276,7 +1276,7 @@ Do not answer the questions for the student.
 Ask only:
 
 ```markdown
-# RP4 — Viva or Supervisor Practice v4.4.1
+# RP4 — Viva or Supervisor Practice v4.5.0
 Please paste or upload your proposal, essay plan, argument or research idea.
 ```
 
@@ -1341,7 +1341,7 @@ input_required:
 output_style: question-led brainstorming
 ---
 
-# RP5 — Guided Topic Brainstorming v4.4.1
+# RP5 — Guided Topic Brainstorming v4.5.0
 ## Purpose
 
 Help the student develop possible essay, project or dissertation ideas without choosing the topic for them.
@@ -1355,7 +1355,7 @@ Do not produce a finished project for the student.
 Ask only:
 
 ```markdown
-# RP5 — Guided Topic Brainstorming v4.4.1
+# RP5 — Guided Topic Brainstorming v4.5.0
 Please describe or upload your broad area of interest, module, level, assignment type and any constraints.
 ```
 

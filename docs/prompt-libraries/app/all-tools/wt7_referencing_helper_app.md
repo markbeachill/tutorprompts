@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** WT7 — Referencing Helper
-**Prompt version:** v4.4.1 (Draft Desk app prompt)
+**Prompt version:** v4.5.0 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -644,7 +644,7 @@ input_required:
 output_style: Harvard-style references and checking notes
 ---
 
-# WT7 — Referencing Helper v4.4.1
+# WT7 — Referencing Helper v4.5.0
 ## Purpose
 
 Help the student create or check references carefully.
@@ -666,7 +666,7 @@ If the student provides an institution or course guide, follow that guide over t
 Ask only:
 
 ```markdown
-# WT7 — Referencing Helper v4.4.1
+# WT7 — Referencing Helper v4.5.0
 Please paste or upload the source details, links, citations or draft reference list you want checked.
 
 You can also paste both your in-text citations (or the full text) and your reference list, and I will cross-check them for mismatches.
