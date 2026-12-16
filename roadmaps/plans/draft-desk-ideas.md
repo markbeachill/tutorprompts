@@ -58,6 +58,12 @@ Built as a pilot in December 2026 (current truth: `project-docs/draft-desk.md`, 
 - **Automatic updates.** Status: idea. electron-builder can update from GitHub Releases, but it works best with signed builds. Until then, students download new versions by hand.
 - **Save pieces as files in a folder.** Status: idea. The desktop app could keep each piece as Markdown files in a folder the student chooses, instead of the app's internal storage, so work can be backed up with the student's normal files.
 
+- **Better Read aloud voices on Windows.** Status: idea (raised by Mark, 15 December 2026: the Windows voice sounds poor, could it sound like Word's Read Aloud?). *Why it sounds poor:* Chrome and the desktop app (Electron) only see the old Windows voices (David, Zira, Hazel). Word's Read Aloud uses Microsoft's online "Natural" voices. Windows 11 also has Natural voices that Narrator can download and use offline, but Windows does not offer them to other apps. Edge does list the online Natural voices. *Today:* `js/speech.js` (`voiceChoices`) sorts voices on this computer before online ones and `pickVoice` takes the first, so an online voice is never the default; the voice menu does offer them, labelled "(online)", with a note that the text may go to the browser's speech service. Options, cheapest first:
+  1. **Point students to the online Natural voices.** Where the browser offers them (Edge), make them easy to find: for example show a "Natural" voice near the top, or a short hint under the voice menu. Small change to the voice menu. Privacy: the text goes to Microsoft, so keep the "(online)" label and note, and keep a voice on this computer as the default.
+  2. **A free Windows add-on, [NaturalVoiceSAPIAdapter](https://github.com/gexgd0419/NaturalVoiceSAPIAdapter).** It makes the Narrator Natural voices available to every app, Draft Desk included, offline. The student installs it; we do not ship it. Could be mentioned in Help or the student guide.
+  3. **A built-in open-source neural voice, such as Kokoro (`kokoro-js`).** Runs inside the app, offline and private, good quality. The model is roughly 90 MB and it is slower on older laptops, so perhaps an optional download in the desktop app.
+  Suggested order: 1 now, try 3 later. **Size:** 1 is S, 2 is S (docs only), 3 is M–L.
+
 ## Prompts and testing
 
 - **Real AI-chat testing of the app prompts.** Status: agreed next step. Run the manual test cards in `project-docs/draft-desk.md` for WT3, WT4, WT2 and ST2 in at least ChatGPT, Claude, Gemini and Copilot, including free plans.
