@@ -44,15 +44,37 @@
     return problems;
   }
 
+  /* Request options (the manifest's "options"): parts of a template kept only when the
+     student switches them on for one request. Whole-line markers:
+       <!-- OPTION: name -->  ...  <!-- END OPTION -->
+     on is a set, array or object of the names that are on; everything else is off. The
+     marker lines are always removed, so with every option off the prompt is the same as
+     one built without options. Mirrors apply_options in build_prompt_libraries.py. */
+  const OPTION_BLOCK_RE = /^<!-- OPTION: ([a-z_]+) -->\n([\s\S]*?)^<!-- END OPTION -->\n/gm;
+  function optionSet(on) {
+    if (!on) return new Set();
+    if (on instanceof Set) return on;
+    if (Array.isArray(on)) return new Set(on);
+    return new Set(Object.keys(on).filter((k) => on[k]));
+  }
+  function applyOptions(template, on) {
+    const keep = optionSet(on);
+    return String(template).replace(OPTION_BLOCK_RE, (_m, name, body) => (keep.has(name) ? body : ""));
+  }
+
   /* Fill every [[NAME]] in one pass, so text the student wrote is never itself
-     treated as a fill-in line, even if it happens to contain [[SOMETHING]]. */
-  function fillTemplate(template, values, fillIns) {
+     treated as a fill-in line, even if it happens to contain [[SOMETHING]].
+     options: the request options that are on (see applyOptions); a fill-in that belongs to
+     an option that is off needs no value. */
+  function fillTemplate(template, values, fillIns, options) {
     const problems = checkTemplate(template, fillIns);
     if (problems.length) throw new Error("This prompt template does not match Draft Desk: " + problems.join("; "));
+    const on = optionSet(options);
     for (const f of fillIns) {
+      if (f.option && !on.has(f.option)) continue;
       if (!(f.name in values)) throw new Error(`Draft Desk has no value for [[${f.name}]]`);
     }
-    return String(template).replace(FILL_IN_RE, (_m, name) => {
+    return applyOptions(template, on).replace(FILL_IN_RE, (_m, name) => {
       const v = String(values[name]);
       return v.replace(/\r\n?/g, "\n");
     });
@@ -136,7 +158,80 @@
       BRIEF: block(s.brief, "None given."),
       PREVIOUS_TEXT: block(input.previousText, "None. This is the first version sent with this tool."),
       STUDENT_TEXT: block(input.text, ""),
+      PREVIOUS_SUMMARY: block(input.previousSummary, "None."),
     };
+  }
+
+  /* ---------------------------------------------------------------- short summaries
+     With the reply_summary option on, the tutor ends each reply with a short summary
+     between the manifest's short_summary_start and short_summary_end lines, one field a
+     line. Draft Desk keeps it on the feedback step as step.shortSummary (parsed below) and
+     may send it with a later request (previous_summary option). The analysis report reads
+     the same object. */
+  const SHORT_SUMMARY_FIELDS = [
+    { key: "tool", label: "Tool" },
+    { key: "workedOn", label: "Worked on" },
+    { key: "mainPoint", label: "Main point" },
+    { key: "where", label: "Where", list: "," },
+    { key: "nextStep", label: "Next step" },
+    { key: "openPoints", label: "Open points", list: ";" },
+    { key: "attempt", label: "Student's attempt" },
+    { key: "unsure", label: "Tutor unsure about" },
+  ];
+  const SHORT_SUMMARY_MAX = 2000;
+  const NONE_WORDS = /^(none|none yet|nothing|n\/a|-)\.?$/i;
+
+  function shortSummaryBounds(raw, markers) {
+    const start = markers && markers.short_summary_start;
+    const end = markers && markers.short_summary_end;
+    if (!start) return null;
+    const at = raw.lastIndexOf(start);
+    if (at === -1) return null;
+    const from = at + start.length;
+    const stop = end ? raw.indexOf(end, from) : -1;
+    return { at, from, to: stop === -1 ? raw.length : stop, after: stop === -1 ? raw.length : stop + end.length };
+  }
+
+  /* Read a short summary body (the lines between the markers, or text the student edited).
+     Unknown lines are kept in text but not read. Returns null if no field was found. */
+  function readShortSummary(body) {
+    const text = String(body || "").replace(/\r\n?/g, "\n")
+      .split("\n").map((l) => l.replace(/\*\*|__/g, "").replace(/^\s*(?:[-*>]\s+)?/, "").trim()).filter(Boolean)
+      .join("\n").slice(0, SHORT_SUMMARY_MAX);
+    const out = { text };
+    let found = 0;
+    for (const f of SHORT_SUMMARY_FIELDS) {
+      const re = new RegExp("^" + f.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("'", "['’]") + "\\s*:\\s*(.*)$", "im");
+      const m = re.exec(text);
+      const v = m ? m[1].trim() : "";
+      if (m) found++;
+      if (f.list) out[f.key] = v && !NONE_WORDS.test(v) ? v.split(f.list).map((x) => x.trim()).filter(Boolean) : [];
+      else out[f.key] = v;
+    }
+    return found ? out : null;
+  }
+
+  /* The short summary at the end of a reply, or null. If a reply holds more than one (a
+     pasted conversation), the last one is read. */
+  function parseShortSummary(reply, markers) {
+    const raw = String(reply || "").replace(/\r\n?/g, "\n");
+    const b = shortSummaryBounds(raw, markers);
+    return b ? readShortSummary(raw.slice(b.from, b.to)) : null;
+  }
+
+  /* The reply without its short summary (the last one, markers included). */
+  function stripShortSummary(reply, markers) {
+    const raw = String(reply || "").replace(/\r\n?/g, "\n");
+    const b = shortSummaryBounds(raw, markers);
+    if (!b) return raw.trim();
+    return (raw.slice(0, b.at).replace(/(?:\n\s*(?:```\w*|---)\s*)+$/, "") + "\n" + raw.slice(b.after).replace(/^\s*```\s*/, "")).trim();
+  }
+
+  /* The short summary as text to send with a later request (previous_summary option). */
+  function shortSummaryText(summary, info = {}) {
+    if (!summary) return "";
+    const head = [info.toolCode && !/^Tool\s*:/im.test(summary.text) ? `Tool: ${info.toolCode}` : "", info.when ? `From: ${info.when}` : ""].filter(Boolean);
+    return head.concat(String(summary.text || "").trim()).filter(Boolean).join("\n");
   }
 
   /* Gentle length guidance. Returns an array of {level, text}. */
@@ -459,6 +554,13 @@
           `- What was sent: ${step.scope === "whole" ? "the whole piece" : step.scope === "mistake" ? "one mistake from a sentence review, to have it explained" : "a selected passage"} (${formatNumber(step.words)} words)`
         );
         if (step.previousText) L.push("- Included the previous version, as a revision for the tutor to review");
+        const ex = step.options || {};
+        const extrasUsed = [
+          ex.reply_summary ? "asked for a short summary at the end of the reply" : "",
+          ex.previous_summary ? "included a short summary of earlier feedback (shown below)" : "",
+          ex.paragraph_numbers ? "numbered the paragraphs sent ([P1], [P2] …)" : "",
+        ].filter(Boolean);
+        if (extrasUsed.length) L.push(`- Extras: ${extrasUsed.join("; ")}`);
         L.push(`- Settings: ${settingsLine(step.settings)}`);
         L.push(`- Prompt version: v${step.promptVersion || "?"}`);
         L.push(`- How: ${viaLine(step.via)}`);
@@ -467,6 +569,12 @@
         L.push("Text sent:");
         L.push("");
         L.push(quoteBlock(step.text));
+        if (step.previousSummary) {
+          L.push("");
+          L.push("Short summary of earlier feedback sent with it (kept by Draft Desk and checked by the student):");
+          L.push("");
+          L.push(quoteBlock(step.previousSummary));
+        }
       } else if (step.type === "feedback") {
         const label =
           step.kind === "summary"
@@ -493,6 +601,15 @@
           L.push("");
         }
         L.push(quoteBlock(step.text));
+        if (step.shortSummary && step.shortSummary.text) {
+          L.push("");
+          L.push(`Short summary Draft Desk kept from this reply (the AI's own account${step.shortSummary.edited ? ", changed by the student" : ""}):`);
+          L.push("");
+          L.push(quoteBlock(step.shortSummary.text));
+        } else if (step.shortSummaryRemoved) {
+          L.push("");
+          L.push("The student deleted the short summary Draft Desk kept from this reply.");
+        }
         if (step.kind === "sentence_review") {
           const entries = Object.keys(step.review || {})
             .map((n) => Object.assign({ n: Number(n) }, step.review[n]))
@@ -626,6 +743,12 @@
     formatNumber,
     checkTemplate,
     fillTemplate,
+    applyOptions,
+    SHORT_SUMMARY_FIELDS,
+    parseShortSummary,
+    readShortSummary,
+    stripShortSummary,
+    shortSummaryText,
     buildFillValues,
     sendWarnings,
     parseReply,
