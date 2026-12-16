@@ -89,6 +89,7 @@
     <div class="dd-rb-group" data-feature="file-record">
       <div class="dd-rb-btns">
         <button type="button" class="dd-rbb" data-icon="record" data-act="record" title="Download the AI-use record for this draft (.md)">AI-use record</button>
+        <button type="button" class="dd-rbb" data-icon="report" data-act="viewReport" title="A page about this draft for you or your teacher: changes, mistakes, feedback and what you did">Analysis report</button>
         <button type="button" class="dd-rbb dd-rbb-danger" data-icon="trash" data-act="deleteDraft" title="Move this draft to Recently deleted">Delete draft</button>
       </div>
       <span class="dd-rb-cap">Record</span>
@@ -155,6 +156,7 @@
         <button type="button" class="dd-rbb" data-icon="list" id="dd-history-toggle" data-act="showHistory" aria-controls="dd-compare" aria-expanded="true" title="Show every step: versions, what you sent and the feedback">Show history</button>
         <button type="button" class="dd-rbb" id="dd-view-record" data-icon="record" data-act="viewRecord" title="Read the AI-use record for this draft here, then print it or save it">View record</button>
         <button type="button" class="dd-rbb" data-icon="markdown" data-act="record" title="Download the AI-use record for this draft (.md)">Download record</button>
+        <button type="button" class="dd-rbb" id="dd-view-report" data-icon="report" data-act="viewReport" title="A page about this draft for you or your teacher: changes, mistakes, feedback and what you did">Analysis report</button>
       </div>
       <span class="dd-rb-cap">History</span>
     </div>
@@ -707,6 +709,22 @@
   </div>
 </div>
 
+<!-- The analysis report: one page about this draft, for the student or a teacher. Shown in a frame
+     with no scripts; Print and Save as a web page (the same page as one .html file). -->
+<div class="dd-overlay" id="dd-report" hidden>
+  <div class="dd-sheet dd-report-sheet" role="dialog" aria-modal="true" aria-labelledby="dd-report-heading">
+    <div class="dd-sheet-head">
+      <h1 id="dd-report-heading">Analysis report</h1>
+      <span class="dd-bar-gap"></span>
+      <button class="dd-btn dd-btn-small" id="dd-report-print" type="button">Print</button>
+      <button class="dd-btn dd-btn-small" id="dd-report-html" type="button" title="One .html file that opens in any browser, to keep or send to your teacher">Save as a web page</button>
+      <button class="dd-btn dd-btn-primary" data-close type="button">Close</button>
+    </div>
+    <p class="dd-small dd-report-lead">Made from what Draft Desk has saved for this draft. Nothing is sent to an AI. You choose whether to share it.</p>
+    <iframe class="dd-report-frame" id="dd-report-frame" title="Analysis report" sandbox="allow-same-origin allow-modals"></iframe>
+  </div>
+</div>
+
 <!-- About Draft Desk (Help > About): version, new versions, what's new and what it is made with. -->
 <div class="dd-overlay" id="dd-about" hidden>
   <div class="dd-sheet dd-about" role="dialog" aria-modal="true" aria-labelledby="dd-about-heading">
@@ -766,6 +784,7 @@
 <script src="js/editor.js"></script>
 <script src="js/word.js"></script>
 <script src="js/review.js"></script>
+<script src="js/report.js"></script>
 <script src="js/features.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/app.js"></script>

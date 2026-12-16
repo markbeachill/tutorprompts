@@ -32,7 +32,7 @@
     { id: "file-drafts", where: "File", name: "Draft: close this draft, repair paragraph breaks", keep: true },
     { id: "file-edit", where: "File", name: "Edit: cut, copy, paste, select all" },
     { id: "file-save", where: "File", name: "Save: save version, download (.md and Word)", keep: true },
-    { id: "file-record", where: "File", name: "Record: AI-use record, delete this draft" },
+    { id: "file-record", where: "File", name: "Record: AI-use record, analysis report, delete this draft" },
     // ── Draft ──
     { id: "draft-format", where: "Draft", name: "Format: bold, italic, headings, lists" },
     { id: "draft-redraft", where: "Draft", name: "Revise: rewrite beside the original, read aloud" },
@@ -43,7 +43,7 @@
     { id: "draft-screen", where: "Draft", name: "Screen only: font, size, line spacing, width" },
     // ── Versions ──
     { id: "history-versions", where: "Versions", name: "Versions: save, compare (and save a comparison as a web page), go back" },
-    { id: "history-history", where: "Versions", name: "History: show history, view or download the AI-use record" },
+    { id: "history-history", where: "Versions", name: "History: show history, view or download the AI-use record, analysis report" },
     // ── Settings ──
     { id: "set-screen", where: "Settings", name: "Screen: light or dark, plain text or Word-like writing area" },
     { id: "set-ai", where: "Settings", name: "How you use AI" },
