@@ -193,7 +193,7 @@ async function capture() {
         new Script(html.split("<script>")[1].split("</script>")[0]);
         assert.equal(results.get(key),"ready");
         const action = scene[3];
-        if (typeof action === "string" && !action.startsWith("dd-tool-") && action !== "trash" && action !== "word-editor" && !action.startsWith("review-")) {
+        if (typeof action === "string" && !action.startsWith("dd-tool-") && action !== "trash" && action !== "better-voices" && action !== "word-editor" && !action.startsWith("review-")) {
           for (const part of action.split("#")) assert.ok(html.includes('="'+part+'"'),part);
         }
       }

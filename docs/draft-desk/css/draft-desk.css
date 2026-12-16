@@ -877,6 +877,12 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-reader-btns { display: inline-flex; gap: 4px; }
 .dd-reader-pick { display: inline-flex; align-items: center; gap: 5px; font-size: 0.84rem; color: var(--muted); }
 .dd-reader-pick select { max-width: 13em; }
+.dd-voices { border-top: 1px solid var(--line); padding-top: .4rem; margin-top: .6rem; }
+.dd-voices:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+.dd-voices h3 { margin: .3rem 0 .2rem; font-size: 1rem; }
+.dd-voices p { margin: .35rem 0; }
+.dd-voices-tag { font-weight: normal; font-size: .82rem; color: var(--muted); margin-left: .35rem; }
+.dd-voices-state:empty { display: none; }
 .dd-reader-where { font-size: 0.84rem; color: var(--muted); }
 .dd-reader-line { font-size: 0.84rem; }
 .dd-reader-note { color: var(--warn-ink); }

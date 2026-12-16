@@ -613,6 +613,35 @@ test("read aloud: voices on this computer and in the student's English come firs
   assert.equal(SP.cleanRate("1.2"), 1.2);
   assert.equal(SP.cleanRate(7), 1);
 });
+test("read aloud: natural online voices, the built-in voice and the tip", () => {
+  const voices = [
+    { name: "Microsoft Hazel - English (United Kingdom)", lang: "en-GB", localService: true },
+    { name: "Google UK English Female", lang: "en-GB", localService: false },
+    { name: "Microsoft Sonia Online (Natural) - English (United Kingdom)", lang: "en-GB", localService: false },
+    { name: "Microsoft Aria Online (Natural) - English (United States)", lang: "en-US", localService: false },
+  ];
+  const list = SP.voiceChoices(voices, "UK English");
+  assert.deepEqual(list.map((c) => c.kind), ["local", "natural", "online", "natural"], "on this computer, then natural, then other online; this English first");
+  assert.equal(list[1].label, "Microsoft Sonia Online (Natural) - English (United Kingdom) (online)");
+  assert.equal(SP.pickVoice(voices, "UK English").kind, "local", "an online voice is never the default");
+  // The tip appears only while a basic voice on this computer reads and a natural voice is there.
+  assert.match(SP.voiceTip(list, list[0]), /natural voices/);
+  assert.equal(SP.voiceTip(list, list[1]), "");
+  assert.equal(SP.voiceTip(SP.voiceChoices(voices.slice(0, 2), "UK English"), list[0]), "");
+  // The built-in voice: offered (first, and the default) only once it is on this computer.
+  assert.ok(!SP.voiceChoices(voices, "UK English").some((c) => c.kind === "builtin"));
+  const withB = SP.voiceChoices(voices, "UK English", { builtin: true });
+  assert.equal(withB[0].name, "builtin:bf_emma");
+  assert.equal(withB[0].label, "Emma (built-in)");
+  assert.equal(SP.pickVoice(voices, "UK English", "", { builtin: true }).id, "bf_emma");
+  assert.equal(SP.pickVoice(voices, "US English", "", { builtin: true }).id, "af_heart");
+  assert.equal(SP.pickVoice(voices, "Canadian English", "", { builtin: true }).lang, "en-US");
+  assert.equal(SP.pickVoice(voices, "Australian English", "", { builtin: true }).lang, "en-GB");
+  assert.equal(SP.pickVoice(voices, "UK English", "builtin:bm_george", { builtin: true }).id, "bm_george");
+  assert.equal(SP.pickVoice(voices, "US English", "builtin:bm_george", { builtin: true }).id, "af_heart", "a British speaker chosen becomes the first American one");
+  assert.equal(SP.pickVoice(voices, "UK English", "builtin:bf_emma").kind, "local", "removed: back to a voice on this computer");
+  for (const set of Object.values(SP.BUILTIN)) for (const b of set) assert.match(b.id, /^[ab][fm]_[a-z]+$/);
+});
 
 // ── Practice drafts (js/practice.js) ──
 const PR = require("../../docs/draft-desk/js/practice.js");
