@@ -340,7 +340,8 @@ Draft Desk fills `[[NAME]]` lines at the moment the student presses Copy. The li
 | `RETURN_MODE` | line | feedback, or a conversation summary |
 | `BRIEF` | block | assignment brief, or "None given." |
 | `PREVIOUS_TEXT` | block | the version last sent with this tool (revision round), or "None…" |
-| `STUDENT_TEXT` | block | the selection or whole piece |
+| `STUDENT_TEXT` | block | the selection or whole piece (with `[P1]` … labels when the paragraph_numbers option is on) |
+| `PREVIOUS_SUMMARY` | block | inside the `previous_summary` option block only: the short summary of earlier feedback the student chose and checked, or "None." |
 
 Both sides check it:
 
@@ -351,6 +352,39 @@ Both sides check it:
 Settings that would loosen the integrity rules (rewrite permission, "make it submission-ready", no made-up examples) are deliberately not offered.
 
 Changing a fill-in name or the summary markers is a breaking change: update `APP_FILL_INS` (or the marker constants), `03-app-session.md` / `02-paste-back-rules.md`, `core.js` `buildFillValues`, this table and the tests together.
+
+## Request options (extras): short summary, earlier summary, paragraph numbers
+
+Draft Desk 0.16.0 adds three **extras for one request** (R1 to R3 of `roadmaps/plans/draft-desk-prompt-formats.md`, asked for by Mark on 16 December 2026). Each is a tick box on the Ask tutor tab's step 3 (Check options), **off unless the student ticks it, and back to off after every request**. They have not yet had the planned real-chat tests, so they stay off by default until those are done.
+
+| Option | What the student ticks | What changes in the prompt |
+|---|---|---|
+| `reply_summary` (R3) | Ask for a short summary at the end of the reply | A "Short summary for Draft Desk" section asks the tutor to end each reply with the short summary below |
+| `previous_summary` (R1) | Include a short summary of earlier feedback | The summary the student picked (and may have edited) goes in a fenced `EARLIER FEEDBACK SUMMARY` block before the writing, as context only |
+| `paragraph_numbers` (R2) | Number my paragraphs | `[P1]`, `[P2]` … before each paragraph of what is sent (numbered as in the whole draft; headings are not numbered; the draft itself is not changed), and a note asking the tutor to name places by these numbers. Neighbouring context paragraphs are not sent yet |
+
+**How the prompt carries them.** The text for each option sits in `pack-sections/app/03-app-session.md` between whole-line `<!-- OPTION: name -->` and `<!-- END OPTION -->` markers. Unlike delivery blocks, the generator leaves option blocks in the templates; `core.js` `applyOptions` keeps the blocks that are on and drops the rest when it fills the prompt (marker lines always go). So **with every option off, the filled prompt is byte-for-byte what Draft Desk sent before the options existed** (checked for all 108 app prompts when they were added; `test-core.mjs` checks nothing of an option that is off is left, and that an option only adds lines). Option markers are only allowed in `pack-sections/app/` and `app-variants/`; a library build refuses them. The manifest lists `options` (name and label), marks `PREVIOUS_SUMMARY` with `"option": "previous_summary"`, and gives each tool the options it offers (`options: []` for WT4-S, whose reply is already structured and numbered by sentence, and WT5-E, which a button builds). `validate_app_template` checks every option has a block, the fill-in and short summary markers sit inside their option, and that a prompt with every option off is still whole.
+
+**The short summary.** The tutor ends each reply with these lines (the same shape in chat and direct):
+
+```text
+=== DRAFT DESK SHORT SUMMARY ===
+Tool: WT3
+Worked on: the second paragraph
+Main point: one sentence
+Where: P2, P4 (or "the passage sent" / "the whole piece")
+Next step: one sentence
+Open points: up to three, separated by semicolons, or "none"
+Student's attempt: one sentence, or "none yet"
+Tutor unsure about: one sentence, or "nothing"
+=== END DRAFT DESK SHORT SUMMARY ===
+```
+
+It is different from the on-request conversation summary (`=== DRAFT DESK SUMMARY ===`), which is unchanged. The manifest's markers are `short_summary_start` and `short_summary_end`. `core.js` reads it with `parseShortSummary(reply, markers)` (the last one in a reply; tolerant of bold labels, list dashes, curly apostrophes, a code fence and a missing end line) into `{ text, tool, workedOn, mainPoint, where: [], nextStep, openPoints: [], attempt, unsure }`, and `stripShortSummary` takes it off the reply for the feedback card. Draft Desk saves it on the feedback step as **`step.shortSummary`**; `step.text` stays the whole reply, for the AI-use record. The card shows it under the feedback with **Change** and **Delete summary…**: a change sets `shortSummary.edited`, a delete removes it and sets `shortSummaryRemoved`. Only the short summary is reused (by the earlier-summary option and by the analysis report), never the whole feedback. If the student asked for one and none is found, the card says so.
+
+**On the sent step.** Every new sent step has `options` (`{ reply_summary, previous_summary, paragraph_numbers }`, booleans), and `previousSummary` (the text sent) or `numberedText` (the numbered writing) when those options were on, so a direct follow-up resends the same prompt. The AI-use record lists the extras used, the earlier summary sent, and each short summary kept, changed or deleted.
+
+**App-only text.** The three option blocks are Draft Desk-only prompt text. They are meant as format and context only, but they are listed in `roadmaps/plans/draft-desk-app-only-rules.md` for Mark's sign-off, because the earlier summary gives the tutor context it did not have before.
 
 ## Paste-back
 

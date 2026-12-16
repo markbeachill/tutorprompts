@@ -105,13 +105,36 @@ APP_FILL_INS = [
     ("BRIEF", "Assignment brief", "block"),
     ("PREVIOUS_TEXT", "Previous version", "block"),
     ("STUDENT_TEXT", "Student writing", "block"),
+    ("PREVIOUS_SUMMARY", "Short summary of earlier feedback", "block"),
 ]
+# Request options: parts of an app template that Draft Desk keeps only when the student
+# switches them on for one request (all off by default). They sit between whole-line
+# markers in app sources (pack-sections/app/ and app-variants/ only, never tools/ or shared/):
+#   <!-- OPTION: reply_summary -->
+#   ...text for this option only...
+#   <!-- END OPTION -->
+# Unlike delivery blocks, the generator leaves option blocks in the template, and Draft Desk
+# (docs/draft-desk/js/core.js, applyOptions) keeps or drops each one when it fills the
+# prompt. With every option off, the filled prompt is the same as one built without them.
+# name -> label. See project-docs/draft-desk.md, "Request options".
+APP_OPTIONS = {
+    "reply_summary": "Ask for a short summary at the end of the reply",
+    "previous_summary": "Include a short summary of earlier feedback",
+    "paragraph_numbers": "Number the paragraphs ([P1], [P2] ...)",
+}
+# Fill-ins that sit inside an option block: present only when that option is on.
+APP_OPTION_FILL_INS = {"PREVIOUS_SUMMARY": "previous_summary"}
+OPTION_BLOCK_RE = re.compile(r"^<!-- OPTION: ([a-z_]+) -->\n(.*?)^<!-- END OPTION -->\n", re.MULTILINE | re.DOTALL)
+OPTION_MARKER_RE = re.compile(r"<!-- (?:OPTION: [^>]*|END OPTION) -->")
 APP_VARIANT_DIR = SRC / "app-variants"
 # Sentence review replies (app variants with review_screen: sentences) sit between these lines.
 APP_REVIEW_START = "=== DRAFT DESK SENTENCE REVIEW ==="
 APP_REVIEW_END = "=== END DRAFT DESK SENTENCE REVIEW ==="
 APP_SUMMARY_START = "=== DRAFT DESK SUMMARY ==="
 APP_SUMMARY_END = "=== END DRAFT DESK SUMMARY ==="
+# The short summary at the end of a reply (request option reply_summary).
+APP_SHORT_SUMMARY_START = "=== DRAFT DESK SHORT SUMMARY ==="
+APP_SHORT_SUMMARY_END = "=== END DRAFT DESK SHORT SUMMARY ==="
 APP_WRITING_START = "<<<STUDENT WRITING START>>>"
 APP_WRITING_END = "<<<STUDENT WRITING END>>>"
 # Deliveries: each Draft Desk app prompt is built once for each delivery, from one source.
@@ -423,6 +446,27 @@ def resolve_deliveries(text: str, delivery: str | None, where: str) -> str:
     if DELIVERY_MARKER_RE.search(out):
         raise ValueError(f"{where}: unmatched or malformed delivery marker (markers must be whole lines)")
     return out
+
+
+def option_blocks(text: str, where: str) -> List[tuple[str, str]]:
+    """The (name, body) of every request option block in an app template, checked."""
+    found: List[tuple[str, str]] = []
+    for match in OPTION_BLOCK_RE.finditer(text):
+        name, body = match.group(1), match.group(2)
+        if name not in APP_OPTIONS:
+            raise ValueError(f"{where}: unknown option {name!r}; use one of {', '.join(APP_OPTIONS)}")
+        if OPTION_MARKER_RE.search(body):
+            raise ValueError(f"{where}: option blocks cannot be nested")
+        found.append((name, body))
+    if OPTION_MARKER_RE.search(OPTION_BLOCK_RE.sub("", text)):
+        raise ValueError(f"{where}: unmatched or malformed option marker (markers must be whole lines)")
+    return found
+
+
+def apply_options(text: str, on: set[str] | frozenset[str] = frozenset()) -> str:
+    """What Draft Desk does when it fills a prompt (core.js applyOptions): keep the text of the
+    options that are on, drop the rest, and always drop the marker lines."""
+    return OPTION_BLOCK_RE.sub(lambda m: m.group(2) if m.group(1) in on else "", text)
 
 
 def read_source(rel_path: str) -> str:
@@ -793,6 +837,9 @@ def build_pack_from_spec(spec: Dict[str, object], metadata: Dict[str, ToolMeta])
     elif DELIVERY_MARKER_RE.search(output_text):
         # Delivery blocks belong to Draft Desk sources only. A library must never carry one.
         raise ValueError(f"{spec.get('id')}: delivery markers are only allowed in pack-sections/app/ and app-variants/")
+    if not is_app and OPTION_MARKER_RE.search(output_text):
+        # Request options belong to Draft Desk sources only, like delivery blocks.
+        raise ValueError(f"{spec.get('id')}: option markers are only allowed in pack-sections/app/ and app-variants/")
     latest = ROOT / str(spec["latest_output"])
     archive = ROOT / str(spec["archive_output"]) if spec.get("archive_output") else None
     return latest, archive, output_text
@@ -1378,6 +1425,15 @@ def app_recommended_scope(tool: ToolMeta, app: Dict[str, object] | None = None) 
     return "whole" if tool.tool_mode == "tiered_review" or tool.code in whole else "selection"
 
 
+def app_tool_options(variant: Dict[str, str] | None) -> List[str]:
+    """The request options Draft Desk offers for one app prompt. A sentence review (WT4-S)
+    already numbers sentences and replies in its own fixed shape, and a hidden variant
+    (WT5-E) is built by a button, so neither offers any option."""
+    if variant and (variant.get("review_screen") == "sentences" or variant.get("picker") == "hidden"):
+        return []
+    return list(APP_OPTIONS)
+
+
 def validate_app_template(spec: Dict[str, object], text: str, tool: ToolMeta) -> None:
     pack_id = spec.get("id")
     for marker in ("00-manifest.md", "03-launcher.md", "04-router.md", "02-markdown-output-rules.md"):
@@ -1419,6 +1475,23 @@ def validate_app_template(spec: Dict[str, object], text: str, tool: ToolMeta) ->
             raise ValueError(f"App template {pack_id}: the variant block must follow the base tool block")
     if text.index(APP_WRITING_START) < text.index("<!-- FILE: 03-app-session.md -->"):
         raise ValueError(f"App template {pack_id}: the student writing block must sit inside the app-session block")
+    blocks = option_blocks(text, str(pack_id))
+    names = [name for name, _body in blocks]
+    for name in APP_OPTIONS:
+        if name not in names:
+            raise ValueError(f"App template {pack_id}: no block for option {name!r}")
+    for fill, option in APP_OPTION_FILL_INS.items():
+        inside = sum(body.count(f"[[{fill}]]") for name, body in blocks if name == option)
+        if inside != 1:
+            raise ValueError(f"App template {pack_id}: [[{fill}]] must sit inside the {option!r} option block")
+    for marker in (APP_SHORT_SUMMARY_START, APP_SHORT_SUMMARY_END):
+        inside = sum(body.count(marker) for name, body in blocks if name == "reply_summary")
+        if text.count(marker) != 1 or inside != 1:
+            raise ValueError(f"App template {pack_id}: expected {marker!r} once, inside the reply_summary option block")
+    # With every option off, the prompt must still be a whole, valid app prompt.
+    off = apply_options(text)
+    if off.count(APP_WRITING_START) != 1 or not off.rstrip().endswith("<!-- END FILE -->"):
+        raise ValueError(f"App template {pack_id}: an option block cuts into the writing block or the end of the prompt")
     found = re.findall(r"\[\[([A-Z_]+)\]\]", text)
     expected = [name for name, _label, _kind in APP_FILL_INS]
     for name in expected:
@@ -1474,6 +1547,7 @@ def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
                 "description": str(variant["description"]) if variant else tool.launcher_description,  # type: ignore[index]
                 "recommended_scope": app_recommended_scope(tool, app),
             }
+            entry["options"] = app_tool_options(variant)
             if variant:
                 # Draft Desk numbers the sentences it sends ([S1], [S2] ...) and opens
                 # its sentence review screen for replies to this tool.
@@ -1504,10 +1578,18 @@ def build_app_outputs(metadata: Dict[str, ToolMeta]) -> List[tuple[Path, str]]:
             "release_date": release.get("release_date", ""),
             "deliveries": deliveries,
             "fill_in_format": "[[NAME]]",
-            "fill_ins": [{"name": name, "label": label, "kind": kind} for name, label, kind in APP_FILL_INS],
+            "fill_ins": [
+                dict({"name": name, "label": label, "kind": kind},
+                     **({"option": APP_OPTION_FILL_INS[name]} if name in APP_OPTION_FILL_INS else {}))
+                for name, label, kind in APP_FILL_INS
+            ],
+            "option_format": "<!-- OPTION: name --> ... <!-- END OPTION -->",
+            "options": [{"name": name, "label": label} for name, label in APP_OPTIONS.items()],
             "markers": {
                 "summary_start": APP_SUMMARY_START,
                 "summary_end": APP_SUMMARY_END,
+                "short_summary_start": APP_SHORT_SUMMARY_START,
+                "short_summary_end": APP_SHORT_SUMMARY_END,
                 "writing_start": APP_WRITING_START,
                 "writing_end": APP_WRITING_END,
                 "review_start": APP_REVIEW_START,
