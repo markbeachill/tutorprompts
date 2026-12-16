@@ -15,7 +15,8 @@ window.DraftDeskReleases = [
       "Ask the tutor for a short summary at the end of its reply. Draft Desk keeps it under the feedback, where you can change or delete it.",
       "Send a short summary of earlier feedback with your next request, so the tutor knows what you were working on. You see, and can edit, exactly what is sent.",
       "Number your paragraphs in what you send ([P1], [P2] …), so the tutor can say where each point is. Your draft is not changed.",
-      "These extras are new and still being tested, so each one is off unless you tick it on the Check options step, and goes back to off after each request."
+      "These extras are new and still being tested, so each one is off unless you tick it on the Check options step, and goes back to off after each request.",
+      "When you ask for an example or are stuck, a tool that allows it (such as the Style and Clarity Review) may show one clearly labelled example of wording, then ask you to write your own, as the chat libraries do."
     ]
   },
   {
