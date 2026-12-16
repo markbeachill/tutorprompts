@@ -196,7 +196,7 @@ Not recommended now:
    - Each of R1, R2 and R3 is a **switch, per report (per send), default off**.
    - **Take care with R2** (paragraph numbers): it may break replies, so test it hardest.
    - **R3 becomes a compressed summary.** Every reply ends with a short compressed summary, and only that summary is reused later (by R1 in the next round, and by the E1 report), not the whole feedback.
-5. **WT6 after the 4.5.0 re-run** (strong passage, register note): fix in a 4.5.1 library change now, or re-test with a signed-in model first? *Still open.*
+5. **WT6 after the 4.5.0 re-run** (strong passage, register note): fix in a 4.5.1 library change now, or re-test with a signed-in model first? *Mark:* keep it as a to-do for later (`roadmaps/README.md`).
 
 ## 8. The plan after Mark's answers
 
