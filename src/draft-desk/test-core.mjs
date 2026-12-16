@@ -774,7 +774,10 @@ test("analysis report: reads the short summary from the step, or from an older r
   assert.deepEqual(wt2.summary.openPoints, [], "none is no open point");
   assert.ok(!wt2.text.includes("SHORT SUMMARY"), "the full reply is shown without its summary block");
   assert.equal(RP.summaryOf({ text: "No summary here." }), null);
-  assert.equal(RP.summaryOf({ text: "x", shortSummary: null }), null, "a deleted summary stays deleted");
+  const block = "Reply.\n=== DRAFT DESK SHORT SUMMARY ===\nMain point: x\n=== END DRAFT DESK SHORT SUMMARY ===";
+  assert.equal(RP.summaryOf({ text: block, shortSummaryRemoved: true }), null, "a deleted summary stays deleted");
+  assert.equal(RP.summaryOf({ text: block }).lines[0].value, "x");
+  assert.equal(RP.summaryOf({ text: block, shortSummary: { text: "Main point: y", edited: true, where: [], openPoints: [] } }).edited, true);
 });
 test("analysis report: one self-contained page, no scripts, student text escaped", () => {
   const html = RP.buildReport(reportSample(), { C, S, D }, { now: "2026-12-16T10:00:00Z", appVersion: "0.16.0" });
