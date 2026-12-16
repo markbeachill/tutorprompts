@@ -87,18 +87,18 @@
       "description": "suggest the right Writing Tutor tool for a sentence or paragraph before you start.",
       "recommended_scope": "selection",
       "file": "wt1_which_writing_tool_should_i_use_app.md",
-      "characters": 42802,
-      "sha256": "8b22cd8303e4a1c2a453a58154a66202ce476b4e1fd97eae2ba30cbda724ed94",
+      "characters": 43523,
+      "sha256": "b966adab05bb95ea36e3165ba36ab09e663075f2ec9787177b4e3f463ff276a1",
       "deliveries": {
         "chat": {
           "file": "wt1_which_writing_tool_should_i_use_app.md",
-          "characters": 42802,
-          "sha256": "8b22cd8303e4a1c2a453a58154a66202ce476b4e1fd97eae2ba30cbda724ed94"
+          "characters": 43523,
+          "sha256": "b966adab05bb95ea36e3165ba36ab09e663075f2ec9787177b4e3f463ff276a1"
         },
         "direct": {
           "file": "wt1_which_writing_tool_should_i_use_app_direct.md",
-          "characters": 42915,
-          "sha256": "09ac2165c32b2d4f3892ee7a403f54fcb2a5d457423531b2b140701091a433a6"
+          "characters": 43636,
+          "sha256": "c645d68bfe39195b2bde1cf6a741956b39d9fb45ab3586166d09cccae5cc84ae"
         }
       }
     },
@@ -112,18 +112,18 @@
       "description": "make one sentence or paragraph clearer.",
       "recommended_scope": "selection",
       "file": "wt2_clarity_clinic_app.md",
-      "characters": 55398,
-      "sha256": "e4af36003a9adaa5f64776f2946855c5089abf2200913eef2d37fc4358db2c1a",
+      "characters": 56119,
+      "sha256": "1fbaf5b13715183d3dca6f93d3c8054e11cc830b06a8274f882afb7f8c61a723",
       "deliveries": {
         "chat": {
           "file": "wt2_clarity_clinic_app.md",
-          "characters": 55398,
-          "sha256": "e4af36003a9adaa5f64776f2946855c5089abf2200913eef2d37fc4358db2c1a"
+          "characters": 56119,
+          "sha256": "1fbaf5b13715183d3dca6f93d3c8054e11cc830b06a8274f882afb7f8c61a723"
         },
         "direct": {
           "file": "wt2_clarity_clinic_app_direct.md",
-          "characters": 55511,
-          "sha256": "2df5c6fccc9a9a3be26f3640bedb1338d975f2814827fee026adaf820a035767"
+          "characters": 56232,
+          "sha256": "d67726b4c318c5593e7fda0bf0e517b6e6d0918d690b0366b1addfb1d59fc535"
         }
       }
     },
@@ -137,18 +137,18 @@
       "description": "check whether one paragraph gets its idea across.",
       "recommended_scope": "selection",
       "file": "wt3_single_paragraph_analysis_app.md",
-      "characters": 39639,
-      "sha256": "f73e4493be36e9e70b1218095b9aad693fd0fc84fc44f3112a67001ccd4058bf",
+      "characters": 40360,
+      "sha256": "603241acf324d93427d64af6cd45dd4ca973294172160392775b5ba604571f30",
       "deliveries": {
         "chat": {
           "file": "wt3_single_paragraph_analysis_app.md",
-          "characters": 39639,
-          "sha256": "f73e4493be36e9e70b1218095b9aad693fd0fc84fc44f3112a67001ccd4058bf"
+          "characters": 40360,
+          "sha256": "603241acf324d93427d64af6cd45dd4ca973294172160392775b5ba604571f30"
         },
         "direct": {
           "file": "wt3_single_paragraph_analysis_app_direct.md",
-          "characters": 39752,
-          "sha256": "ba9e17cda52b5825f4bf4c3d441fdd247b9fa38b644e61f0335a0159991abd13"
+          "characters": 40473,
+          "sha256": "2d8f6f11b225378973aafd86ccc18419f4a459a8527062a453639001743548b7"
         }
       }
     },
@@ -162,18 +162,18 @@
       "description": "list and explain writing mistakes in grammar, wording, clarity and visible citation formatting.",
       "recommended_scope": "selection",
       "file": "wt4_find_my_mistakes_app.md",
-      "characters": 48166,
-      "sha256": "083ee14a9844a4a48b083ede27dadb03db53b781650b9fce317939bf154d2c6a",
+      "characters": 48887,
+      "sha256": "bdaf75f8bb8aebc0f0d4ff48f5870c8d6375b75c6cdac1404f5ccef4405efd96",
       "deliveries": {
         "chat": {
           "file": "wt4_find_my_mistakes_app.md",
-          "characters": 48166,
-          "sha256": "083ee14a9844a4a48b083ede27dadb03db53b781650b9fce317939bf154d2c6a"
+          "characters": 48887,
+          "sha256": "bdaf75f8bb8aebc0f0d4ff48f5870c8d6375b75c6cdac1404f5ccef4405efd96"
         },
         "direct": {
           "file": "wt4_find_my_mistakes_app_direct.md",
-          "characters": 48279,
-          "sha256": "089314781d0869f78ac0ad79ea7031639f0708a6159bdafe419ecace6838c7d2"
+          "characters": 49000,
+          "sha256": "f057f059f8ec83e77eadecfb21f05ce6ca1aeda7ef471fda8cd7c4eac8f902bd"
         }
       }
     },
@@ -187,18 +187,18 @@
       "description": "teach a mistake pattern interactively or build a copy-ready lesson from WT4 feedback.",
       "recommended_scope": "selection",
       "file": "wt5_teach_me_this_mistake_app.md",
-      "characters": 41761,
-      "sha256": "57d818b83fb0f941dcf87d153e432bab0be02c5d059f88b6775208f3ec2dbbe1",
+      "characters": 42482,
+      "sha256": "221583d0b8c616408586f191ce44129805ef9c8e1096daa4000bc4519bcc4083",
       "deliveries": {
         "chat": {
           "file": "wt5_teach_me_this_mistake_app.md",
-          "characters": 41761,
-          "sha256": "57d818b83fb0f941dcf87d153e432bab0be02c5d059f88b6775208f3ec2dbbe1"
+          "characters": 42482,
+          "sha256": "221583d0b8c616408586f191ce44129805ef9c8e1096daa4000bc4519bcc4083"
         },
         "direct": {
           "file": "wt5_teach_me_this_mistake_app_direct.md",
-          "characters": 41874,
-          "sha256": "b5c13b27c076f47bbac31dc3062a9b79e2c36cb3481c7427968a67e415198b22"
+          "characters": 42595,
+          "sha256": "50ba655d7ecfb2ed630d9bd978ca3eaf5c7d84675b3fd664da5b45188c47caca"
         }
       }
     },
@@ -212,18 +212,18 @@
       "description": "show how to improve readability, tone and style without rewriting your assignment.",
       "recommended_scope": "selection",
       "file": "wt6_style_and_clarity_review_app.md",
-      "characters": 47386,
-      "sha256": "f615f1704418235f7501ca802d9b5e701f6e37c7da133d808c665e3c8dd22946",
+      "characters": 48107,
+      "sha256": "73d485ce81e1dbb9d6c4acaef2d0554834915db76e56916b61fff7d5ec8ca723",
       "deliveries": {
         "chat": {
           "file": "wt6_style_and_clarity_review_app.md",
-          "characters": 47386,
-          "sha256": "f615f1704418235f7501ca802d9b5e701f6e37c7da133d808c665e3c8dd22946"
+          "characters": 48107,
+          "sha256": "73d485ce81e1dbb9d6c4acaef2d0554834915db76e56916b61fff7d5ec8ca723"
         },
         "direct": {
           "file": "wt6_style_and_clarity_review_app_direct.md",
-          "characters": 47499,
-          "sha256": "3747d131dd5c016fca9f448de7a36f52af4da4063d58317c76c9c8bbe2e57212"
+          "characters": 48220,
+          "sha256": "97c7814d91db4f4fed5e93bbae8232a1da2ef7f33d9019043c925991ccf20136"
         }
       }
     },
@@ -237,18 +237,18 @@
       "description": "create or check Harvard-style references.",
       "recommended_scope": "selection",
       "file": "wt7_referencing_helper_app.md",
-      "characters": 36695,
-      "sha256": "789935855c13ffed3232821eb2cb1633574b158ff28d3862fea490d94934ee75",
+      "characters": 37416,
+      "sha256": "1119ba406dfbbfda21c188cf700733152647dc02d5b8727703569c9966913cf4",
       "deliveries": {
         "chat": {
           "file": "wt7_referencing_helper_app.md",
-          "characters": 36695,
-          "sha256": "789935855c13ffed3232821eb2cb1633574b158ff28d3862fea490d94934ee75"
+          "characters": 37416,
+          "sha256": "1119ba406dfbbfda21c188cf700733152647dc02d5b8727703569c9966913cf4"
         },
         "direct": {
           "file": "wt7_referencing_helper_app_direct.md",
-          "characters": 36808,
-          "sha256": "18a152f800cf1933348e4ce67fa62f5f84688c1169a1a99999054e50c4cc5df6"
+          "characters": 37529,
+          "sha256": "141b6fcb6912394168dcee1491c0fc3146477c6c2ac0f9d75590990393cf82d8"
         }
       }
     },
@@ -262,18 +262,18 @@
       "description": "check whether a paraphrase or quotation is accurate, safely credited and integrated into your writing.",
       "recommended_scope": "selection",
       "file": "wt8_paraphrase_and_quotation_workshop_app.md",
-      "characters": 54625,
-      "sha256": "0ad3980c6113963a54a54825095463619241266c446eb402bb75a892b83320c2",
+      "characters": 55346,
+      "sha256": "68836162ae0c9e7fe8adce571b40b07d82a2ef0aaab2cd5ed88a12b156ac747b",
       "deliveries": {
         "chat": {
           "file": "wt8_paraphrase_and_quotation_workshop_app.md",
-          "characters": 54625,
-          "sha256": "0ad3980c6113963a54a54825095463619241266c446eb402bb75a892b83320c2"
+          "characters": 55346,
+          "sha256": "68836162ae0c9e7fe8adce571b40b07d82a2ef0aaab2cd5ed88a12b156ac747b"
         },
         "direct": {
           "file": "wt8_paraphrase_and_quotation_workshop_app_direct.md",
-          "characters": 54738,
-          "sha256": "ef9adae0b953a2304c9a47f3c6d8bd09f7d5b81ae2271ed75b5e225cc06e4ff1"
+          "characters": 55459,
+          "sha256": "0369f7f283b87acdf38e415d30fe652913b8c2f57430d86a011a09a180969310"
         }
       }
     },
@@ -287,18 +287,18 @@
       "description": "test paragraph flow by tracking grammatical subjects and hand-offs between sentences.",
       "recommended_scope": "selection",
       "file": "wt9_flow_and_coherence_the_running_subject_app.md",
-      "characters": 47816,
-      "sha256": "3de4ebcfa6ff8c672341c0f4a745eb90564b2a3fe66c8760dd7326e39826d0ef",
+      "characters": 48537,
+      "sha256": "1ac02c52b4163d1cc7a993aed7365b71f5ac0bf61d3f2cf1ff2d15041d8caba2",
       "deliveries": {
         "chat": {
           "file": "wt9_flow_and_coherence_the_running_subject_app.md",
-          "characters": 47816,
-          "sha256": "3de4ebcfa6ff8c672341c0f4a745eb90564b2a3fe66c8760dd7326e39826d0ef"
+          "characters": 48537,
+          "sha256": "1ac02c52b4163d1cc7a993aed7365b71f5ac0bf61d3f2cf1ff2d15041d8caba2"
         },
         "direct": {
           "file": "wt9_flow_and_coherence_the_running_subject_app_direct.md",
-          "characters": 47929,
-          "sha256": "99aa98222a4f169ab92bdd4590868bda465493ec1e331241aedf61f3a4c91d19"
+          "characters": 48650,
+          "sha256": "3128e52d591c6f37ca691c949fb76ffa05e62ab71e0d5c6618d920cb833e4cf4"
         }
       }
     },
@@ -312,18 +312,18 @@
       "description": "practise finding subjects and verbs in your own sentences.",
       "recommended_scope": "selection",
       "file": "wt10_learn_subjects_parsing_your_own_sentences_app.md",
-      "characters": 42128,
-      "sha256": "3534fe81b5e474830e47044d574f952cf8eb008808e24cb168524ac76facbe7e",
+      "characters": 42849,
+      "sha256": "e3029875e07269bd5b33107e27bba4f4e64f8dd19c08eceae36db7b147c835ec",
       "deliveries": {
         "chat": {
           "file": "wt10_learn_subjects_parsing_your_own_sentences_app.md",
-          "characters": 42128,
-          "sha256": "3534fe81b5e474830e47044d574f952cf8eb008808e24cb168524ac76facbe7e"
+          "characters": 42849,
+          "sha256": "e3029875e07269bd5b33107e27bba4f4e64f8dd19c08eceae36db7b147c835ec"
         },
         "direct": {
           "file": "wt10_learn_subjects_parsing_your_own_sentences_app_direct.md",
-          "characters": 42242,
-          "sha256": "14ae997d87bcfc7111fa7c5f586fbd49f777bec22d6a7ff56a2e48212d8c5a0a"
+          "characters": 42963,
+          "sha256": "cc24a045a0359d2e239057611a2138e098b2461b8059d3384654188b6e0035da"
         }
       }
     },
@@ -337,18 +337,18 @@
       "description": "check how each paragraph works across a whole text.",
       "recommended_scope": "whole",
       "file": "st1_paragraph_structure_review_across_a_whole_draft_app.md",
-      "characters": 41110,
-      "sha256": "0af0b52cabf2ef361a00d9326460ed795d5c8fa8ecd576f7502b99d282681140",
+      "characters": 41831,
+      "sha256": "dcd2fe29a0e85f33255aae7043396783329ed7fa16c029c872c2f52c5bb9ce0f",
       "deliveries": {
         "chat": {
           "file": "st1_paragraph_structure_review_across_a_whole_draft_app.md",
-          "characters": 41110,
-          "sha256": "0af0b52cabf2ef361a00d9326460ed795d5c8fa8ecd576f7502b99d282681140"
+          "characters": 41831,
+          "sha256": "dcd2fe29a0e85f33255aae7043396783329ed7fa16c029c872c2f52c5bb9ce0f"
         },
         "direct": {
           "file": "st1_paragraph_structure_review_across_a_whole_draft_app_direct.md",
-          "characters": 41223,
-          "sha256": "ee181f08d31ab9682e2165df45a8d8eb61243e83a48f0008f7ddec8e89bb0e7a"
+          "characters": 41944,
+          "sha256": "81689226e85fb2189ba4eff0cb431bdd1cb7d0c3421974c1d241d699a0453bfc"
         }
       }
     },
@@ -362,18 +362,18 @@
       "description": "check the structure, order, flow and balance of the whole piece.",
       "recommended_scope": "whole",
       "file": "st2_whole_work_structure_review_app.md",
-      "characters": 38372,
-      "sha256": "00da4faf5a89a554f878b63cb87c27e9401b72a3f2b4690922694aebd8ec04e3",
+      "characters": 39093,
+      "sha256": "1e3fbce64b257489146918d29dfd693960a52d8fad6efe603c5e8eb1c6e6607f",
       "deliveries": {
         "chat": {
           "file": "st2_whole_work_structure_review_app.md",
-          "characters": 38372,
-          "sha256": "00da4faf5a89a554f878b63cb87c27e9401b72a3f2b4690922694aebd8ec04e3"
+          "characters": 39093,
+          "sha256": "1e3fbce64b257489146918d29dfd693960a52d8fad6efe603c5e8eb1c6e6607f"
         },
         "direct": {
           "file": "st2_whole_work_structure_review_app_direct.md",
-          "characters": 38485,
-          "sha256": "26b8b6e4085b83212cc7eea3a473191b7b74ee5e0f0824ad1aecf3a59c25d921"
+          "characters": 39206,
+          "sha256": "eb2881de549c8549f2fbb88977ed1b34a665f1b79b4ce97b11f36b1168b8435b"
         }
       }
     },
@@ -387,18 +387,18 @@
       "description": "check whether the ideas and interpretations make sense.",
       "recommended_scope": "whole",
       "file": "st3_expert_meaning_review_app.md",
-      "characters": 37462,
-      "sha256": "999960899fb7e0d7f3f2cf38c9873aec9921c26b6b12c8e54f297bef78f6c526",
+      "characters": 38183,
+      "sha256": "7439a15533a322e9dc02ce026d0444b52b3259997ab7558557f25fa53678a508",
       "deliveries": {
         "chat": {
           "file": "st3_expert_meaning_review_app.md",
-          "characters": 37462,
-          "sha256": "999960899fb7e0d7f3f2cf38c9873aec9921c26b6b12c8e54f297bef78f6c526"
+          "characters": 38183,
+          "sha256": "7439a15533a322e9dc02ce026d0444b52b3259997ab7558557f25fa53678a508"
         },
         "direct": {
           "file": "st3_expert_meaning_review_app_direct.md",
-          "characters": 37575,
-          "sha256": "0e1744f1ce7c4ebf5b9a5b2db7df86d4a498a40c49dadcb29f2fe83e373ae7d7"
+          "characters": 38296,
+          "sha256": "505198700168bdba665a5d69ded680c56d511b945a94d7633ac047a1d89d0412"
         }
       }
     },
@@ -412,18 +412,18 @@
       "description": "map what each paragraph or section currently does so you can revise the structure yourself.",
       "recommended_scope": "selection",
       "file": "st4_reverse_outline_mapper_app.md",
-      "characters": 35809,
-      "sha256": "b11ce7afa9c4936360c524acac7e52e4b1e03ee349c374f5a77971d784e0d86e",
+      "characters": 36530,
+      "sha256": "ccbbddb22f9dd02fb9e4d027b580dd6247068779d269da6874934510bda6ac55",
       "deliveries": {
         "chat": {
           "file": "st4_reverse_outline_mapper_app.md",
-          "characters": 35809,
-          "sha256": "b11ce7afa9c4936360c524acac7e52e4b1e03ee349c374f5a77971d784e0d86e"
+          "characters": 36530,
+          "sha256": "ccbbddb22f9dd02fb9e4d027b580dd6247068779d269da6874934510bda6ac55"
         },
         "direct": {
           "file": "st4_reverse_outline_mapper_app_direct.md",
-          "characters": 35922,
-          "sha256": "1a58b2c21ae1d6992df4c672273ca91541b3dfcfa8c5d56ff923818ff8a6349c"
+          "characters": 36643,
+          "sha256": "a8d95932a2fae6660485f8bda29295e4a4935a58c7ea6baf4d3e0f97cc800661"
         }
       }
     },
@@ -437,18 +437,18 @@
       "description": "check whether the work answers the task.",
       "recommended_scope": "selection",
       "file": "at1_assignment_brief_checker_app.md",
-      "characters": 35090,
-      "sha256": "b0ebc4eceb275c4a4a7fb88ac2eaff93fb57339af349d872eaed255e1f522401",
+      "characters": 35811,
+      "sha256": "dc2a415ac2d2824b909e29258c229c5cadcc7cad5cde57a48eb72d647cca9829",
       "deliveries": {
         "chat": {
           "file": "at1_assignment_brief_checker_app.md",
-          "characters": 35090,
-          "sha256": "b0ebc4eceb275c4a4a7fb88ac2eaff93fb57339af349d872eaed255e1f522401"
+          "characters": 35811,
+          "sha256": "dc2a415ac2d2824b909e29258c229c5cadcc7cad5cde57a48eb72d647cca9829"
         },
         "direct": {
           "file": "at1_assignment_brief_checker_app_direct.md",
-          "characters": 35203,
-          "sha256": "56fd7298a3ec703376a39ac9cd41a52b4c4798cc0dd13f300dedfbbf026d40b5"
+          "characters": 35924,
+          "sha256": "776880f40c90d68ca7aa7664e4cc54ed8acc2043f1685a740da8fdbe4b69a33a"
         }
       }
     },
@@ -462,18 +462,18 @@
       "description": "identify the claim, supporting points, evidence, assumptions and gaps.",
       "recommended_scope": "selection",
       "file": "at2_argument_map_app.md",
-      "characters": 34162,
-      "sha256": "b2b5e359576bbcdc3a54e4a2c45e7e4afec3b004b973adc1f23e5dee621ed074",
+      "characters": 34883,
+      "sha256": "e51c8bc4c7b94aec39cbd4feea2334f31ce8d9d6b310d135cb4d72d015fc25fb",
       "deliveries": {
         "chat": {
           "file": "at2_argument_map_app.md",
-          "characters": 34162,
-          "sha256": "b2b5e359576bbcdc3a54e4a2c45e7e4afec3b004b973adc1f23e5dee621ed074"
+          "characters": 34883,
+          "sha256": "e51c8bc4c7b94aec39cbd4feea2334f31ce8d9d6b310d135cb4d72d015fc25fb"
         },
         "direct": {
           "file": "at2_argument_map_app_direct.md",
-          "characters": 34275,
-          "sha256": "523e537641b4ea4f799dc0008dc9fc009e0e4fd0e748cdc9243915c6836e48ed"
+          "characters": 34996,
+          "sha256": "151b2c126994c1881d0972bd2922886fda7b03977ccbd6636898bd2b890dde93"
         }
       }
     },
@@ -487,18 +487,18 @@
       "description": "check whether the writing is descriptive or analytical.",
       "recommended_scope": "selection",
       "file": "at3_descriptive_vs_analytical_check_app.md",
-      "characters": 34277,
-      "sha256": "c5a5ef2c8832cdd37d8d4eb20433562fa13e0ffc0711bf627fd95be68afb5a27",
+      "characters": 34998,
+      "sha256": "4e4597a2490f0c00618a7b18dc9c331425ff24c7acd7b29da0b28d16dd02829a",
       "deliveries": {
         "chat": {
           "file": "at3_descriptive_vs_analytical_check_app.md",
-          "characters": 34277,
-          "sha256": "c5a5ef2c8832cdd37d8d4eb20433562fa13e0ffc0711bf627fd95be68afb5a27"
+          "characters": 34998,
+          "sha256": "4e4597a2490f0c00618a7b18dc9c331425ff24c7acd7b29da0b28d16dd02829a"
         },
         "direct": {
           "file": "at3_descriptive_vs_analytical_check_app_direct.md",
-          "characters": 34390,
-          "sha256": "052a893d3ebc58875ed0b088d8ab74df250f4f344eb790f3130d6512b8f3af44"
+          "characters": 35111,
+          "sha256": "b0ec497c3615e6f81e052ce13b0e3eb54f181113c7982a9f3df614cae98fc862"
         }
       }
     },
@@ -512,18 +512,18 @@
       "description": "identify claims that need evidence.",
       "recommended_scope": "selection",
       "file": "at4_evidence_gap_checker_app.md",
-      "characters": 34152,
-      "sha256": "b803ea2fa4ddbd322fc3c5796918d756c8ac17c56a917d04f4fd091dbf2261d4",
+      "characters": 34873,
+      "sha256": "3d74cf92c77cac655c85fbc4162a65d3116c4f941b5bed93c9870daec57f95aa",
       "deliveries": {
         "chat": {
           "file": "at4_evidence_gap_checker_app.md",
-          "characters": 34152,
-          "sha256": "b803ea2fa4ddbd322fc3c5796918d756c8ac17c56a917d04f4fd091dbf2261d4"
+          "characters": 34873,
+          "sha256": "3d74cf92c77cac655c85fbc4162a65d3116c4f941b5bed93c9870daec57f95aa"
         },
         "direct": {
           "file": "at4_evidence_gap_checker_app_direct.md",
-          "characters": 34265,
-          "sha256": "404944ce110f83028a12e5f60013ef9b039912323f5de82a3bdbc0c07b6a2ca5"
+          "characters": 34986,
+          "sha256": "0626446b1dc34e7d7903333ddef9a237b2ac37922d81085934574d0f8f0bdc75"
         }
       }
     },
@@ -537,18 +537,18 @@
       "description": "check whether key concepts are defined and used clearly.",
       "recommended_scope": "selection",
       "file": "at5_concept_clarity_checker_app.md",
-      "characters": 33990,
-      "sha256": "606d0f8f17e8b2160d9efd63d3392cc7c7edc6c890e6579d8024cd9dfe4c3213",
+      "characters": 34711,
+      "sha256": "10df1affe894192751a4d98e8b15c19bf92a77f0f3b598729f567db538c89bec",
       "deliveries": {
         "chat": {
           "file": "at5_concept_clarity_checker_app.md",
-          "characters": 33990,
-          "sha256": "606d0f8f17e8b2160d9efd63d3392cc7c7edc6c890e6579d8024cd9dfe4c3213"
+          "characters": 34711,
+          "sha256": "10df1affe894192751a4d98e8b15c19bf92a77f0f3b598729f567db538c89bec"
         },
         "direct": {
           "file": "at5_concept_clarity_checker_app_direct.md",
-          "characters": 34103,
-          "sha256": "c370a31e7f232882e2a0e12a67e762587897962441bbd7ef1efdc695ea5d34a4"
+          "characters": 34824,
+          "sha256": "2a987c354df3a404aac2d98c3a7249106406fcb4ba2a26846bb92a667f479eb2"
         }
       }
     },
@@ -562,18 +562,18 @@
       "description": "review how sources are used.",
       "recommended_scope": "selection",
       "file": "at6_literature_use_checker_app.md",
-      "characters": 34438,
-      "sha256": "9057b1ac9c8c4e3608985ea8d324cf520adf31bccfd6117a04c51381a1264401",
+      "characters": 35159,
+      "sha256": "f82cc0e97fe9b0b4a279159f88c1cf6edacf47ec9bb16ae02231b6315e655ceb",
       "deliveries": {
         "chat": {
           "file": "at6_literature_use_checker_app.md",
-          "characters": 34438,
-          "sha256": "9057b1ac9c8c4e3608985ea8d324cf520adf31bccfd6117a04c51381a1264401"
+          "characters": 35159,
+          "sha256": "f82cc0e97fe9b0b4a279159f88c1cf6edacf47ec9bb16ae02231b6315e655ceb"
         },
         "direct": {
           "file": "at6_literature_use_checker_app_direct.md",
-          "characters": 34551,
-          "sha256": "2ef944458f5966c079ba4fcb57ce4b5a3151d548985415250cab5ed375f53ca1"
+          "characters": 35272,
+          "sha256": "fab463adedf5ce982371de42449ed1e9438a8e5090277df139a377df8277d57c"
         }
       }
     },
@@ -587,18 +587,18 @@
       "description": "identify possible objections and limitations.",
       "recommended_scope": "whole",
       "file": "at7_counterargument_and_limitations_checker_app.md",
-      "characters": 36314,
-      "sha256": "dbd8680efb11283350c522d7372b67ed99b0f247ab4db2afac63db33fe9138b5",
+      "characters": 37035,
+      "sha256": "aa023092f265c713e8ffa20a0bae4a28d05a88083121242d1e4148fdbadb15ef",
       "deliveries": {
         "chat": {
           "file": "at7_counterargument_and_limitations_checker_app.md",
-          "characters": 36314,
-          "sha256": "dbd8680efb11283350c522d7372b67ed99b0f247ab4db2afac63db33fe9138b5"
+          "characters": 37035,
+          "sha256": "aa023092f265c713e8ffa20a0bae4a28d05a88083121242d1e4148fdbadb15ef"
         },
         "direct": {
           "file": "at7_counterargument_and_limitations_checker_app_direct.md",
-          "characters": 36427,
-          "sha256": "8d0d87537b5831518325000cdb6003a44ce3848e01264b0f437794500abaed2c"
+          "characters": 37148,
+          "sha256": "6eb1a76a86e5d1ec75ab8b4153902bb025329f21d94a2fa6c543d2a361407979"
         }
       }
     },
@@ -612,18 +612,18 @@
       "description": "check whether sources look credible, relevant and suitable.",
       "recommended_scope": "selection",
       "file": "at8_source_reliability_checker_app.md",
-      "characters": 34845,
-      "sha256": "3934443e96d09e62eecccd306e9e44dcd14776467f939487a2cf2d7b49c5fd44",
+      "characters": 35566,
+      "sha256": "d87e85bf343257e5fa39e65dae0c565ef8d0c770e5d48b29112638cb166c57fc",
       "deliveries": {
         "chat": {
           "file": "at8_source_reliability_checker_app.md",
-          "characters": 34845,
-          "sha256": "3934443e96d09e62eecccd306e9e44dcd14776467f939487a2cf2d7b49c5fd44"
+          "characters": 35566,
+          "sha256": "d87e85bf343257e5fa39e65dae0c565ef8d0c770e5d48b29112638cb166c57fc"
         },
         "direct": {
           "file": "at8_source_reliability_checker_app_direct.md",
-          "characters": 34958,
-          "sha256": "1e927fbc101bb778a86830902229470e98687cce8335c91ea07330bccecc3212"
+          "characters": 35679,
+          "sha256": "c797b1dc1d39c3b5db6284e2783acbe07b156bd3cc5a2dbbb860b76f864fb230"
         }
       }
     },
@@ -637,18 +637,18 @@
       "description": "challenge the argument from sceptical, opposing, picky or ideological viewpoints.",
       "recommended_scope": "whole",
       "file": "at9_critical_opponent_review_app.md",
-      "characters": 39388,
-      "sha256": "fd7dc8a42e2867efe5cb40f83cd72e33f50810a77d714b7b36bfa426ea3818dd",
+      "characters": 40109,
+      "sha256": "e85bcf3a6edf5a35784805f256777320414af803974c181890e096f932265db7",
       "deliveries": {
         "chat": {
           "file": "at9_critical_opponent_review_app.md",
-          "characters": 39388,
-          "sha256": "fd7dc8a42e2867efe5cb40f83cd72e33f50810a77d714b7b36bfa426ea3818dd"
+          "characters": 40109,
+          "sha256": "e85bcf3a6edf5a35784805f256777320414af803974c181890e096f932265db7"
         },
         "direct": {
           "file": "at9_critical_opponent_review_app_direct.md",
-          "characters": 39501,
-          "sha256": "64e95a4507c476bfa5cd317cc32467cee4470a7f6a93650a774c79a658165ca1"
+          "characters": 40222,
+          "sha256": "4afb7010ccef2e11944fd1103c82a454708ade2485caa05d19ba998baed6ab84"
         }
       }
     },
@@ -662,18 +662,18 @@
       "description": "discuss a topic through one-question-at-a-time questioning.",
       "recommended_scope": "selection",
       "file": "at10_socratic_tutor_app.md",
-      "characters": 36649,
-      "sha256": "560c402907b04de0acbc055215116256ce4754a9a7b4590ce04463c305ef1da6",
+      "characters": 37370,
+      "sha256": "5ed2135cf5f7bd676655391c1410c203e501672223dc558755c2f84f4b3fc7b1",
       "deliveries": {
         "chat": {
           "file": "at10_socratic_tutor_app.md",
-          "characters": 36649,
-          "sha256": "560c402907b04de0acbc055215116256ce4754a9a7b4590ce04463c305ef1da6"
+          "characters": 37370,
+          "sha256": "5ed2135cf5f7bd676655391c1410c203e501672223dc558755c2f84f4b3fc7b1"
         },
         "direct": {
           "file": "at10_socratic_tutor_app_direct.md",
-          "characters": 36763,
-          "sha256": "5ba5868153d05fdc3ab96587360780e80d79770c66d62a9c42c1d3c44b8953f5"
+          "characters": 37484,
+          "sha256": "15f3aa284612bf063278834f6d85610abc698fb9d7227a8f37584c0350ce262f"
         }
       }
     },
@@ -687,18 +687,18 @@
       "description": "check whether your research question, aim and objectives align.",
       "recommended_scope": "selection",
       "file": "rp1_research_question_aim_and_objectives_checker_app.md",
-      "characters": 35112,
-      "sha256": "fb277e7c0430723d05129ca276b18fde262beabf27c94edc8ad109bc075594a2",
+      "characters": 35833,
+      "sha256": "7e97f2a6f50c3cb0b22f69894221ad8f8936f5e3e607995d101fecbeddf6630b",
       "deliveries": {
         "chat": {
           "file": "rp1_research_question_aim_and_objectives_checker_app.md",
-          "characters": 35112,
-          "sha256": "fb277e7c0430723d05129ca276b18fde262beabf27c94edc8ad109bc075594a2"
+          "characters": 35833,
+          "sha256": "7e97f2a6f50c3cb0b22f69894221ad8f8936f5e3e607995d101fecbeddf6630b"
         },
         "direct": {
           "file": "rp1_research_question_aim_and_objectives_checker_app_direct.md",
-          "characters": 35225,
-          "sha256": "6f3f950c4927a9c8d5ccbafa22bc5246155d4b8b40570fdc6e72f415d3462183"
+          "characters": 35946,
+          "sha256": "597c8039d4f0b4f20040bf74108393d10be206515f952362ba2df55b3e6ab359"
         }
       }
     },
@@ -712,18 +712,18 @@
       "description": "check whether the method fits the research question.",
       "recommended_scope": "selection",
       "file": "rp2_methodology_fit_checker_app.md",
-      "characters": 34638,
-      "sha256": "b86fe0b40a610aebe675389c3c226ce4fa46665e65d22bd0992b777dc112dd85",
+      "characters": 35359,
+      "sha256": "aab0be8b7b231b073e288d67a7e40af8c9f2b0e150cc9a431f7d606c02a1c528",
       "deliveries": {
         "chat": {
           "file": "rp2_methodology_fit_checker_app.md",
-          "characters": 34638,
-          "sha256": "b86fe0b40a610aebe675389c3c226ce4fa46665e65d22bd0992b777dc112dd85"
+          "characters": 35359,
+          "sha256": "aab0be8b7b231b073e288d67a7e40af8c9f2b0e150cc9a431f7d606c02a1c528"
         },
         "direct": {
           "file": "rp2_methodology_fit_checker_app_direct.md",
-          "characters": 34751,
-          "sha256": "9f1567202c3519c4f6fc6e2eb482a4bb6cbaf853273ea14b644faae2868921ed"
+          "characters": 35472,
+          "sha256": "15d9a2cbd6f9489b166876a7749d41fdc3efa0c9b7e3059018beff9b9396427a"
         }
       }
     },
@@ -737,18 +737,18 @@
       "description": "review a proposal as a critical supervisor.",
       "recommended_scope": "selection",
       "file": "rp3_critical_research_supervisor_review_app.md",
-      "characters": 35732,
-      "sha256": "62797f3f5d1af3a121c52dffc37ff669f7f0eb5d1a477cbf81ae958bc7418480",
+      "characters": 36453,
+      "sha256": "16e46f70ae2863ff81e3594eb61030b1dd122cf082921e613a7489b2924c04ea",
       "deliveries": {
         "chat": {
           "file": "rp3_critical_research_supervisor_review_app.md",
-          "characters": 35732,
-          "sha256": "62797f3f5d1af3a121c52dffc37ff669f7f0eb5d1a477cbf81ae958bc7418480"
+          "characters": 36453,
+          "sha256": "16e46f70ae2863ff81e3594eb61030b1dd122cf082921e613a7489b2924c04ea"
         },
         "direct": {
           "file": "rp3_critical_research_supervisor_review_app_direct.md",
-          "characters": 35845,
-          "sha256": "05336f6ed0bd50e8baf916746056474626fb57a497261647769691183adb6772"
+          "characters": 36566,
+          "sha256": "8464c76d058204a2becf01a376c4c0b3fc7c52c12baaa6b9a74b5fefb242bdb9"
         }
       }
     },
@@ -762,18 +762,18 @@
       "description": "ask supervisor-style questions one at a time.",
       "recommended_scope": "selection",
       "file": "rp4_viva_or_supervisor_practice_app.md",
-      "characters": 34317,
-      "sha256": "3447304bc95f09721d52b64bf214d9024f199c8049845d47c8997551d7b35451",
+      "characters": 35038,
+      "sha256": "c17eb1930fac9fea0cc968cce6705233b9207964dec6591fa499063f10e7df61",
       "deliveries": {
         "chat": {
           "file": "rp4_viva_or_supervisor_practice_app.md",
-          "characters": 34317,
-          "sha256": "3447304bc95f09721d52b64bf214d9024f199c8049845d47c8997551d7b35451"
+          "characters": 35038,
+          "sha256": "c17eb1930fac9fea0cc968cce6705233b9207964dec6591fa499063f10e7df61"
         },
         "direct": {
           "file": "rp4_viva_or_supervisor_practice_app_direct.md",
-          "characters": 34430,
-          "sha256": "29a525c5242bf2420c4a0def944db57ea764736b936a064b848f60cf2590f138"
+          "characters": 35151,
+          "sha256": "9ac0a627d823b1cf14d9d7077a22f114ed7682e810c508bea405fba1a5c09f1a"
         }
       }
     },
@@ -787,18 +787,18 @@
       "description": "develop possible research topics.",
       "recommended_scope": "selection",
       "file": "rp5_guided_topic_brainstorming_app.md",
-      "characters": 34571,
-      "sha256": "1972cf91931d2db79316705214c8f54736cf3c875303dda57bd5c19b8e575f28",
+      "characters": 35292,
+      "sha256": "cc136d3a5e90f93bb1b7af7003a868ee05d5e0d4d7697a15951c236cafba0013",
       "deliveries": {
         "chat": {
           "file": "rp5_guided_topic_brainstorming_app.md",
-          "characters": 34571,
-          "sha256": "1972cf91931d2db79316705214c8f54736cf3c875303dda57bd5c19b8e575f28"
+          "characters": 35292,
+          "sha256": "cc136d3a5e90f93bb1b7af7003a868ee05d5e0d4d7697a15951c236cafba0013"
         },
         "direct": {
           "file": "rp5_guided_topic_brainstorming_app_direct.md",
-          "characters": 34684,
-          "sha256": "7fcd4261cc575cc2c9d49465d46121fc58913a95618f9dc10b7f5d9a64f1e1d1"
+          "characters": 35405,
+          "sha256": "e975b88835bdb90e186a036280cfdc6f295c7ac2c41bacb4ab60ec9d3851b817"
         }
       }
     },
@@ -812,18 +812,18 @@
       "description": "turn feedback or draft concerns into a revision plan.",
       "recommended_scope": "selection",
       "file": "sw1_revision_plan_app.md",
-      "characters": 33887,
-      "sha256": "9e7f03c01f3f32a5327982e7daa621ae63bba6f45c409b7c93d975952f9767de",
+      "characters": 34608,
+      "sha256": "f324165ed0f8ba5879f69f9b3decee85a31eb76286bd24ddf5a497462db06ab7",
       "deliveries": {
         "chat": {
           "file": "sw1_revision_plan_app.md",
-          "characters": 33887,
-          "sha256": "9e7f03c01f3f32a5327982e7daa621ae63bba6f45c409b7c93d975952f9767de"
+          "characters": 34608,
+          "sha256": "f324165ed0f8ba5879f69f9b3decee85a31eb76286bd24ddf5a497462db06ab7"
         },
         "direct": {
           "file": "sw1_revision_plan_app_direct.md",
-          "characters": 34000,
-          "sha256": "b606d387471b99768b781d3b7f5c5d7bfb83b2b2eed133f29a0300abc2d30400"
+          "characters": 34721,
+          "sha256": "1c03cf3dfa8ee8919fc9abbb14a6ebb3d439051171ec764ab0043e1a80bad9de"
         }
       }
     },
@@ -837,18 +837,18 @@
       "description": "convert human tutor feedback into practical actions.",
       "recommended_scope": "selection",
       "file": "sw2_tutor_feedback_to_action_plan_app.md",
-      "characters": 33944,
-      "sha256": "64976caa135917a5189af8d86df3779bc00bfdff553472597333a627558bb17e",
+      "characters": 34665,
+      "sha256": "b7afb69879f4e936ccdddb5e4342e65ae4fef63887175a8f7fd00e3992e35be3",
       "deliveries": {
         "chat": {
           "file": "sw2_tutor_feedback_to_action_plan_app.md",
-          "characters": 33944,
-          "sha256": "64976caa135917a5189af8d86df3779bc00bfdff553472597333a627558bb17e"
+          "characters": 34665,
+          "sha256": "b7afb69879f4e936ccdddb5e4342e65ae4fef63887175a8f7fd00e3992e35be3"
         },
         "direct": {
           "file": "sw2_tutor_feedback_to_action_plan_app_direct.md",
-          "characters": 34057,
-          "sha256": "5b4c976e12658771c6d905d0f5b0454b8ddb3e93ca3f1c5e643dadc99102ace5"
+          "characters": 34778,
+          "sha256": "5fdb4d079ce4f0f3ffc92e83e72de6fd328894938cd71220dabbc674917d1c90"
         }
       }
     },
@@ -862,18 +862,18 @@
       "description": "record AI use honestly.",
       "recommended_scope": "selection",
       "file": "sw3_ai_use_record_app.md",
-      "characters": 34007,
-      "sha256": "de8eeeee0ff71ccb562d8511577ae0b4ad9681e71d64d74480a70f79be5a9904",
+      "characters": 34728,
+      "sha256": "f1f721c9d4015331ab5ebfc2d6c7509e69049e9c83034d2113b93ebea7880aa1",
       "deliveries": {
         "chat": {
           "file": "sw3_ai_use_record_app.md",
-          "characters": 34007,
-          "sha256": "de8eeeee0ff71ccb562d8511577ae0b4ad9681e71d64d74480a70f79be5a9904"
+          "characters": 34728,
+          "sha256": "f1f721c9d4015331ab5ebfc2d6c7509e69049e9c83034d2113b93ebea7880aa1"
         },
         "direct": {
           "file": "sw3_ai_use_record_app_direct.md",
-          "characters": 34120,
-          "sha256": "d7d71a6701283374ec37db80142b3bf7f7a919bc31164dd908149861e8c89aa3"
+          "characters": 34841,
+          "sha256": "a40417194bf0dde0c326da719e025a4cf744c8f2258445d7ae4f01764dae3a7a"
         }
       }
     }

@@ -202,7 +202,7 @@ Not recommended now:
 
 | # | What | Status |
 |---|---|---|
-| R5 | Paste-back rules follow the libraries: one labelled model only where the tool allows it, on request or when stuck. | Agreed, not built. App-only. |
+| R5 | Paste-back rules follow the libraries: one labelled model only where the tool allows it, on request or when stuck. | Built (16 December 2026). App-only. WT3-P still open. |
 | R3 | A **compressed summary** at the end of every reply, in a fixed short shape (chat: labelled lines between markers, like WT4-S; direct: one JSON line). It is the only part of a reply that Draft Desk reuses. Switch per send, default off. | Agreed, after real-chat tests. |
 | R1 | Carry the last reply's **compressed summary** (not the whole feedback) into the next round as `[[PREVIOUS_FEEDBACK]]`, inside the fenced blocks. Switch per send, default off. Student can see and delete what is carried. | Agreed, after real-chat tests. Contract change. |
 | R2 | Paragraph numbers and neighbouring context for every tool. Switch per send, default off. Test across all 19 tools before it is offered. | Agreed, with caution. |
