@@ -1044,6 +1044,11 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-home-backup-btns { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .dd-home-backup-btns[hidden] { display: none; }
 
+/* The analysis report, shown in a frame (the page brings its own styles). */
+.dd-report-sheet { max-width: 1100px; display: flex; flex-direction: column; height: 88vh; }
+.dd-report-lead { margin: 0 0 8px; }
+.dd-report-frame { flex: 1; width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+
 /* The AI-use record, read in the app. */
 .dd-record-sheet { max-width: 900px; }
 .dd-record-body { line-height: 1.55; }
