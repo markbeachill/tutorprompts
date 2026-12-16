@@ -723,5 +723,92 @@ test("levels: ids, older names and the LEVEL line", () => {
   assert.equal(C.buildFillValues({ settings: { level: "Night school" } }).LEVEL, "Night school");
 });
 
+// ── Request options (extras): short summary, earlier summary, paragraph numbers ──
+test("request options: off by default and leave no trace; on adds only their own text", () => {
+  assert.deepEqual(P.options.map((o) => o.name), ["reply_summary", "previous_summary", "paragraph_numbers"]);
+  assert.equal(P.fill_ins.find((f) => f.name === "PREVIOUS_SUMMARY").option, "previous_summary");
+  for (const t of P.tools) {
+    const offered = t.base_code === "WT4" || t.picker === "hidden" ? [] : ["reply_summary", "previous_summary", "paragraph_numbers"];
+    assert.deepEqual(t.options, offered, t.code + " options offered");
+    for (const tpl of [t.template, t.templates.direct]) {
+      const values = C.buildFillValues({ settings: {}, scope: "whole", text: student });
+      const off = C.fillTemplate(tpl, values, P.fill_ins);
+      assert.equal(off, C.fillTemplate(tpl, values, P.fill_ins, {}), t.code);
+      assert.ok(!/<!-- (OPTION|END OPTION)/.test(off), t.code + " no option markers left");
+      assert.ok(!off.includes(P.markers.short_summary_start) && !off.includes("EARLIER FEEDBACK SUMMARY") && !off.includes("[P1]"), t.code + " nothing from an option that is off");
+      // A fill-in inside an option that is off needs no value.
+      const { PREVIOUS_SUMMARY, ...rest } = values;
+      assert.equal(C.fillTemplate(tpl, rest, P.fill_ins), off);
+      const on = C.fillTemplate(tpl, Object.assign({}, values, { PREVIOUS_SUMMARY: "Tool: WT3\nNext step: link P2 to P3." }), P.fill_ins, ["reply_summary", "previous_summary", "paragraph_numbers"]);
+      assert.equal(on.split(P.markers.short_summary_start).length, 2, t.code + " short summary shape once");
+      assert.ok(on.includes("<<<EARLIER FEEDBACK SUMMARY START>>>\nTool: WT3\nNext step: link P2 to P3.\n<<<EARLIER FEEDBACK SUMMARY END>>>"), t.code);
+      assert.ok(on.includes("such as [P1] or [P2]"), t.code);
+      // Each option adds text and takes none away: the off prompt is the on prompt with lines removed.
+      const left = on.split("\n");
+      let i = 0;
+      for (const line of off.split("\n")) {
+        while (i < left.length && left[i] !== line) i++;
+        assert.ok(i < left.length, t.code + " off line missing from on prompt: " + line);
+        i++;
+      }
+      // The student's writing still comes last.
+      assert.ok(on.indexOf(P.markers.writing_start) > on.indexOf("EARLIER FEEDBACK SUMMARY END"), t.code);
+    }
+  }
+  assert.throws(() => C.fillTemplate(P.tools[0].template, (({ PREVIOUS_SUMMARY, ...r }) => r)(C.buildFillValues({ settings: {}, text: "x" })), P.fill_ins, { previous_summary: true }), /PREVIOUS_SUMMARY/);
+});
+
+test("short summary: read from a reply, stripped from the card, ready to send again", () => {
+  const m = P.markers;
+  const reply = [
+    "## What works", "Your claim is clear.", "", "> Stuck? Type `help`.", "",
+    m.short_summary_start,
+    "Tool: WT3", "**Worked on:** paragraph 2", "Main point: The claim needs a link to the evidence.", "Where: P2, P4",
+    "Next step: Add one sentence linking the statistic to your claim.", "Open points: evidence thin; topic sentence vague; none",
+    "Student’s attempt: none yet", "Tutor unsure about: nothing", m.short_summary_end, "",
+  ].join("\r\n");
+  const s = C.parseShortSummary(reply, m);
+  assert.equal(s.tool, "WT3");
+  assert.equal(s.workedOn, "paragraph 2");
+  assert.deepEqual(s.where, ["P2", "P4"]);
+  assert.deepEqual(s.openPoints, ["evidence thin", "topic sentence vague", "none"]);
+  assert.equal(s.attempt, "none yet");
+  assert.equal(s.unsure, "nothing");
+  assert.ok(s.text.startsWith("Tool: WT3\nWorked on: paragraph 2\n"));
+  assert.equal(C.stripShortSummary(reply, m), "## What works\nYour claim is clear.\n\n> Stuck? Type `help`.");
+  assert.equal(C.parseShortSummary("No summary here.", m), null);
+  assert.equal(C.stripShortSummary("  No summary here. ", m), "No summary here.");
+  // A chat app that wraps it in a code block, or no end line.
+  const fenced = "Feedback.\n\n```\n" + m.short_summary_start + "\nMain point: x\n" + m.short_summary_end + "\n```";
+  assert.equal(C.stripShortSummary(fenced, m), "Feedback.");
+  assert.equal(C.parseShortSummary("a\n" + m.short_summary_start + "\nNext step: y", m).nextStep, "y");
+  assert.deepEqual(C.parseShortSummary("a\n" + m.short_summary_start + "\nWhere: none\n" + m.short_summary_end, m).where, []);
+  // What is sent with a later request.
+  assert.equal(C.shortSummaryText(s, { toolCode: "WT3", when: "16 Dec 2026" }), "From: 16 Dec 2026\n" + s.text);
+  assert.equal(C.shortSummaryText({ text: "Next step: y" }, { toolCode: "WT2" }), "Tool: WT2\nNext step: y");
+  assert.equal(C.readShortSummary("just words"), null);
+  // The AI-use record keeps the reply whole and shows the summary and the extras.
+  const piece = { title: "T", created: "2026-12-16T10:00:00Z", text: "x", steps: [
+    { type: "sent", time: "2026-12-16T10:00:00Z", toolCode: "WT3", toolTitle: "Single", scope: "whole", words: 1, text: "x", settings: {}, options: { reply_summary: true, previous_summary: true, paragraph_numbers: false }, previousSummary: "Next step: y" },
+    { type: "feedback", time: "2026-12-16T10:01:00Z", toolCode: "WT3", text: reply, shortSummary: s },
+    { type: "feedback", time: "2026-12-16T10:02:00Z", toolCode: "WT3", text: "z", shortSummaryRemoved: true },
+  ] };
+  const rec = C.buildRecordMarkdown(piece);
+  assert.ok(rec.includes("- Extras: asked for a short summary at the end of the reply; included a short summary of earlier feedback (shown below)"));
+  assert.ok(rec.includes("> Next step: y"));
+  assert.ok(rec.includes("Short summary Draft Desk kept from this reply (the AI's own account):"));
+  assert.ok(rec.includes("The student deleted the short summary"));
+});
+
+test("paragraph numbers: whole draft or a selection, numbered as in the whole draft", () => {
+  const t = "# Title\n\nFirst para here.\nstill first.\n\nSecond para.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nThird.";
+  assert.equal(S.numberParagraphs(t), "# Title\n\n[P1] First para here.\nstill first.\n\n[P2] Second para.\n\n[P3] | a | b |\n|---|---|\n| 1 | 2 |\n\n[P4] Third.");
+  const from = t.indexOf("still");
+  assert.equal(S.numberParagraphs(t, from, t.indexOf("Second") + 6), "[P1] still first.\n\n[P2] Second");
+  assert.equal(S.numberParagraphs(t, t.indexOf("Third"), t.length), "[P4] Third.");
+  assert.equal(S.numberParagraphs(t, t.indexOf("\n\nSecond"), t.indexOf("Second") + 6), "\n\n[P2] Second");
+  assert.equal(S.numberParagraphs(""), "");
+});
+
 await Promise.all(pending);
 console.log(`\n${passed} Draft Desk tests passed.`);
