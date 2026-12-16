@@ -322,6 +322,15 @@ a.dd-btn { text-decoration: none; }
 .dd-scope-status { margin: 4px 0; font-size: 0.88rem; }
 .dd-check { display: flex; gap: 8px; align-items: flex-start; font-size: 0.9rem; margin: 6px 0; }
 .dd-check input { margin-top: 4px; }
+.dd-extras { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 14px 0 6px; }
+.dd-extras > p { margin: 4px 0 8px; }
+.dd-x-prev { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px 24px; }
+.dd-x-prev textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.85rem; }
+.dd-fb-short { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 8px; font-size: 0.9rem; }
+.dd-fb-short dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 6px 0; }
+.dd-fb-short dt { font-weight: 600; }
+.dd-fb-short dd { margin: 0; }
+.dd-fb-short textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.85rem; }
 .dd-warnings { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
 .dd-warnings li { font-size: 0.86rem; border-radius: 8px; padding: 5px 9px; }
 .dd-w-warn { background: var(--warn); border: 1px solid var(--warn-line); }
