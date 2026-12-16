@@ -6,7 +6,20 @@ Status words: **idea** (not agreed), **agreed** (Mark wants it, not started), **
 
 ## Next steps (to-do)
 
-- **Give the Drafts page its own look.** Status: done in 0.8.0 (raised by Mark, 14 December 2026; see `project-docs/draft-desk.md`). The page where you choose which draft to work on is laid out like a draft: it keeps the draft's top bar (title, version badge, Save version) and the File, Draft, Ask AI tutor and other tabs, even though no draft is open. It should be a home page of its own, as ChordMusic's Songs screen is: its own simple header (Draft Desk, Settings), the list or tiles of drafts, **+ New draft** and **Open a file**, and nothing that belongs to one draft. Opening a draft brings in the draft's top bar and tabs; **‹ Drafts** goes back. Check D4 in the UI review before and after. Rough size: small to medium (markup in `app.html`, `#dd-main[data-tab="drafts"]` rules in the CSS, the top bar and tab row hidden in `app.js`).
+The project-wide to-do list is in `roadmaps/README.md` (updated 16 December 2026). This file keeps the ideas.
+
+## Writing area: tables, footnotes and the Word-like editor
+
+The switchable writing area (Plain text or Word-like, a trial), tables and footnotes on paste, opening .docx files and the Word download are built (PR 22 and PR 23; current truth: `project-docs/draft-desk.md`, "The writing area"). Ideas for afterwards:
+
+- **Add a table or a footnote by hand.** Status: idea. Today tables and footnotes only arrive by pasting or opening a Word file; there is no ribbon button or menu item to insert one. Mark sees tables and footnotes as the key university-level needs (15 December 2026).
+- **Review changes before "Update your draft".** Status: offered, not agreed. In the Word-like writing area, borrow Milkdown's change review so the student sees each edit from the Review tab before the draft is updated.
+- **Show a direct reply as it arrives.** Status: offered, not agreed. Stream the reply in direct mode instead of waiting for the whole answer.
+- **Keep the editors up to date.** Status: offered, not agreed. A monthly dependency update alert for the vendored CodeMirror and Milkdown builds, and the Milkdown browser test added to CI.
+
+## Feedback
+
+- **Explain this more on every feedback card.** Status: idea (proposed 16 December 2026; Mark: not yet). Today only Review > Sentences has "Explain this mistake more" (WT5-E). Goes with "Explain prompts from the WT4 feedback too" below.
 
 ## Writing-process history ("show my process")
 
@@ -52,7 +65,7 @@ Built as a pilot in December 2026 (current truth: `project-docs/draft-desk.md`, 
 
 ## Desktop app
 
-- **Code-signing the installers.** Status: idea. Today Windows shows SmartScreen and macOS Gatekeeper warns on first open. Signing needs an Apple Developer account (US $99 a year, or the local equivalent) for notarisation and a Windows code-signing certificate, stored as repository secrets. Details are in `project-docs/draft-desk.md` (Desktop app, "Not signed").
+- **Code-signing the installers.** Status: idea. Today Windows shows SmartScreen on first open (there is no Mac build during early development). Signing needs an Apple Developer account (US $99 a year, or the local equivalent) for notarisation and a Windows code-signing certificate, stored as repository secrets. Details are in `project-docs/draft-desk.md` (Desktop app, "Not signed").
 - **First real-machine test.** Status: agreed next step. The Windows and Mac installers are built in CI but have not been opened on a real Windows PC or Mac. Check install, first open, saving, copy and paste, the spelling menu and uninstall.
 - **First public release.** Status: in progress. Release `v0.1.0` exists on GitHub; once the release workflow change is merged, run Build Draft Desk desktop app by hand with `release_tag` = `v0.1.0` to attach the installers (see `project-docs/draft-desk.md`).
 - **Automatic updates.** Status: idea. electron-builder can update from GitHub Releases, but it works best with signed builds. Until then, students download new versions by hand.
@@ -85,7 +98,7 @@ E. **Music stand → Read-through mode.** *ChordMusic:* the Music stand shows a 
 
 F. **Session screen → Tutor session screen.** *ChordMusic:* the Session screen puts the whole song on a TV for a group. *Draft Desk:* for the later classroom stage, a **Show to my tutor** screen: big text, numbered sentences and paragraphs, so a teacher and student (or a class looking at a made-up example) can talk about "paragraph 3, sentence 2". **Size: S–M.**
 
-H. **Editions → Draft Desk for school or university.** *ChordMusic:* Guitar or Ukulele Edition sets the starting setup, with an edition link on the website. *Draft Desk:* a first-run choice (**School: GCSE or A level**, **College**, **University**) sets the level default, the tools shown first, the words used ("essay", "assignment", "dissertation") and the practice drafts offered. **Size: S.**
+H. **Editions → Draft Desk for school or university.** *Partly done:* the level list (School age 14 to 16, School age 16 to 18, University, Postgraduate, Work, Writer) with a default level in Settings arrived in 0.15.0 (PR 27). Still open: the tools shown first, the words used and the practice drafts offered by level. *ChordMusic:* Guitar or Ukulele Edition sets the starting setup, with an edition link on the website. *Draft Desk:* a first-run choice (**School: GCSE or A level**, **College**, **University**) sets the level default, the tools shown first, the words used ("essay", "assignment", "dissertation") and the practice drafts offered. **Size: S.**
 
 I. **Setlists and songbooks → Assignments and a portfolio.** *ChordMusic:* setlists group songs, and a songbook is a PDF of a setlist. *Draft Desk:* group drafts into an **assignment or module** folder, and export a **portfolio**: the final versions, the version history summary and the AI-use record for each, in one file, for a course that asks how AI was used. Goes well with "show my process" above. **Size: M.**
 
