@@ -351,15 +351,9 @@
         <div class="dd-grid">
           <label>Level
             <select id="dd-level">
-              <option value="">Not given</option>
-              <option>GCSE</option>
-              <option>A level</option>
-              <option>First-year undergraduate</option>
-              <option>Later undergraduate</option>
-              <option>Master's</option>
-              <option>Workplace</option>
-              <option>Other</option>
+              <option value="">My default</option>
             </select>
+            <span class="dd-small" id="dd-level-about"></span>
           </label>
           <label>Subject
             <input id="dd-subject" type="text" maxlength="80" placeholder="For example, nursing or history"/>
@@ -651,6 +645,9 @@
             <option>Canadian English</option>
             <option>Australian English</option>
           </select>
+        </label>
+        <label>Level
+          <select id="dd-def-level"></select>
         </label>
       </div>
       <label class="dd-check"><input type="checkbox" id="dd-def-eal"/> English is an additional language for me (EAL mode: clearer explanations, same academic level)</label>

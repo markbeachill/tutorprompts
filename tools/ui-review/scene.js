@@ -21,7 +21,7 @@
     {type:"feedback", id:"f1", forSentId:"s1", time, kind:"feedback", text:feedback, toolCode:"WT3-P", toolTitle:"Map my paragraph", version:0},
     {type:"snapshot", id:"v1", v:1, text, time, note:"Clarified the link"}
   ];
-  const piece = { id:"example", title:"Access to study spaces", project:"Education module 1", created:time, updated:time, text, steps, options:{subject:"Education", level:"First-year undergraduate"} };
+  const piece = { id:"example", title:"Access to study spaces", project:"Education module 1", created:time, updated:time, text, steps, options:{subject:"Education", level:"university"} };
   const ui = { tab, scope:"whole", tool:"ST2", askStep:typeof action === "number" ? action : 1, cmpA:"0", cmpB:"1" };
   // R: the Review tab, with a sentence review of a version of the draft that has mistakes.
   const reviewMode = typeof action === "string" && action.startsWith("review-") ? action.slice(7) : "";

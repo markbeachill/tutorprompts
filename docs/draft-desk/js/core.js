@@ -60,6 +60,50 @@
 
   const NOT_GIVEN = "not given";
 
+  /* The levels a draft can be written for (Options, and the default in Settings). A draft
+     stores the id; "" means "use my default". The prompt gets the label and the line on how
+     to pitch the feedback (LEVEL fill-in). Ages make the school levels clear outside the UK. */
+  const LEVELS = [
+    { id: "gcse", label: "School, age 14 to 16 (GCSE)", about: "Plain words, two or three main points only." },
+    { id: "alevel", label: "School, age 16 to 18 (A level)", about: "Argument and evidence, with terms explained." },
+    { id: "university", label: "University", about: "Academic writing: sources, referencing, argument." },
+    { id: "postgraduate", label: "Postgraduate", about: "Independent, critical, subject-specific writing." },
+    { id: "work", label: "Work", about: "Clear for the reader, not academic." },
+    { id: "writer", label: "Writer", about: "Adult writing for any reader. Respect their voice, focus on clarity and effect." },
+  ];
+  const DEFAULT_LEVEL = "university";
+  // Names older versions of Draft Desk saved, and the practice drafts' old names.
+  const OLD_LEVELS = {
+    gcse: "gcse",
+    "a level": "alevel",
+    "first-year undergraduate": "university",
+    "later undergraduate": "university",
+    "master's": "postgraduate",
+    workplace: "work",
+    other: "writer",
+  };
+
+  /* A level's id from an id, a label or an older saved name; "" if none matches. */
+  function levelId(v) {
+    const t = String(v || "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (!t) return "";
+    const hit = LEVELS.find((l) => l.id === t || l.label.toLowerCase() === t);
+    return hit ? hit.id : OLD_LEVELS[t] || "";
+  }
+
+  function levelLabel(v) {
+    const id = levelId(v);
+    const l = LEVELS.find((x) => x.id === id);
+    return l ? l.label : String(v || "").trim();
+  }
+
+  /* The LEVEL fill-in: the label and how to pitch the feedback. Text that is not a known
+     level is passed on as it is. */
+  function levelLine(v) {
+    const l = LEVELS.find((x) => x.id === levelId(v));
+    return l ? `${l.label}. Pitch the feedback for this level: ${l.about}` : String(v || "");
+  }
+
   /* Turn the student's settings and chosen writing into fill-in values. */
   function buildFillValues(input) {
     const s = input.settings || {};
@@ -82,7 +126,7 @@
     };
     return {
       ENGLISH_VARIETY: line(s.englishVariety || "UK English"),
-      LEVEL: line(s.level),
+      LEVEL: line(levelLine(s.level)),
       SUBJECT: line(s.subject),
       TASK_TYPE: line(s.taskType),
       EAL_MODE: s.eal ? "on" : "off",
@@ -592,6 +636,11 @@
     escapeHtml,
     buildRecordMarkdown,
     settingsLine,
+    LEVELS,
+    DEFAULT_LEVEL,
+    levelId,
+    levelLabel,
+    levelLine,
     viaLine,
     fmtDate,
     slug,
