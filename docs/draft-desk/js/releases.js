@@ -9,6 +9,16 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.15.0", tag: "v0.15.0", date: "16 December 2026",
+    headline: "Choose your level, from GCSE to university and work",
+    changes: [
+      "Choose your level from a clearer list with ages: School age 14 to 16 (GCSE), School age 16 to 18 (A level), University, Postgraduate, Work or Writer. The tutor gets a short note on what each level needs.",
+      "Set the level new drafts start with in Settings. University is the default, and each draft keeps its own level.",
+      "The Style and Clarity Review (WT6) names the habits in your writing and shows them with your own sentences.",
+      "Find My Mistakes lists wordy or inflated wording after the real mistakes, and names it once when it runs through the piece."
+    ]
+  },
+  {
     version: "0.14.0", tag: "v0.14.0", date: "15 December 2026",
     headline: "Tables and footnotes, and a Word-like writing area to try",
     changes: [
