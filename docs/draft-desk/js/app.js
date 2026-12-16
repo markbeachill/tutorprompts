@@ -1276,7 +1276,10 @@
     const t = currentTool();
     $("dd-wiz-where").textContent = t ? `${t.code} ${t.title}` : "";
     if (n === 2) updateScopeStatus();
-    if (n === 3) renderOptionSummary();
+    if (n === 3) {
+      renderOptionSummary();
+      renderExtras();
+    }
     if (n === 4) renderSendOptions();
     saveSoon();
   }
@@ -1598,12 +1601,113 @@
   }
 
   /* Fill a tool's template for some writing. Shared by buildPrompt and follow-up turns.
-     opts.delivery: "chat" (default) for a prompt the student copies, "direct" when Draft Desk sends it. */
+     opts.delivery: "chat" (default) for a prompt the student copies, "direct" when Draft Desk sends it.
+     opts.options: the request options that are on ({ reply_summary: true, ... }), with
+     opts.previousSummary and opts.numberedText for the options that need them. */
   function fillFor(t, opts) {
-    const values = C.buildFillValues({ settings: opts.settings, scope: opts.scope, text: opts.text, previousText: opts.previousText || "" });
+    const on = opts.options || {};
+    const values = C.buildFillValues({ settings: opts.settings, scope: opts.scope, text: opts.text, previousText: opts.previousText || "", previousSummary: opts.previousSummary || "" });
     if (t.sentence_numbers) values.STUDENT_TEXT = S.numberSentences(opts.text, opts.sentences || S.splitDraftSentences(opts.text));
+    else if (on.paragraph_numbers && opts.numberedText) values.STUDENT_TEXT = opts.numberedText;
     Object.assign(values, opts.overrides || {});
-    return C.fillTemplate(delivered(t, opts.delivery || "chat").template, values, P.fill_ins);
+    return C.fillTemplate(delivered(t, opts.delivery || "chat").template, values, P.fill_ins, on);
+  }
+
+  // ---------------------------------------------------------------- extras for one request
+  /* Request options (the manifest's "options"), chosen on the Ask wizard's step 3. Each is
+     off unless the student ticks it, and all go back to off after each request:
+       reply_summary      the tutor ends its reply with a short summary Draft Desk keeps
+       previous_summary   send a kept short summary (which the student sees and can edit)
+       paragraph_numbers  [P1], [P2] ... before each paragraph of what is sent (not the draft)
+     A tool offers only the options listed in its manifest entry (none for WT4-S or WT5-E). */
+  const OPTION_NAMES = ["reply_summary", "previous_summary", "paragraph_numbers"];
+  const noExtras = () => ({ reply_summary: false, previous_summary: false, paragraph_numbers: false, pick: "", text: "" });
+  function extras() {
+    if (!state.ui.extras || typeof state.ui.extras !== "object") state.ui.extras = noExtras();
+    return state.ui.extras;
+  }
+  function offersOption(t, name) {
+    return !!(t && Array.isArray(t.options) && t.options.includes(name) && (P.options || []).some((o) => o.name === name));
+  }
+  /* Feedback in this draft with a short summary kept, newest first. */
+  function shortSummarySteps() {
+    return piece().steps.filter((s) => s.type === "feedback" && s.shortSummary && String(s.shortSummary.text || "").trim()).reverse();
+  }
+  function summaryToSend(step) {
+    return step ? C.shortSummaryText(step.shortSummary, { toolCode: step.toolCode, when: C.fmtDate(step.time) }) : "";
+  }
+  function renderExtras() {
+    const t = currentTool();
+    const x = extras();
+    const any = !!(t && OPTION_NAMES.some((n) => offersOption(t, n)));
+    $("dd-extras").hidden = !any;
+    if (!any) return;
+    $("dd-x-reply-wrap").hidden = !offersOption(t, "reply_summary");
+    $("dd-x-paras-wrap").hidden = !offersOption(t, "paragraph_numbers");
+    $("dd-x-prev-wrap").hidden = !offersOption(t, "previous_summary");
+    const list = shortSummarySteps();
+    if (!list.length) x.previous_summary = false;
+    $("dd-x-prev").disabled = !list.length;
+    $("dd-x-prev-label").textContent = list.length
+      ? "Include a short summary of earlier feedback, so the tutor knows what you were working on."
+      : "Include a short summary of earlier feedback. There is none in this draft yet: tick the first extra to ask for one.";
+    $("dd-x-reply").checked = !!x.reply_summary;
+    $("dd-x-prev").checked = !!x.previous_summary;
+    $("dd-x-paras").checked = !!x.paragraph_numbers;
+    $("dd-x-prev-box").hidden = !x.previous_summary;
+    if (!x.previous_summary) return;
+    if (!list.some((s) => s.id === x.pick)) {
+      const same = list.find((s) => s.toolCode === (t.base_code || t.code));
+      x.pick = (same || list[0]).id;
+      x.text = summaryToSend(same || list[0]);
+    }
+    const sel = $("dd-x-prev-pick");
+    sel.innerHTML = list
+      .map((s) => `<option value="${C.escapeHtml(s.id)}">${C.escapeHtml(`${s.toolCode || "Feedback"}, ${C.fmtDate(s.time)}: ${s.shortSummary.mainPoint || C.feedbackPreview(s.shortSummary.text, 60)}`)}</option>`)
+      .join("");
+    sel.value = x.pick;
+    if ($("dd-x-prev-text").value !== x.text) $("dd-x-prev-text").value = x.text;
+  }
+  function wireExtras() {
+    const flag = (id, name) =>
+      $(id).addEventListener("change", (e) => {
+        extras()[name] = e.target.checked;
+        renderExtras();
+        saveSoon();
+      });
+    flag("dd-x-reply", "reply_summary");
+    flag("dd-x-prev", "previous_summary");
+    flag("dd-x-paras", "paragraph_numbers");
+    $("dd-x-prev-pick").addEventListener("change", (e) => {
+      const x = extras();
+      x.pick = e.target.value;
+      x.text = summaryToSend(piece().steps.find((s) => s.id === x.pick));
+      renderExtras();
+      saveSoon();
+    });
+    $("dd-x-prev-text").addEventListener("input", (e) => {
+      extras().text = e.target.value;
+      saveSoon();
+    });
+  }
+  /* The options for this request as they will be sent, with what they need. */
+  function requestOptions(t) {
+    const x = extras();
+    const options = {};
+    for (const n of OPTION_NAMES) options[n] = !!(x[n] && offersOption(t, n));
+    const previousSummary = options.previous_summary ? String(x.text || "").trim() : "";
+    if (!previousSummary) options.previous_summary = false;
+    let numberedText = "";
+    if (options.paragraph_numbers) {
+      const full = editorText();
+      if (state.ui.scope === "whole") numberedText = S.numberParagraphs(full);
+      else if (editor) {
+        const sel = editor.getSelection();
+        numberedText = S.numberParagraphs(full, sel.from, sel.to);
+      }
+      if (!numberedText.trim()) options.paragraph_numbers = false;
+    }
+    return { options, previousSummary, numberedText };
   }
 
   /* The sha256 of each delivery's prompt, kept on a step so a resumed or continued
@@ -1629,9 +1733,10 @@
     // Sentence review tools get the writing with [S1], [S2] ... markers, and the step keeps
     // where each sentence was, so the review screen can match the reply and write back.
     const sentences = t.sentence_numbers ? S.splitDraftSentences(text) : null;
+    const extra = requestOptions(t);
     let prompt;
     try {
-      prompt = fillFor(t, { delivery, settings: tutorSettings(), scope: state.ui.scope, text, previousText: prev ? prev.text : "", sentences });
+      prompt = fillFor(t, { delivery, settings: tutorSettings(), scope: state.ui.scope, text, previousText: prev ? prev.text : "", sentences, ...extra });
     } catch (e) {
       sendStatus(e.message, true);
       return null;
@@ -1653,7 +1758,12 @@
       previousText: prev ? prev.text : "",
       settings: stepSettings(),
       version,
+      options: extra.options,
     };
+    if (extra.options.previous_summary) step.previousSummary = extra.previousSummary;
+    if (extra.options.paragraph_numbers) step.numberedText = extra.numberedText;
+    // Extras are for one request: they go back to off for the next one.
+    state.ui.extras = noExtras();
     if (sentences) {
       step.sentences = sentences;
       step.offset = offset+(state.ui.scope === "whole" ? 0 : editor ? editor.getSelection().from : 0);
@@ -2362,6 +2472,11 @@
     };
     if (extra.via) step.via = { provider: extra.via.provider, model: extra.via.model };
     if (extra.stop) step.stop = extra.stop;
+    // A short summary at the end of the reply (reply_summary option): kept apart, so the
+    // student can see, edit or delete it, and send it with a later request. step.text stays
+    // the whole reply, for the AI-use record.
+    const short = C.parseShortSummary(raw, P && P.markers);
+    if (short) step.shortSummary = short;
     if (extra.studentTurn) step.studentTurn = extra.studentTurn;
     if (review && review.found) {
       step.kind = "sentence_review";
@@ -2480,7 +2595,11 @@
       if (f.studentTurn) {
         notes += `<div class="dd-fb-you"><span class="dd-small">You replied:</span><p>${C.escapeHtml(f.studentTurn)}</p></div>`;
       }
-      const body = `<div class="dd-fb-body">${C.renderFeedbackHtml(f.text)}</div>`;
+      const asked = sentFor && sentFor.options && sentFor.options.reply_summary;
+      if (asked && !f.shortSummary && !f.shortSummaryRemoved && f.kind !== "summary") {
+        notes += '<p class="dd-note dd-note-warn">You asked for a short summary, but Draft Desk could not find one in this reply. If the tutor wrote one, paste the reply again from its first line to the line === END DRAFT DESK SHORT SUMMARY ===.</p>';
+      }
+      const body = `<div class="dd-fb-body">${C.renderFeedbackHtml(C.stripShortSummary(f.text, P && P.markers))}</div>`;
       card.innerHTML =
         head + notes + (f.kind === "sentence_review" ? `<details class="dd-fb-raw"><summary class="dd-small">Show the reply as pasted</summary>${body}</details>` : body);
       const openBtn = card.querySelector("[data-open-review]");
@@ -2514,10 +2633,61 @@
       });
       actions.appendChild(del);
       card.appendChild(actions);
+      const short = shortSummaryBox(f);
+      if (short) card.insertBefore(short, actions);
       const followUp = followUpBox(f, sentFor);
       if (followUp) card.appendChild(followUp);
       host.appendChild(card);
     });
+  }
+
+  /* The short summary kept from a reply: shown under it, with Change and Delete, because
+     the student decides what Draft Desk keeps and sends again. */
+  function shortSummaryBox(f) {
+    const sum = f.shortSummary;
+    if (!sum || !String(sum.text || "").trim()) return null;
+    const box = el("div", "dd-fb-short");
+    const show = () => {
+      const rows = C.SHORT_SUMMARY_FIELDS.map((d) => [d.label, Array.isArray(sum[d.key]) ? sum[d.key].join(d.list === ";" ? "; " : ", ") : sum[d.key]]).filter(([, v]) => v);
+      box.innerHTML =
+        '<p><strong>Short summary</strong> <span class="dd-small">The AI\'s own account of this reply. Draft Desk keeps it so you can send it with a later request.</span></p>' +
+        (rows.length
+          ? `<dl>${rows.map(([k, v]) => `<dt>${C.escapeHtml(k)}</dt><dd>${C.escapeHtml(v)}</dd>`).join("")}</dl>`
+          : `<p>${C.escapeHtml(sum.text)}</p>`) +
+        '<div class="dd-fb-actions"><button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-ss="edit">Change</button>' +
+        '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-ss="delete">Delete summary…</button></div>';
+      box.querySelector('[data-ss="edit"]').addEventListener("click", edit);
+      box.querySelector('[data-ss="delete"]').addEventListener("click", async () => {
+        if (!(await askFirst("Delete this short summary?", "Draft Desk will stop keeping it and cannot send it with a later request. The tutor's reply itself stays.", "Delete summary"))) return;
+        delete f.shortSummary;
+        f.shortSummaryRemoved = true;
+        touch();
+        saveNow();
+        renderAll();
+      });
+    };
+    const edit = () => {
+      box.innerHTML =
+        '<p><strong>Change the short summary</strong> <span class="dd-small">Keep one line for each label.</span></p>' +
+        '<textarea rows="8" spellcheck="true"></textarea>' +
+        '<div class="dd-fb-actions"><button type="button" class="dd-btn dd-btn-primary dd-btn-small" data-ss="save">Save</button>' +
+        '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-ss="cancel">Cancel</button></div>';
+      const ta = box.querySelector("textarea");
+      ta.value = sum.text;
+      ta.focus();
+      box.querySelector('[data-ss="cancel"]').addEventListener("click", show);
+      box.querySelector('[data-ss="save"]').addEventListener("click", () => {
+        const text = ta.value.trim();
+        if (!text) return;
+        f.shortSummary = C.readShortSummary(text) || { text };
+        f.shortSummary.edited = true;
+        touch();
+        saveNow();
+        renderAll();
+      });
+    };
+    show();
+    return box;
   }
 
   /* A reply that came back directly can be answered in Draft Desk, so interactive tools
@@ -2585,7 +2755,7 @@
     if (!t) throw new Error("That tool is no longer in Draft Desk.");
     // Follow-ups only happen for direct steps, so they resend the direct prompt.
     if (sent.directSha256 && sent.directSha256 !== delivered(t, "direct").sha256) throw new Error("The tutor prompt has changed since this conversation started. Start a fresh request.");
-    const prompt = fillFor(t, { delivery: "direct", settings: sent.settings, scope: sent.scope === "mistake" ? "selection" : sent.scope, text: sent.text, previousText: sent.previousText, sentences: sent.sentences, overrides: sent.fillOverrides });
+    const prompt = fillFor(t, { delivery: "direct", settings: sent.settings, scope: sent.scope === "mistake" ? "selection" : sent.scope, text: sent.text, previousText: sent.previousText, sentences: sent.sentences, overrides: sent.fillOverrides, options: sent.options, previousSummary: sent.previousSummary, numberedText: sent.numberedText });
     const messages = [{ role: "user", content: prompt }].concat(sent.turns, [{ role: "user", content: text }]);
     const reply = await monitored(sent,request=>request(messages));
     sent.turns.push({ role: "user", content: text }, { role: "assistant", content: reply.text });
@@ -4088,6 +4258,7 @@
       })
     );
     $("dd-revision").addEventListener("change", updateScopeStatus);
+    wireExtras();
     ["dd-subject", "dd-focus", "dd-brief"].forEach((id) => $(id).addEventListener("input", readOptionsFromForm));
     ["dd-english", "dd-level", "dd-task", "dd-eal"].forEach((id) => $(id).addEventListener("change", readOptionsFromForm));
     document.querySelectorAll('input[name="dd-return"]').forEach((r) =>

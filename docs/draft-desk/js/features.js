@@ -36,6 +36,8 @@
     // ── Draft ──
     { id: "draft-format", where: "Draft", name: "Format: bold, italic, headings, lists" },
     { id: "draft-redraft", where: "Draft", name: "Revise: rewrite beside the original, read aloud" },
+    // ── Ask tutor ──
+    { id: "ask-extras", where: "Ask tutor", name: "Extras for a request: short summary, earlier summary, paragraph numbers" },
     // ── Drafts page ──
     { id: "drafts-backup", where: "Drafts page", name: "Back up all drafts, restore a backup" },
     { id: "draft-screen", where: "Draft", name: "Screen only: font, size, line spacing, width" },

@@ -9,6 +9,17 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.16.0", tag: "v0.16.0", date: "16 December 2026",
+    headline: "Try extras that help the tutor remember what you worked on",
+    changes: [
+      "Ask the tutor for a short summary at the end of its reply. Draft Desk keeps it under the feedback, where you can change or delete it.",
+      "Send a short summary of earlier feedback with your next request, so the tutor knows what you were working on. You see, and can edit, exactly what is sent.",
+      "Number your paragraphs in what you send ([P1], [P2] …), so the tutor can say where each point is. Your draft is not changed.",
+      "These extras are new and still being tested, so each one is off unless you tick it on the Check options step, and goes back to off after each request.",
+      "Make an analysis report of a draft (File or Versions): how it changed, the mistakes found and what you did about them, and the tutor's feedback, on one page you can keep or show your teacher."
+    ]
+  },
+  {
     version: "0.15.0", tag: "v0.15.0", date: "16 December 2026",
     headline: "Choose your level, from GCSE to university and work",
     changes: [
