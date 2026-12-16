@@ -14,9 +14,9 @@
   // ---------------------------------------------------------------- the reply summary
   /* The short summary at the end of a reply (R3, "=== DRAFT DESK SHORT SUMMARY ==="). Draft Desk
      stores it on the feedback step as step.shortSummary ({ text, mainPoint, where, nextStep,
-     openPoints, ... }) and takes the block out of step.text, so a summary the student deleted
-     stays deleted. A reply saved before that keeps the block in its text, so it is read from
-     there. Returns { lines: [{ label, value }], text, openPoints, where } or null. */
+     openPoints, edited, ... }); step.text keeps the whole reply. When the student deletes the
+     summary, step.shortSummaryRemoved is set and nothing is shown. A reply with neither (saved
+     before Draft Desk read summaries) has its block read from the text. Returns { lines: [{ label, value }], text, openPoints, where } or null. */
   const SUMMARY_START = /^\s*=+\s*DRAFT DESK SHORT SUMMARY\s*=+\s*$/i;
   const SUMMARY_END = /^\s*=+\s*END DRAFT DESK SHORT SUMMARY\s*=+\s*$/i;
   function summaryLines(body) {
@@ -32,7 +32,7 @@
     return lines;
   }
   function summaryOf(step, markers) {
-    if (!step) return null;
+    if (!step || step.shortSummaryRemoved) return null; // the student deleted it: the block stays in step.text
     const given = step.shortSummary;
     if (given && typeof given === "object" && String(given.text || "").trim()) return shaped(given.text, given);
     if (typeof given === "string" && given.trim()) return shaped(given, {});
@@ -67,6 +67,7 @@
       openPoints: list(fields.openPoints || find(/^open points?$/i)),
       where: list(fields.where || find(/^where$/i)),
       nextStep: fields.nextStep || find(/^next step$/i),
+      edited: !!fields.edited,
     };
   }
   /* The reply without its summary block, for the full text shown on request. */
@@ -443,7 +444,7 @@ mark{background:#ffe9a8;color:inherit;border-radius:2px;padding:0 1px}
       const kind = f.kind === "summary" ? "AI summary of the conversation" : "Tutor feedback";
       const head = `${esc(f.toolCode)} ${esc(f.toolTitle)}, ${date(f.time)}<span class="sumline">${esc(kind)}${f.version !== null ? `, on draft v${f.version}` : ""}</span>${f.rewriteFlag ? `<span class="tag">reworded sentences noted</span>` : ""}`;
       const sum = f.summary
-        ? `<p class="lead">Short summary the tutor gave at the end of its reply:</p>${summaryHtml(f.summary)}`
+        ? `<p class="lead">Short summary the tutor gave at the end of its reply${f.summary.edited ? " (edited by the student)" : ""}:</p>${summaryHtml(f.summary)}`
         : f.preview
           ? `<p class="lead">Opening of the reply:</p><p>${esc(f.preview)}</p>`
           : "";
