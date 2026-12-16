@@ -17,10 +17,10 @@ The short list of what is waiting, across the whole project. Ideas that are not 
 - **Listen to the new Read aloud voices on Windows** (PR 28, open), and decide on the GPL-3.0 point (eSpeak NG inside Kokoro's phonemizer) noted in the PR.
 - **Check the drafted 4.5.0 changelog entry and the Draft Desk 0.15.0 release note** (PR 31).
 - **Answer the questions in the prompt formats review** (`plans/draft-desk-prompt-formats.md`, section 7, brought up to date in PR 32), before any of R1 to R7, R9 or R10 is built.
-- **WT6 after the 4.5.0 re-run:** it still picked a "strong passage" with the habit it criticised and kept the fixed register note (project file `language-choice/rerun-4.5.0-food-waste.md`, logged-out ChatGPT). Decide whether to fix it in a 4.5.1 library change or re-test with a signed-in model first.
 
 ### Agreed, not started
 
+- **Fix WT6's two misses from the 4.5.0 re-run** (Mark, 16 December 2026: keep as a to-do, not now). Its "strong passage" showed the habit it had just criticised, and it kept the fixed register note instead of naming the register from the context (project file `language-choice/rerun-4.5.0-food-waste.md`). Re-test with a signed-in model, then fix in a library change (4.5.1) if they repeat.
 - **Real AI-chat testing** of the Draft Desk app prompts, WT4-S included, on free and paid plans (`plans/draft-desk-ideas.md`, "Prompts and testing").
 - **Trim single-tool libraries to their own tool mode** (as Draft Desk prompts do). A deliberate library change for the next library release.
 - **First real-machine install check** of the Windows installer: install, first open, saving, copy and paste, spelling menu, uninstall.
