@@ -9,3 +9,4 @@ Current plans:
 - `draft-desk-prompt-formats.md` — review of what the Draft Desk app prompts send and ask for, whether those formats fit an app, and ranked recommendations (discussion only).
 - `draft-desk-tool-formats.md` — each tool in Draft Desk by usefulness, with the reply format (JSON Lines or none) and paragraph or sentence numbering that would help, and the risks for the AI (discussion only).
 - `draft-desk-and-chat-libraries.md` — Draft Desk compared with using a library in a chat, from a student's point of view: what each can do, how they could work together, estimated API costs, and Word, Google Docs, LibreOffice and Office Online options (discussion only).
+- `draft-desk-app-only-rules.md` — inventory of Draft Desk app-only prompt text that changes tutor behaviour, for Mark to keep, cut or move into the libraries.
