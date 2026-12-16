@@ -13,8 +13,8 @@ The short list of what is waiting, across the whole project. Ideas that are not 
 
 ### Waiting on Mark
 
-- **Turn on "Allow GitHub Actions to create and approve pull requests"** (repository Settings, Actions, General, "Workflow permissions"), so the next release opens its prompt archive pull request by itself. (The v0.15.0 archive was opened by hand as PR 30.)
-- **Listen to the new Read aloud voices on Windows** (PR 28, open), and decide on the GPL-3.0 point (eSpeak NG inside Kokoro's phonemizer) noted in the PR.
+- **Turn on "Allow GitHub Actions to create and approve pull requests"** (repository Settings, Actions, General, "Workflow permissions"), so the next release opens its prompt archive pull request by itself. (The setting is still off: the v0.15.0 and v0.16.0 archives were opened by hand.)
+- **Listen to the new Read aloud voices on Windows** (built in PR 28, in Draft Desk 0.16.0), and decide on the GPL-3.0 point (eSpeak NG inside Kokoro's phonemizer) noted in the PR.
 
 ### Agreed, not started
 
