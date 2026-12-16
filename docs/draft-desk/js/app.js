@@ -1003,11 +1003,11 @@
       q("bar").hidden = false;
       state("Downloading the built-in voice…");
       try {
-        await BV.download(({ loaded, total }) => {
-          if (total) {
-            q("bar").value = loaded / total;
-            state(`Downloading the built-in voice… ${Math.round(loaded / 1048576)} of about ${Math.max(Math.round(total / 1048576), 1)} MB`);
-          }
+        // Sizes from the servers can be of compressed files, so count against the known size.
+        await BV.download(({ loaded }) => {
+          const mb = loaded / 1048576;
+          q("bar").value = Math.min(1, mb / 115);
+          state(`Downloading the built-in voice… ${Math.round(mb)} MB of about 115 MB`);
         });
         q("bar").hidden = true;
         reader.builtin = true;
