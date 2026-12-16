@@ -25,6 +25,7 @@
     backup: "M3 4h18v4H3zM5 8v12h14V8M10 12h4",
     restore: "M14 3H7v18h10V7zM14 3v4h4M12 11v6M9 14l3 3 3-3",
     record: "M5 3h10l4 4v14H5zM15 3v4h4M8 12h8M8 16h6",
+    report: "M5 3h10l4 4v14H5zM15 3v4h4M9 18v-4M12 18v-7M15 18v-2",
     trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
     undo: "M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3",
     redo: "M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3",

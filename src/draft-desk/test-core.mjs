@@ -723,6 +723,77 @@ test("levels: ids, older names and the LEVEL line", () => {
   assert.equal(C.buildFillValues({ settings: { level: "Night school" } }).LEVEL, "Night school");
 });
 
+// ── The analysis report (js/report.js) ──
+const RP = require("../../docs/draft-desk/js/report.js");
+function reportSample() {
+  const v0 = "## Title\n\nThe library stay open until eight. The bus leave at six.\n\nA second room <img src=x onerror=alert(1)> might help.";
+  const v1 = v0.replace("stay open", "stays open");
+  const sentences = S.splitDraftSentences(v0);
+  const s1 = sentences.find((x) => x.text.includes("library"));
+  const s2 = sentences.find((x) => x.text.includes("bus"));
+  const reply = ["=== DRAFT DESK SENTENCE REVIEW ===", "Tool: WT4-S", "First focus: verbs.", "S" + s1.n, "Sentence: " + s1.text,
+    "Words: stay", "Type: Subject-verb agreement", "Correction: stays", "Explanation: one library.", "Grammar note: it stays",
+    "S" + s2.n, "Sentence: " + s2.text, "Words: leave", "Type: subject-verb agreement", "Correction: leaves", "Explanation: one bus.", "Grammar note: it leaves",
+    "Words: The bus", "Type: wordy or inflated", "Correction: It", "Explanation: shorter.", "Grammar note: none",
+    "=== END DRAFT DESK SENTENCE REVIEW ==="].join("\n");
+  const shortText = "Tool: ST2\nWorked on: the whole piece\nMain point: the heading is wider than the piece\nWhere: P1, P2\nNext step: narrow the heading\nOpen points: heading too wide ; no evidence\nStudent's attempt: none yet\nTutor unsure about: nothing";
+  return {
+    id: "p", title: "Rooms <b>", created: "2026-12-10T10:00:00Z", updated: "2026-12-11T10:00:00Z", text: v1, options: { level: "gcse" },
+    steps: [
+      { type: "snapshot", v: 0, text: v0, time: "2026-12-10T10:00:00Z", note: "First draft" },
+      { type: "sent", id: "s1", toolCode: "WT4-S", toolTitle: "Find My Mistakes, sentence by sentence", scope: "whole", text: v0, sentences, words: 20, version: 0, time: "2026-12-10T10:01:00Z", settings: {} },
+      { type: "feedback", id: "f1", forSentId: "s1", kind: "sentence_review", toolCode: "WT4-S", text: reply, time: "2026-12-10T10:02:00Z", review: { [s1.n]: { status: "fixed", revised: "The library stays open until eight." }, [s2.n]: { status: "skipped" } } },
+      { type: "sent", id: "s2", toolCode: "ST2", toolTitle: "Whole-Work Structure Review", scope: "whole", text: v0, words: 20, version: 0, time: "2026-12-10T10:03:00Z", settings: {} },
+      { type: "feedback", id: "f2", forSentId: "s2", kind: "feedback", toolCode: "ST2", toolTitle: "Whole-Work Structure Review", text: "### Shape\nGood order.", shortSummary: { text: shortText }, time: "2026-12-10T10:04:00Z" },
+      { type: "sent", id: "s3", toolCode: "WT2", toolTitle: "Clarity Clinic", scope: "selection", text: "x", words: 1, time: "2026-12-10T10:05:00Z", settings: {} },
+      { type: "feedback", id: "f3", forSentId: "s3", kind: "feedback", toolCode: "WT2", toolTitle: "Clarity Clinic", text: "One idea per sentence.\n\n=== DRAFT DESK SHORT SUMMARY ===\nTool: WT2\nMain point: split the long sentence\nOpen points: none\n=== END DRAFT DESK SHORT SUMMARY ===", time: "2026-12-10T10:06:00Z" },
+    ],
+  };
+}
+test("analysis report: counts mistakes by type, paragraph and what the student did", () => {
+  const m = RP.analyse(reportSample(), { C, S, D });
+  assert.equal(m.mistakeCount, 3);
+  assert.deepEqual(m.byType, [{ type: "subject-verb agreement", count: 2 }, { type: "wordy or inflated", count: 1 }]);
+  assert.deepEqual(m.byStatus, { fixed: 1, unsure: 0, skipped: 1, open: 0 });
+  assert.deepEqual(m.byParagraph.map((p) => p.count), [3, 0], "both sentences are in the first paragraph; the heading is not a paragraph");
+  assert.deepEqual(m.versions.map((v) => v.key), ["v0", "now"]);
+  assert.equal(m.versions[1].added, 1);
+  assert.equal(m.level, "School, age 14 to 16 (GCSE)");
+  assert.equal(m.tools.length, 3);
+});
+test("analysis report: reads the short summary from the step, or from an older reply's text", () => {
+  const m = RP.analyse(reportSample(), { C, S, D });
+  const st2 = m.feedback.find((f) => f.toolCode === "ST2").summary;
+  assert.deepEqual(st2.openPoints, ["heading too wide", "no evidence"]);
+  assert.deepEqual(st2.where, ["P1", "P2"]);
+  assert.equal(st2.nextStep, "narrow the heading");
+  assert.ok(st2.lines.some((l) => l.label === "Student's attempt"), "labels may have an apostrophe");
+  assert.ok(!st2.lines.some((l) => l.label === "Tool"));
+  const wt2 = m.feedback.find((f) => f.toolCode === "WT2");
+  assert.equal(wt2.summary.lines[0].value, "split the long sentence");
+  assert.deepEqual(wt2.summary.openPoints, [], "none is no open point");
+  assert.ok(!wt2.text.includes("SHORT SUMMARY"), "the full reply is shown without its summary block");
+  assert.equal(RP.summaryOf({ text: "No summary here." }), null);
+  const block = "Reply.\n=== DRAFT DESK SHORT SUMMARY ===\nMain point: x\n=== END DRAFT DESK SHORT SUMMARY ===";
+  assert.equal(RP.summaryOf({ text: block, shortSummaryRemoved: true }), null, "a deleted summary stays deleted");
+  assert.equal(RP.summaryOf({ text: block }).lines[0].value, "x");
+  assert.equal(RP.summaryOf({ text: block, shortSummary: { text: "Main point: y", edited: true, where: [], openPoints: [] } }).edited, true);
+});
+test("analysis report: one self-contained page, no scripts, student text escaped", () => {
+  const html = RP.buildReport(reportSample(), { C, S, D }, { now: "2026-12-16T10:00:00Z", appVersion: "0.16.0" });
+  assert.match(html, /^<!DOCTYPE html>/);
+  assert.ok(!/<script/i.test(html), "no scripts");
+  assert.ok(!/<img/i.test(html) && html.includes("&lt;img"), "student text is escaped");
+  assert.ok(html.includes("Analysis report: Rooms &lt;b&gt;"));
+  for (const id of ["changes", "mistakes", "feedback", "timeline"]) assert.ok(html.includes(`<section id="${id}">`), id);
+  assert.ok(html.includes("Where things stand") && html.includes("heading too wide"));
+  assert.ok(!/ data-theme=/.test(html.slice(0, 80)), "a saved page follows the reader's own light or dark setting");
+  assert.ok(RP.buildReport(reportSample(), { C, S, D }, { theme: "dark" }).startsWith('<!DOCTYPE html>\n<html lang="en-GB" data-theme="dark">'));
+  // A draft with nothing yet still makes a page.
+  const empty = RP.buildReport({ title: "", text: "", steps: [] }, { C, S, D });
+  assert.ok(empty.includes("Nothing recorded yet.") && !empty.includes('id="mistakes"'));
+});
+
 // ── Request options (extras): short summary, earlier summary, paragraph numbers ──
 test("request options: off by default and leave no trace; on adds only their own text", () => {
   assert.deepEqual(P.options.map((o) => o.name), ["reply_summary", "previous_summary", "paragraph_numbers"]);

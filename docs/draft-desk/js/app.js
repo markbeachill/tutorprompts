@@ -835,6 +835,8 @@
         return exportRecord();
       case "viewRecord":
         return viewRecord();
+      case "viewReport":
+        return viewReport();
       case "deleteDraft":
         return deleteDraft();
       case "compareLast": {
@@ -3796,6 +3798,31 @@
     setTimeout(done, 1000);
   }
 
+  /* The analysis report (js/report.js): one page about this draft, for the student or a teacher. */
+  function reportPage(theme) {
+    if (saveTimer) saveNow();
+    return window.DraftDeskReport.buildReport(piece(), { C, S, D }, {
+      markers: P && P.markers,
+      promptVersion: P && P.prompt_library_version,
+      appVersion: window.DraftDeskReleases && window.DraftDeskReleases[0] ? window.DraftDeskReleases[0].version : "",
+      defaultLevel: state.settings.defaultLevel,
+      theme,
+    });
+  }
+  function viewReport() {
+    $("dd-report-heading").textContent = `Analysis report: ${piece().title || "Untitled draft"}`;
+    $("dd-report-frame").srcdoc = reportPage(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    openOverlay("dd-report");
+  }
+  function saveReportPage() {
+    download(`analysis-report-${C.slug(piece().title)}.html`, reportPage(), "text/html;charset=utf-8");
+    flash("Saved the analysis report as a web page.");
+  }
+  function printReport() {
+    const w = $("dd-report-frame").contentWindow;
+    if (w) w.print();
+  }
+
   /* The comparison on the Versions tab, saved as one .html file. */
   function saveComparePage() {
     const a = $("dd-cmp-a").value, b = $("dd-cmp-b").value;
@@ -4185,6 +4212,8 @@
     $("dd-record-print").addEventListener("click", printRecord);
     $("dd-record-md").addEventListener("click", exportRecord);
     $("dd-record-html").addEventListener("click", saveRecordPage);
+    $("dd-report-print").addEventListener("click", printReport);
+    $("dd-report-html").addEventListener("click", saveReportPage);
     $("dd-cmp-swap").addEventListener("click", () => {
       const a = $("dd-cmp-a").value;
       state.ui.cmpA = $("dd-cmp-b").value;
