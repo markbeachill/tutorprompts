@@ -61,6 +61,8 @@
       for (const k of OPTION_KEYS) if (shared && shared[k] !== undefined) p.options[k] = shared[k];
     }
     p.options = Object.assign(defaultOptions(), p.options);
+    // Levels are saved by id since 0.13.0; older names ("GCSE", "Master's" …) are moved on.
+    p.options.level = C.levelId(p.options.level);
     if (!p.options.layout || typeof p.options.layout !== "object") p.options.layout = {};
   }
 
@@ -71,7 +73,7 @@
       currentPieceId: piece.id,
       pieces: [piece],
       // Settings apply to every draft. Per-draft choices live in piece.options.
-      settings: { englishVariety: "UK English", eal: false, layout: {}, ai: CN.defaults(), simple: FT.clean(), autoBackup: { folder: "" }, readAloud: { rate: 1, voice: "" } },
+      settings: { englishVariety: "UK English", eal: false, defaultLevel: C.DEFAULT_LEVEL, layout: {}, ai: CN.defaults(), simple: FT.clean(), autoBackup: { folder: "" }, readAloud: { rate: 1, voice: "" } },
       // Recently deleted: { piece, deleted } for TRASH_DAYS days.
       trash: [],
       ui: {
@@ -106,6 +108,7 @@
       for (const p of s.pieces) migratePiece(p, s.settings);
       for (const t of s.trash) migratePiece(t.piece, s.settings);
       for (const k of OPTION_KEYS) delete s.settings[k];
+      s.settings.defaultLevel = C.levelId(s.settings.defaultLevel) || C.DEFAULT_LEVEL;
       s.pieces.forEach(numberVersions);
       return s;
     } catch (e) {
@@ -585,10 +588,12 @@
     if(sending) return flash("Finish or cancel the active request first.");
     const p = newPiece(title && title.trim() ? title.trim() : "Untitled draft");
     p.project = cleanProject(project);
-    // Start from this browser's usual level, subject and task, which students tend to keep.
+    // Start from this browser's usual subject and task, which students tend to keep. The level
+    // is left as "My default" (Settings), unless a practice draft sets one.
     const cur = piece();
-    if (cur && cur.options) for (const k of ["level", "subject", "taskType"]) p.options[k] = cur.options[k];
+    if (cur && cur.options) for (const k of ["subject", "taskType"]) p.options[k] = cur.options[k];
     if (extra.options) Object.assign(p.options, extra.options);
+    p.options.level = C.levelId(p.options.level);
     if (extra.practice) p.practice = extra.practice;
     p.text = String(text || "").replace(/\r\n?/g, "\n");
     state.pieces.push(p);
@@ -610,7 +615,7 @@
       card.className = "dd-practice-card";
       card.innerHTML =
         `<h4>${esc(d.title.replace(/^Practice:\s*/, ""))}</h4>` +
-        `<p class="dd-practice-meta">${esc(d.level)} &middot; ${esc(d.subject)} &middot; ${esc(d.kind)}</p>` +
+        `<p class="dd-practice-meta">${esc(C.levelLabel(d.level))} &middot; ${esc(d.subject)} &middot; ${esc(d.kind)}</p>` +
         `<p>${esc(d.about)}</p>` +
         `<p class="dd-practice-meta">Tools to try: ${d.tools.map(esc).join(", ")}</p>` +
         `<details><summary>What a good tutor should notice</summary><ul>${d.lookFor.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
@@ -1237,12 +1242,14 @@
     const defEnglish = state.settings.englishVariety || "UK English";
     $("dd-english").options[0].textContent = `My default (${defEnglish})`;
     $("dd-eal").options[0].textContent = `My default (${state.settings.eal ? "on" : "off"})`;
+    $("dd-level").options[0].textContent = `My default (${C.levelLabel(defaultLevel())})`;
     renderOptionSummary();
   }
 
   function readDefaultsFromForm() {
     state.settings.englishVariety = $("dd-def-english").value;
     state.settings.eal = $("dd-def-eal").checked;
+    state.settings.defaultLevel = C.levelId($("dd-def-level").value) || C.DEFAULT_LEVEL;
     writeOptionsToForm();
     saveSoon();
   }
@@ -1250,6 +1257,7 @@
   function writeDefaultsToForm() {
     $("dd-def-english").value = state.settings.englishVariety || "UK English";
     $("dd-def-eal").checked = !!state.settings.eal;
+    $("dd-def-level").value = defaultLevel();
     $("dd-theme").value = TH.get();
     $("dd-editor-kind").value = editorKind();
     renderFeatureTable();
@@ -1308,13 +1316,14 @@
     const rows = [
       ["English", s.englishVariety + (o.englishVariety ? "" : " (your default)")],
       ["EAL mode", (s.eal ? "On" : "Off") + (o.eal ? "" : " (your default)")],
-      ["Level", s.level || "Not given"],
+      ["Level", s.level + (o.level ? "" : " (your default)")],
       ["Subject", s.subject || "Not given"],
       ["Task", s.taskType || "Not given"],
       ["Worried about", s.focus || "Not given"],
       ["Brief", s.brief ? C.feedbackPreview(s.brief, 80) : "None"],
       ["Bring back", s.returnMode === "summary" ? "A summary of the conversation" : "The tutor's feedback"],
     ];
+    renderLevelAbout();
     $("dd-optsum").innerHTML = rows.map(([k, v]) => `<dt>${C.escapeHtml(k)}</dt><dd>${C.escapeHtml(v)}</dd>`).join("");
     const bits = [s.englishVariety, s.level, s.subject, s.eal ? "EAL on" : ""].filter(Boolean);
     $("dd-settings-summary").textContent = bits.length ? "(" + bits.join(", ") + ")" : "";
@@ -1382,6 +1391,21 @@
     document.querySelectorAll("[data-match]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.match === m)));
   }
 
+  const defaultLevel = () => C.levelId(state.settings.defaultLevel) || C.DEFAULT_LEVEL;
+
+  /* The level lists (this draft's Options and the Settings default), from C.LEVELS, with the
+     line on how the tutor pitches its feedback for the level chosen. */
+  function fillLevelLists() {
+    const opts = C.LEVELS.map((l) => `<option value="${l.id}">${C.escapeHtml(l.label)}</option>`).join("");
+    $("dd-level").insertAdjacentHTML("beforeend", opts);
+    $("dd-def-level").innerHTML = opts;
+  }
+
+  function renderLevelAbout() {
+    const l = C.LEVELS.find((x) => x.id === (piece().options.level || defaultLevel()));
+    $("dd-level-about").textContent = l ? l.about : "";
+  }
+
   /* The tutor settings for this draft: its Options over the Settings defaults. */
   function tutorSettings() {
     const o = piece().options;
@@ -1389,7 +1413,7 @@
     return {
       englishVariety: o.englishVariety || d.englishVariety || "UK English",
       eal: o.eal === "on" ? true : o.eal === "off" ? false : !!d.eal,
-      level: o.level,
+      level: C.levelLabel(o.level || defaultLevel()),
       subject: o.subject,
       taskType: o.taskType,
       focus: o.focus,
@@ -3773,7 +3797,9 @@
       })
     );
     $("dd-ribbon-toggle").addEventListener("click", () => setBar(state.ui.bar === "tabs" ? "full" : "tabs"));
+    fillLevelLists();
     $("dd-def-english").addEventListener("change", readDefaultsFromForm);
+    $("dd-def-level").addEventListener("change", readDefaultsFromForm);
     $("dd-def-eal").addEventListener("change", readDefaultsFromForm);
     document.querySelectorAll(".dd-overlay").forEach((o) => {
       o.addEventListener("click", (e) => {

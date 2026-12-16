@@ -87,6 +87,7 @@ test("every template fills completely, in one pass", () => {
     assert.ok(out.includes("- English variety: US English"), t.code);
     assert.ok(out.includes("- EAL mode: on"));
     assert.ok(out.includes("- Subject: not given"));
+    assert.ok(out.includes("- Level: School, age 16 to 18 (A level). Pitch the feedback for this level: Argument and evidence, with terms explained."), t.code);
     assert.ok(out.includes("A selected passage (" + C.countWords(student) + " words)"));
     assert.ok(out.includes(P.markers.writing_start + "\n" + student + "\n" + P.markers.writing_end));
     // The student's own [[LEVEL]] text survives untouched; only the template's line was filled.
@@ -663,6 +664,24 @@ test("paste box: what goes from the website to Draft Desk, once", () => {
   assert.equal(HO.take(storage), null, "taken once");
   assert.equal(HO.titleFor("Students need quiet places to work between classes and more."), "Pasted: Students need quiet places to work between …");
   assert.equal(HO.titleFor("## Short"), "Pasted: Short");
+});
+
+test("levels: ids, older names and the LEVEL line", () => {
+  assert.deepEqual(C.LEVELS.map((l) => l.id), ["gcse", "alevel", "university", "postgraduate", "work", "writer"]);
+  assert.equal(C.DEFAULT_LEVEL, "university");
+  for (const l of C.LEVELS) {
+    assert.equal(C.levelId(l.id), l.id);
+    assert.equal(C.levelId(l.label), l.id);
+    assert.ok(l.about && !/\n/.test(l.about), l.id);
+  }
+  // Names saved by older versions of Draft Desk, and the practice drafts' levels.
+  const old = { GCSE: "gcse", "A level": "alevel", "First-year undergraduate": "university", "Later undergraduate": "university", "Master's": "postgraduate", Workplace: "work", Other: "writer", "": "", "Not a level": "" };
+  for (const [k, v] of Object.entries(old)) assert.equal(C.levelId(k), v, k);
+  for (const d of PR.DRAFTS) assert.ok(C.levelId(d.level), d.id);
+  assert.equal(C.levelLabel("gcse"), "School, age 14 to 16 (GCSE)");
+  assert.equal(C.levelLine("GCSE"), "School, age 14 to 16 (GCSE). Pitch the feedback for this level: Plain words, two or three main points only.");
+  assert.equal(C.buildFillValues({ settings: {} }).LEVEL, "not given");
+  assert.equal(C.buildFillValues({ settings: { level: "Night school" } }).LEVEL, "Night school");
 });
 
 await Promise.all(pending);
