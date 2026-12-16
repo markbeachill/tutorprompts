@@ -9,7 +9,26 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
-    version: "0.12.0", date: "14 December 2026",
+    version: "0.14.0", tag: "v0.14.0", date: "15 December 2026",
+    headline: "Tables and footnotes, and a Word-like writing area to try",
+    changes: [
+      "Tables and footnotes stay when you paste from Word, Google Docs or a web page, and when you open a Word file.",
+      "Download for Word gives real Word tables and real footnotes.",
+      "Try a Word-like writing area (Settings, Screen, Writing area): tables and footnotes show as they look. Plain text is still the default.",
+      "The tutor prompts are shorter: each one keeps only the rules for its own kind of review."
+    ]
+  },
+  {
+    version: "0.13.0", tag: "v0.13.0", date: "15 December 2026",
+    headline: "Thirteen more tutors to ask about your own writing",
+    changes: [
+      "Ask tutor now offers 19 tools, including argument maps, evidence gaps, concepts, use of reading, counterarguments, a critical opponent, reverse outlines and research proposal checks.",
+      "The tool list has a heading for each family: Writing, Structure, Academic Thinking and Research Proposal.",
+      "Tools that work best on the whole piece (such as the reverse outline and argument map) suggest the whole piece when you choose them."
+    ]
+  },
+  {
+    version: "0.12.0", tag: "v0.12.0", date: "14 December 2026",
     headline: "Hear your draft read aloud, and practise on made-up drafts",
     changes: [
       "Read aloud (on the Draft tab) reads your draft with your computer's own voice and highlights each sentence. Choose the speed and voice, read just one paragraph, or click a sentence to read from there. Nothing is sent.",

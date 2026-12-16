@@ -1,0 +1,68 @@
+name: Archive Draft Desk prompts
+
+# When a Draft Desk release is published (or on a manual run), copies the app prompts the
+# release shipped from its tag into docs/prompt-libraries/app/archive/v<version>/ with
+# scripts/archive_draft_desk_prompts.py --all-tags, and opens a pull request with them.
+# Releases already archived are left alone, so a run with nothing new does nothing.
+#
+# Opening the pull request needs Settings > Actions > General > Workflow permissions >
+# "Allow GitHub Actions to create and approve pull requests". Without it the branch is
+# still pushed and the run's summary links to it, so the PR can be opened by hand.
+# A pull request opened by this workflow does not start the other checks by itself
+# (GitHub's rule for its own token); they run when the PR is updated, or the archive
+# check can be run locally: python scripts/archive_draft_desk_prompts.py
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: archive-draft-desk-prompts
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main with tags
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Archive every release not yet archived
+        run: python scripts/archive_draft_desk_prompts.py --all-tags
+
+      - name: Open a pull request with the new archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || 'manual' }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ -z "$(git status --porcelain -- docs/prompt-libraries/app/archive)" ]; then
+            echo "Nothing new to archive." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="archive-draft-desk-prompts-${TAG}-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add docs/prompt-libraries/app/archive
+          git commit -m "Archive Draft Desk app prompts for ${TAG}"
+          git push origin "$branch"
+          body="Adds the app prompts of Draft Desk releases not yet archived, copied from their tags by \`scripts/archive_draft_desk_prompts.py --all-tags\` (run by the release workflow for ${TAG}). Archive folders are never edited."
+          if url=$(gh api "repos/${GITHUB_REPOSITORY}/pulls" -f title="Archive Draft Desk app prompts for ${TAG}" -f head="$branch" -f base="$BASE" -f body="$body" --jq .html_url); then
+            echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Pushed branch \`$branch\` but could not open the pull request (allow Actions to create pull requests in Settings, or open it by hand): ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/${BASE}...${branch}" >> "$GITHUB_STEP_SUMMARY"
+          fi

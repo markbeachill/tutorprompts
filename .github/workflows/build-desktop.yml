@@ -36,6 +36,7 @@ on:
       - 'desktop/**'
       - 'docs/draft-desk/**'
       - 'docs/prompt-libraries/app/**'
+      - '!docs/prompt-libraries/app/archive/**'
       - '.github/workflows/build-desktop.yml'
   push:
     tags:

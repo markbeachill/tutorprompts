@@ -222,7 +222,8 @@ v<version>/                   Fixed archive copy for each release (v2.1 … curr
 single-tools/                 One .md per tool + README + manifest + ZIP
 custom/                       Built custom packs + README + ZIP
 app/                          Draft Desk fill-in templates (chat and direct, per app tool) + app_manifest.json + app_prompts.js;
-                              app/all-tools/ has an app prompt for every tool (not loaded by Draft Desk)
+                              app/all-tools/ has an app prompt for every tool (not loaded by Draft Desk);
+                              app/archive/v<version>/ keeps the prompts each Draft Desk release shipped (never edited)
 ```
 
 The website's download links point directly at `latest/`, so the file names there are part of the public interface.
@@ -250,6 +251,7 @@ Most other site pages (home page, about, guides, student-help, testing pages, ch
 | `generator_health_report.py`      | Read-only: expected files, metadata, packs, outputs, ZIPs and workflows exist.               |
 | `release_consistency_check.py`    | Read-only: `release.yml`, generated libraries, archives, ZIPs and visible version labels agree. |
 | `clean_generator_artifacts.py`    | Dry-run by default; `--apply` removes caches and temp folders.                               |
+| `archive_draft_desk_prompts.py`   | Keeps the Draft Desk app prompts of every Draft Desk release in `docs/prompt-libraries/app/archive/v<version>/`, copied from the release's git tag. No options: read-only check (CI). Publishing a release runs it with `--all-tags` and opens a PR (`archive-draft-desk-prompts.yml`); by hand: `git fetch --tags origin` then `--all-tags`, and commit. Never edit an archived folder. |
 | `library_fingerprint.py`          | CI guard: SHA-256 of every file in `docs/prompt-libraries/` (not `app/`) and `docs/audit-library/`, recorded in `src/library-fingerprints.json`. Fails if any library output changes. After an intended library change, run `--update` and commit the file (the release script does this itself). |
 
 ### 3.7 Release scripts and version policy
@@ -267,6 +269,7 @@ Most other site pages (home page, about, guides, student-help, testing pages, ch
 - `prompt-library-generator-check.yml`: on every PR and on push to `main`/`master`, runs the health report, `--ci`/`--check` for libraries (including app prompts), audit pack, site data and source material, the release consistency check, the library fingerprint check, the Draft Desk contract, screen and release tests (Node), the UI review check, the reply test kit check and a check of the desktop app's copied web files.
 - `deploy-github-pages.yml`: on push to `main`/`master`, runs `run_generator_checks.py --build-first` and deploys `docs/` to Pages (used when Pages is set to deploy from Actions).
 - `build-desktop.yml`: Draft Desk desktop installers, after a smoke test that opens the real window on Linux (see 3.10).
+- `archive-draft-desk-prompts.yml`: when a release is published (or by hand), archives the Draft Desk app prompts of release tags not yet archived and opens a pull request with them.
 - `build-site-package.yml` and `build-toolkit-release.yml`: manual (`workflow_dispatch`) packaging and release builds that upload ZIP artifacts.
 
 Because CI runs check-mode, **a PR that changes `src/` without committing the regenerated `docs/` outputs will fail CI.**

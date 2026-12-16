@@ -1,0 +1,202 @@
+{
+  "generator_feature": "app-prompts",
+  "app_id": "draft-desk",
+  "title": "Draft Desk app prompts",
+  "release_version": "4.4.1",
+  "prompt_library_version": "4.4.1",
+  "release_date": "2026-06-23",
+  "fill_in_format": "[[NAME]]",
+  "fill_ins": [
+    {
+      "name": "ENGLISH_VARIETY",
+      "label": "English variety",
+      "kind": "line"
+    },
+    {
+      "name": "LEVEL",
+      "label": "Level",
+      "kind": "line"
+    },
+    {
+      "name": "SUBJECT",
+      "label": "Subject",
+      "kind": "line"
+    },
+    {
+      "name": "TASK_TYPE",
+      "label": "Task type",
+      "kind": "line"
+    },
+    {
+      "name": "EAL_MODE",
+      "label": "EAL mode",
+      "kind": "line"
+    },
+    {
+      "name": "FOCUS",
+      "label": "What the student is worried about",
+      "kind": "line"
+    },
+    {
+      "name": "SCOPE",
+      "label": "What is being sent",
+      "kind": "line"
+    },
+    {
+      "name": "RETURN_MODE",
+      "label": "What to bring back",
+      "kind": "line"
+    },
+    {
+      "name": "BRIEF",
+      "label": "Assignment brief",
+      "kind": "block"
+    },
+    {
+      "name": "PREVIOUS_TEXT",
+      "label": "Previous version",
+      "kind": "block"
+    },
+    {
+      "name": "STUDENT_TEXT",
+      "label": "Student writing",
+      "kind": "block"
+    }
+  ],
+  "markers": {
+    "summary_start": "=== DRAFT DESK SUMMARY ===",
+    "summary_end": "=== END DRAFT DESK SUMMARY ===",
+    "writing_start": "<<<STUDENT WRITING START>>>",
+    "writing_end": "<<<STUDENT WRITING END>>>",
+    "review_start": "=== DRAFT DESK SENTENCE REVIEW ===",
+    "review_end": "=== END DRAFT DESK SENTENCE REVIEW ==="
+  },
+  "tool_count": 9,
+  "tools": [
+    {
+      "code": "WT3",
+      "id": "single-paragraph-analysis",
+      "title": "Single Paragraph Analysis",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "check whether one paragraph gets its idea across.",
+      "recommended_scope": "selection",
+      "file": "wt3_single_paragraph_analysis_app.md",
+      "characters": 46599,
+      "sha256": "e5faeda37da03a92c8f1cb1344658eb35669b187ed446c928f7532bb3a3bc23a"
+    },
+    {
+      "code": "WT3-P",
+      "id": "wt3-paragraph-map",
+      "title": "Map my paragraph",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "see what each sentence does and where the reader needs a clearer link.",
+      "recommended_scope": "selection",
+      "base_code": "WT3",
+      "picker": "shown",
+      "file": "wt3_p_map_my_paragraph_app.md",
+      "characters": 48374,
+      "sha256": "6affe7b2316ef8c14c96d938205d2761d21a39270dd16a721a6c3f7baba1b261"
+    },
+    {
+      "code": "WT4",
+      "id": "find-mistakes",
+      "title": "Find My Mistakes",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "list and explain writing mistakes in grammar, wording, clarity and visible citation formatting.",
+      "recommended_scope": "selection",
+      "file": "wt4_find_my_mistakes_app.md",
+      "characters": 52677,
+      "sha256": "82a24b189fb0afc84410610ac067c0fd6b78594b9c0e6a71de9e48677c4fcbe1"
+    },
+    {
+      "code": "WT4-S",
+      "id": "wt4-sentence-review",
+      "title": "Find My Mistakes, sentence by sentence",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "the same mistake check as WT4, shown one sentence at a time in Draft Desk's editor so you make each correction yourself.",
+      "recommended_scope": "selection",
+      "base_code": "WT4",
+      "picker": "shown",
+      "review_screen": "sentences",
+      "sentence_numbers": true,
+      "file": "wt4_s_find_my_mistakes_sentence_by_sentence_app.md",
+      "characters": 60634,
+      "sha256": "bd3a34a9db972d063fb8e5318e1ce038e3d94ba76bc2f812e71c022e79527c0a"
+    },
+    {
+      "code": "WT2",
+      "id": "clarity-clinic",
+      "title": "Clarity Clinic",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "interactive",
+      "description": "make one sentence or paragraph clearer.",
+      "recommended_scope": "selection",
+      "file": "wt2_clarity_clinic_app.md",
+      "characters": 62191,
+      "sha256": "c103d67f573106e7a04ac9e6e1dc041281e6b7820fedd494be11e1f96d75b355"
+    },
+    {
+      "code": "WT6",
+      "id": "style-clarity-review",
+      "title": "Style and Clarity Review",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "full_review",
+      "description": "show how to improve readability, tone and style without rewriting your assignment.",
+      "recommended_scope": "selection",
+      "file": "wt6_style_and_clarity_review_app.md",
+      "characters": 48027,
+      "sha256": "7c6540502c87b673b9d2092a635b975a7156aed7a16ad44669ea2cda0e27a38c"
+    },
+    {
+      "code": "WT9",
+      "id": "flow-and-coherence",
+      "title": "Flow and Coherence: The Running Subject",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "interactive",
+      "description": "test paragraph flow by tracking grammatical subjects and hand-offs between sentences.",
+      "recommended_scope": "selection",
+      "file": "wt9_flow_and_coherence_the_running_subject_app.md",
+      "characters": 54803,
+      "sha256": "f1cee3e941de29a48e5a184f743143f8121594225c98ae5fce3ae2c297531afa"
+    },
+    {
+      "code": "ST2",
+      "id": "whole-work-structure-review",
+      "title": "Whole-Work Structure Review",
+      "family": "structure-tutor",
+      "family_label": "Structure Tutor tools",
+      "tool_mode": "tiered_review",
+      "description": "check the structure, order, flow and balance of the whole piece.",
+      "recommended_scope": "whole",
+      "file": "st2_whole_work_structure_review_app.md",
+      "characters": 44537,
+      "sha256": "db938a02cab05a09143ab7e22f773a48bfe746a9630e92039fe4232ba2c7340d"
+    },
+    {
+      "code": "WT5-E",
+      "id": "wt5-explain-mistake",
+      "title": "Explain this mistake",
+      "family": "writing-tutor",
+      "family_label": "Writing Tutor tools",
+      "tool_mode": "interactive",
+      "description": "a short lesson on one mistake from a sentence review, with practice; built by the Explain button in Draft Desk's sentence editor.",
+      "recommended_scope": "selection",
+      "base_code": "WT5",
+      "picker": "hidden",
+      "file": "wt5_e_explain_this_mistake_app.md",
+      "characters": 50827,
+      "sha256": "f443d3c13f755b4b4baed2b7b00d87f236c2e4a9e1dc794df61648135e786e83"
+    }
+  ]
+}
