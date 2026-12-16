@@ -13,12 +13,11 @@ The short list of what is waiting, across the whole project. Ideas that are not 
 
 ### Waiting on Mark
 
-- **Turn on "Allow GitHub Actions to create and approve pull requests"** (repository Settings, Actions, General). The v0.15.0 release archived its Draft Desk prompts on the branch `archive-draft-desk-prompts-v0.15.0-49791437295`, but GitHub refused to open the pull request. Open that branch as a pull request by hand (or re-run the workflow after changing the setting).
-- **Listen to the new Read aloud voices on Windows** (PR 28, open): the natural voice group, the Better voices box and the built-in Kokoro voice (about 115 MB download). Decide on the GPL-3.0 point (eSpeak NG inside Kokoro's phonemizer) noted in the PR.
-- **Write the public changelog entry for toolkit 4.5.0** (PR 25: WT6 rebuilt around the language choice framework, WT4 `wordy or inflated` label). The release prose is written by a human; there is no 4.5.0 entry in `docs/changelog/` yet.
-- **Re-run the food waste practice draft through WT4-S and WT6** to check the 4.5.0 changes in a real chat.
-- **Release notes for Draft Desk 0.15.0.** `v0.15.0` was tagged on 16 December 2026 with installers, but `desktop/package.json` and `docs/draft-desk/js/releases.js` still say 0.14.0, so About and the release notes do not mention the new level list (PR 27). Bump both before the next tag (see `project-docs/draft-desk.md`).
-- **Prompt formats review** (`plans/draft-desk-prompt-formats.md`): Mark wants to make updates to it before anything in it is built.
+- **Turn on "Allow GitHub Actions to create and approve pull requests"** (repository Settings, Actions, General, "Workflow permissions"), so the next release opens its prompt archive pull request by itself. The v0.15.0 archive is PR 30, opened by hand.
+- **Listen to the new Read aloud voices on Windows** (PR 28, open), and decide on the GPL-3.0 point (eSpeak NG inside Kokoro's phonemizer) noted in the PR.
+- **Check the drafted 4.5.0 changelog entry and the Draft Desk 0.15.0 release note** (PR 31).
+- **Answer the questions in the prompt formats review** (`plans/draft-desk-prompt-formats.md`, section 7, brought up to date in PR 32), before any of R1 to R7, R9 or R10 is built.
+- **WT6 after the 4.5.0 re-run:** it still picked a "strong passage" with the habit it criticised and kept the fixed register note (project file `language-choice/rerun-4.5.0-food-waste.md`, logged-out ChatGPT). Decide whether to fix it in a 4.5.1 library change or re-test with a signed-in model first.
 
 ### Agreed, not started
 
