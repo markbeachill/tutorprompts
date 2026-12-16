@@ -162,6 +162,12 @@ App sections can use `{{TOOL_CODE}}`, `{{TOOL_TITLE}}` and `{{RELEASE_VERSION}}`
 
 To add a tool, add its code to `include_tools`, rebuild, and check its "If input is missing" step and endings read sensibly with the app header's replacements. Test it with the cards below.
 
+## App-only text (keep it to delivery and format)
+
+Draft Desk prompts are the tested library text plus text written only for the app (`pack-sections/app/`, `app-variants/`, and the level lines in `core.js`). Mark's rule (16 December 2026): app-only text may leave out or replace library delivery habits (menu, `prompt`, uploads, `create md`), set the reply format Draft Desk reads and fill in the student's settings. Any line that changes what the tutor teaches, allows or refuses needs Mark's sign-off and a test card, and is listed in `roadmaps/plans/draft-desk-app-only-rules.md`. App code must not write tutor text of its own without the same sign-off.
+
+To compare, run `python scripts/draft_desk_prompt_diff.py` (each app prompt against its single-tool library, as HTML pages in `dist/prompt-diffs/`) or add `--from v<version>` to compare with the prompts an earlier Draft Desk release shipped.
+
 ## App variants
 
 An app variant gives one tool a second app prompt with a different output, for a Draft Desk screen built around it. It exists only in app packs: no library, menu, router or `tool-metadata.json` entry, and the base tool's own app prompt is unchanged.
