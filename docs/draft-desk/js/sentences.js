@@ -378,6 +378,33 @@
     return out;
   }
 
+  /* Paragraph numbers for the paragraph_numbers request option: "[P1] " at the start of
+     each paragraph (as splitParagraphs finds them, so headings are not numbered). The
+     numbers count the paragraphs of the whole text. With a selection [from, to), only that
+     part is returned, numbered as in the whole text; a selection that starts inside a
+     paragraph gets that paragraph's number at its start. */
+  function numberParagraphs(text, from, to) {
+    const src = String(text || "");
+    const a = typeof from === "number" ? Math.max(0, from) : 0;
+    const b = typeof to === "number" ? Math.min(src.length, to) : src.length;
+    const marks = [];
+    for (const p of splitParagraphs(src)) {
+      if (p.start >= a && p.start < b) marks.push({ at: p.start, n: p.n });
+      else if (p.start < a && p.end > a) {
+        let at = a;
+        while (at < b && /\s/.test(src[at])) at++;
+        if (at < b) marks.push({ at, n: p.n });
+      }
+    }
+    let out = "";
+    let pos = a;
+    for (const m of marks.sort((x, y) => x.at - y.at)) {
+      out += src.slice(pos, m.at) + `[P${m.n}] `;
+      pos = m.at;
+    }
+    return out + src.slice(pos, b);
+  }
+
   /* The paragraph around [from, to) in text: the block between blank lines.
      Returns {start, end, before, after}. */
   function paragraphAround(text, from, to) {
@@ -410,6 +437,7 @@
     highlightSegments,
     locateText,
     splitParagraphs,
+    numberParagraphs,
     paragraphAround,
     similarity,
     tally,

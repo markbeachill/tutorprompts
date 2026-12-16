@@ -251,6 +251,19 @@
           <dl class="dd-optsum" id="dd-optsum"></dl>
           <p><button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-settings-link" type="button">Change in Options</button></p>
           <p class="dd-small" id="dd-settings-summary" hidden></p>
+          <div class="dd-extras" id="dd-extras" data-feature="ask-extras" hidden>
+            <strong>Extras for this request</strong>
+            <p class="dd-small">New and still being tested, so they are off unless you tick them, and they go back to off after each request.</p>
+            <label class="dd-check" id="dd-x-reply-wrap"><input type="checkbox" id="dd-x-reply"/> Ask for a short summary at the end of the reply. Draft Desk keeps it with your feedback, so you can send it with a later request.</label>
+            <label class="dd-check" id="dd-x-prev-wrap"><input type="checkbox" id="dd-x-prev"/> <span id="dd-x-prev-label">Include a short summary of earlier feedback, so the tutor knows what you were working on.</span></label>
+            <div class="dd-x-prev" id="dd-x-prev-box" hidden>
+              <label class="dd-small" for="dd-x-prev-pick">Which summary</label>
+              <select id="dd-x-prev-pick"></select>
+              <label class="dd-small" for="dd-x-prev-text">What will be sent (you can change or shorten it)</label>
+              <textarea id="dd-x-prev-text" rows="7" spellcheck="true"></textarea>
+            </div>
+            <label class="dd-check" id="dd-x-paras-wrap"><input type="checkbox" id="dd-x-paras"/> Number my paragraphs ([P1], [P2] &hellip;) so the tutor can say where each point is. Draft Desk adds the numbers only to what it sends, not to your draft.</label>
+          </div>
         </div>
         <div class="dd-wiz" data-wiz="4" hidden>
           <h2 class="dd-step-title" id="dd-step3-title">Copy the prompt into your AI chat</h2>
