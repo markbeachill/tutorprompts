@@ -18,6 +18,8 @@
   const LINE_PREFIX = /^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+|\[\^[^\]\s]+\]:\s*)*/;
   // A line of a Markdown table: not sentences (a table is read as a whole by the tutor).
   const TABLE_LINE = /^\s*\|.*\|\s*$/;
+  // A picture from a Word file, as Draft Desk keeps it: a line of its own, "[picture]" or "[picture: …]".
+  const PICTURE_LINE = /^\s*\[picture(?::[^\]\n]*)?\]\s*$/;
   // A footnote mark straight after the end of a sentence: "… shows.[^1] Next".
   const NOTE_AFTER = /^\[\^[^\]\s]+\]/;
 
@@ -54,7 +56,7 @@
     while ((m = lineRe.exec(src))) {
       const line = m[0];
       const base = m.index;
-      if (TABLE_LINE.test(line)) continue;
+      if (TABLE_LINE.test(line) || PICTURE_LINE.test(line)) continue;
       let i = LINE_PREFIX.exec(line)[0].length;
       let start = i;
       for (; i < line.length; i++) {

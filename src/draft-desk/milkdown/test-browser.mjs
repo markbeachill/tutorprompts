@@ -7,9 +7,12 @@
 // Draft Desk finds can be selected and reads back with the same offsets; replacing a
 // sentence, adding bold and undoing give the expected Markdown. It also checks a draft with a
 // table and footnotes, that changing one table cell changes only that line, and (js/word.js)
-// that a Word download opens again with its tables and footnotes, and Word paste.
+// that a Word download opens again with its tables and footnotes, and Word paste. Word files
+// are read by mammoth (vendor/mammoth.browser.min.js); the sample file is
+// src/draft-desk/fixtures/word-sample.docx (made with pandoc from word-sample.md).
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { dirname, join, extname } from "node:path";
@@ -101,6 +104,27 @@ try {
     assert.equal(after, tableDoc.replace("180", "190"));
   });
 
+  const vertDoc = "Water is H<sub>2</sub>O. Energy is E=mc<sup>2</sup>, so it grows.[^1]\n\n[^1]: A note.";
+  await test("superscript and subscript: open unchanged, shown raised and lowered", async () => {
+    assert.equal(await pg.evaluate((t) => make(t), vertDoc), vertDoc);
+    assert.deepEqual(await pg.evaluate(() => [document.querySelectorAll(".dd-milkdown sup:not([data-type])").length, document.querySelectorAll(".dd-milkdown sub").length]), [1, 1]);
+  });
+  await test("superscript and subscript: sentences select and read back", async () => {
+    for (const s of S.splitDraftSentences(vertDoc)) {
+      const got = await pg.evaluate(([a, b]) => { ed.select(a, b); return ed.getSelection(); }, [s.start, s.end]);
+      assert.deepEqual([got.from, got.to, got.text], [s.start, s.end, s.text], s.text);
+    }
+    const a = vertDoc.indexOf("so it");
+    const got = await pg.evaluate(([a]) => { ed.select(a, a + 5); return ed.getSelection().text; }, [a]);
+    assert.equal(got, "so it");
+  });
+  await test("superscript: an edit beside it keeps the tags", async () => {
+    await pg.evaluate((t) => make(t), vertDoc);
+    const a = vertDoc.indexOf("grows");
+    const after = await pg.evaluate(([a]) => { ed.applyChange({ from: a, to: a + 5, insert: "rises", selFrom: a, selTo: a }); return ed.getText(); }, [a]);
+    assert.equal(after, vertDoc.replace("grows", "rises"));
+  });
+
   // Word files and pasting (js/word.js needs a browser: DOMParser, DecompressionStream).
   await test("Word download, then open it again: tables and footnotes come back", async () => {
     const md = "# Results\n\nCases rose.[^1] It fell.[^2]\n\n| Year | Cases |\n| - | - |\n| 2019 | 120 |\n\n[^1]: First note.\n\n[^2]: Second note.";
@@ -113,6 +137,28 @@ try {
       '<div style="mso-element:footnote" id=ftn1><p class=MsoFootnoteText><a href="#_ftnref1" name="_ftn1"><span class=MsoFootnoteReference>[1]</span></a> A note.</p></div>';
     assert.equal(await pg.evaluate((h) => DraftDeskWord.htmlText(h, { format: true }), html),
       "Rose.[^1] Next.\n\n| Year | Cases \\| all |\n| - | - |\n| Merged |  |\n\n[^1]: A note.");
+  });
+  await test("Word download with superscript and subscript opens again with them", async () => {
+    const md = "Water is H<sub>2</sub>O and E=mc<sup>2</sup>, **bold <sup>x</sup>**.[^1]\n\n[^1]: Note with x<sup>2</sup>.";
+    const back = await pg.evaluate((a) => DraftDeskWord.docx(new Uint8Array(a).buffer), [...X.markdownToDocx(md, "T")]);
+    assert.equal(back, "Water is H<sub>2</sub>O and E=mc<sup>2</sup>, **bold <sup>x</sup>**.[^1]\n\n[^1]: Note with x<sup>2</sup>.");
+    assert.equal(await pg.evaluate(() => typeof window.mammoth), "object", "mammoth read the file");
+  });
+  const sample = [...readFileSync(join(root, "src/draft-desk/fixtures/word-sample.docx"))];
+  const sampleMd = "# Practice sample\n\nA made-up sentence about H<sub>2</sub>O and E=mc<sup>2</sup> with a note.[^1] Some *italic* and **bold** words.\n\n" +
+    "[picture: A red square used as a test picture]\n\nA red square used as a test picture\n\n- First point\n   - A point inside it\n- Second point\n\n" +
+    "| Year | Cases |\n| - | - |\n| 2019 | 120 |\n\nCommented words stay in the text.\n\n[^1]: A made-up note with x<sup>2</sup>.";
+  await test("a Word file (mammoth): pictures, superscript, nested lists, table, comment, note", async () => {
+    assert.equal(await pg.evaluate((a) => DraftDeskWord.docx(new Uint8Array(a).buffer), sample), sampleMd);
+  });
+  await test("a Word file (Draft Desk's own reader, used if mammoth fails)", async () => {
+    const own = await pg.evaluate((a) => DraftDeskWord.docxOwn(new Uint8Array(a).buffer), sample);
+    for (const bit of ["H<sub>2</sub>O", "E=mc<sup>2</sup>", "[picture: A red square used as a test picture]", "| 2019 | 120 |", "[^1]: A made-up note with x<sup>2</sup>."]) assert.ok(own.includes(bit), bit);
+  });
+  await test("pasting from Word: superscript, subscript and a picture", async () => {
+    const html = '<p class=MsoNormal>CO<sub>2</sub> and x<sup>2</sup> and <span style="vertical-align:super">3</span>.</p><p><img src="file:///C:/x.png" alt="Graph of cases"></p><p><img src="x.png"></p>';
+    assert.equal(await pg.evaluate((h) => DraftDeskWord.htmlText(h, { format: true }), html),
+      "CO<sub>2</sub> and x<sup>2</sup> and <sup>3</sup>.\n\n[picture: Graph of cases]\n\n[picture]");
   });
 } finally {
   await browser.close();

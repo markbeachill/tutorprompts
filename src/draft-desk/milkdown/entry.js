@@ -19,8 +19,62 @@ import { gfm, remarkGFMPlugin } from "@milkdown/kit/preset/gfm";
 import { history, undoCommand, redoCommand } from "@milkdown/kit/plugin/history";
 import { clipboard } from "@milkdown/kit/plugin/clipboard";
 import { trailing } from "@milkdown/kit/plugin/trailing";
-import { $prose, callCommand } from "@milkdown/kit/utils";
+import { $prose, $remark, $markSchema, callCommand } from "@milkdown/kit/utils";
 import { Plugin, TextSelection, AllSelection } from "@milkdown/kit/prose/state";
+
+/* Superscript and subscript. The draft keeps them as HTML tags, <sup>2</sup> and <sub>2</sub>
+   (Markdown has no syntax of its own for them). Remark reads each tag as raw HTML; foldTags
+   turns a pair of them, and what is between, into one "superscript" or "subscript" node,
+   which the marks below show as raised or lowered text, and which is written back as tags. */
+const VERTICAL = { sup: "superscript", sub: "subscript" };
+export function foldTags(node) {
+  if (!node || !Array.isArray(node.children)) return node;
+  const kids = node.children;
+  for (let i = 0; i < kids.length; i++) {
+    const open = kids[i].type === "html" && /^<(sup|sub)>$/i.exec(kids[i].value);
+    if (!open) continue;
+    const tag = open[1].toLowerCase();
+    let depth = 0;
+    for (let j = i + 1; j < kids.length; j++) {
+      if (kids[j].type !== "html") continue;
+      if (kids[j].value.toLowerCase() === "<" + tag + ">") depth++;
+      else if (kids[j].value.toLowerCase() === "</" + tag + ">") {
+        if (depth--) continue;
+        kids.splice(i, j - i + 1, { type: VERTICAL[tag], children: kids.slice(i + 1, j) });
+        break;
+      }
+    }
+  }
+  for (const k of kids) foldTags(k);
+  return node;
+}
+function remarkVertical() {
+  const data = this.data();
+  const extensions = data.toMarkdownExtensions || (data.toMarkdownExtensions = []);
+  const handler = (tag) => (node, _, state, info) =>
+    "<" + tag + ">" + state.containerPhrasing(node, { ...info, before: ">", after: "<" }) + "</" + tag + ">";
+  extensions.push({ handlers: { superscript: handler("sup"), subscript: handler("sub") } });
+  return (tree) => { foldTags(tree); };
+}
+const verticalRemark = $remark("draftDeskVertical", () => remarkVertical);
+const verticalMark = (name, tag) => $markSchema(name, () => ({
+  excludes: name === "superscript" ? "subscript" : "superscript",
+  parseDOM: [{ tag }, { style: "vertical-align", getAttrs: (v) => (v === (tag === "sup" ? "super" : "sub") ? null : false) }],
+  toDOM: () => [tag, 0],
+  parseMarkdown: {
+    match: (node) => node.type === name,
+    runner: (state, node, markType) => { state.openMark(markType); state.next(node.children); state.closeMark(markType); },
+  },
+  toMarkdown: {
+    match: (mark) => mark.type.name === name,
+    runner: (state, mark) => { state.withMark(mark, name); },
+  },
+}));
+const superscript = verticalMark("superscript", "sup");
+const subscript = verticalMark("subscript", "sub");
+
+// Draft Desk's superscript and subscript tags: skipped when characters are matched.
+const TAGS = /^<\/?(sup|sub)>/i;
 
 /* Character map between a ProseMirror document and a Markdown string.
    For every text character in the document, its document position and the offset of the
@@ -37,7 +91,10 @@ export function charMap(doc, md) {
       for (let k = 0; k < t.length; k++) {
         const ch = t[k];
         let j = i;
-        while (j < md.length && md[j] !== ch) j++;
+        while (j < md.length && md[j] !== ch) {
+          const tag = md[j] === "<" && TAGS.exec(md.slice(j, j + 6));
+          j += tag ? tag[0].length : 1;
+        }
         if (j >= md.length) j = i; // not found: keep the last place (should not happen)
         pm.push(pos + k);
         mdAt.push(j);
@@ -144,6 +201,9 @@ export async function createMilkdownEditor(parent, options = {}) {
     .use(history)
     .use(clipboard)
     .use(trailing)
+    .use(verticalRemark)
+    .use(superscript)
+    .use(subscript)
     .use(watcher)
     .create();
 
