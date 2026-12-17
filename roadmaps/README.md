@@ -24,6 +24,7 @@ The short list of what is waiting, across the whole project. Ideas that are not 
 - **Fix WT6's two misses from the 4.5.0 re-run** (Mark, 16 December 2026: keep as a to-do, not now). Its "strong passage" showed the habit it had just criticised, and it kept the fixed register note instead of naming the register from the context (project file `language-choice/rerun-4.5.0-food-waste.md`). Re-test with a signed-in model, then fix in a library change (4.5.1) if they repeat.
 - **Real AI-chat testing** of the Draft Desk app prompts, WT4-S included, on free and paid plans (`plans/draft-desk-ideas.md`, "Prompts and testing").
 - **Trim single-tool libraries to their own tool mode** (as Draft Desk prompts do). A deliberate library change for the next library release.
+- **Re-scan the market every few months** for tools that teach writing without ghost-writing, especially for professionals and writers (Mark, 17 December 2026: a survey in mid-2026 found little, the December scan found a lot). Add dated findings to `plans/audiences-and-specialist-libraries.md`, section 10. Next around March 2027.
 - **First real-machine install check** of the Windows installer: install, first open, saving, copy and paste, spelling menu, uninstall.
 
 ### Offered, waiting for a yes
