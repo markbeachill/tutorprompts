@@ -15,6 +15,7 @@ The switchable writing area (Plain text or Word-like, a trial), tables and footn
 - **Add a table or a footnote by hand.** Status: idea. Today tables and footnotes only arrive by pasting or opening a Word file; there is no ribbon button or menu item to insert one. Mark sees tables and footnotes as the key university-level needs (15 December 2026).
 - **Review changes before "Update your draft".** Status: offered, not agreed. In the Word-like writing area, borrow Milkdown's change review so the student sees each edit from the Review tab before the draft is updated.
 - **Show a direct reply as it arrives.** Status: offered, not agreed. Stream the reply in direct mode instead of waiting for the whole answer.
+- **Try a real Word editor.** Status: idea (17 December 2026, not started). Test an editor that works on Word files directly against the Word-like writing area, with footnotes and tables first: docx-editor (Apache 2.0 core, tracked changes in a paid package), Docxodus (MIT, WebAssembly) or Revise's SDK (closed, free for accredited schools). A smaller first step: use Docxodus's compare engine only to download a Word file showing the writer's own changes between two versions as tracked changes. Findings and licences: `audiences-and-specialist-libraries.md`, section 10.
 - **Keep the editors up to date.** Status: offered, not agreed. A monthly dependency update alert for the vendored CodeMirror and Milkdown builds, and the Milkdown browser test added to CI.
 
 ## Feedback
