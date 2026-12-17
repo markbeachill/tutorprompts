@@ -15,6 +15,8 @@ const D = require("../../docs/draft-desk/js/diff.js");
 const A = require("../../docs/draft-desk/js/ai.js");
 const L = require("../../docs/draft-desk/js/layout.js");
 const X = require("../../docs/draft-desk/js/docx.js");
+const ST = require("../../docs/draft-desk/js/store.js");
+const Z = require("../../docs/draft-desk/js/zip.js");
 const sandbox = { window: {} };
 vm.runInNewContext(readFileSync(new URL("../../docs/prompt-libraries/app/app_prompts.js", import.meta.url), "utf8"), sandbox);
 const P = JSON.parse(JSON.stringify(sandbox.window.DRAFT_DESK_PROMPTS));
@@ -879,6 +881,104 @@ test("paragraph numbers: whole draft or a selection, numbered as in the whole dr
   assert.equal(S.numberParagraphs(t, t.indexOf("Third"), t.length), "[P4] Third.");
   assert.equal(S.numberParagraphs(t, t.indexOf("\n\nSecond"), t.indexOf("Second") + 6), "\n\n[P2] Second");
   assert.equal(S.numberParagraphs(""), "");
+});
+
+await Promise.all(pending);
+test("storage: records, write only what changed, join back in order", () => {
+  const state = { version: 1, currentPieceId: "b", settings: { a: 1 }, ui: { tab: "draft" },
+    pieces: [{ id: "a", text: "One.", steps: [] }, { id: "b", text: "Two.", steps: [{ type: "snapshot", v: 0, text: "Two." }] }],
+    trash: [{ piece: { id: "c", text: "Gone." }, deleted: "2026-12-01T00:00:00Z" }] };
+  const r1 = ST.records(state);
+  assert.deepEqual([...r1.keys()], ["meta", "trash", "p:a", "p:b"]);
+  assert.deepEqual(ST.join(r1), state);
+  // Change one draft: only its record is written.
+  state.pieces[1].text = "Two, longer.";
+  const r2 = ST.records(state);
+  const ops = ST.diff(r1, r2);
+  assert.deepEqual(ops.put.map((x) => x[0]), ["p:b"]);
+  assert.deepEqual(ops.del, []);
+  // Delete a draft: its record goes and the order changes.
+  state.pieces.shift();
+  const ops2 = ST.diff(r2, ST.records(state));
+  assert.deepEqual(ops2.put.map((x) => x[0]), ["meta"]);
+  assert.deepEqual(ops2.del, ["p:a"]);
+  assert.deepEqual(ST.join(ST.apply(r2, ops2)).pieces.map((p) => p.id), ["b"]);
+  // A draft record not in the order (an interrupted write) is still read, at the end.
+  const r3 = ST.records(state);
+  r3.set("p:z", JSON.stringify({ id: "z", text: "Kept." }));
+  assert.deepEqual(ST.join(r3).pieces.map((p) => p.id), ["b", "z"]);
+  assert.equal(ST.join(new Map()), null);
+});
+
+test("storage: never save no writing over writing, unless asked", () => {
+  const full = ST.records({ settings: {}, pieces: [{ id: "a", text: "Words." }], trash: [] });
+  const trashOnly = ST.records({ settings: {}, pieces: [{ id: "n", text: "" }], trash: [{ piece: { id: "a", text: "Words." } }] });
+  const blank = ST.records({ settings: {}, pieces: [{ id: "n", text: "" }], trash: [] });
+  assert.equal(ST.wouldWipe(full, trashOnly), false);
+  assert.equal(ST.wouldWipe(full, blank), true);
+  assert.equal(ST.wouldWipe(new Map(), blank), false);
+  const store = { kind: "local", written: full, legacyText: "", unconfirmed: new Map() };
+  assert.equal(ST.save(store, { settings: {}, pieces: [{ id: "n", text: "" }], trash: [] }).refused, true);
+  assert.equal(store.written, full);
+});
+
+test("storage: safety copies every few minutes, the last 20, only when the text changed", () => {
+  const t0 = Date.parse("2026-12-17T10:00:00Z");
+  let list = ST.addCopy([], "First text.", t0);
+  assert.equal(list.length, 1);
+  assert.equal(ST.addCopy(list, "Changed.", t0 + 60e3), null, "too soon");
+  assert.equal(ST.addCopy(list, "First text.", t0 + 10 * 60e3), null, "same text");
+  assert.equal(ST.addCopy(list, "   ", t0 + 10 * 60e3), null, "no text");
+  for (let i = 1; i <= 25; i++) list = ST.addCopy(list, "Text " + i, t0 + i * ST.COPY_EVERY_MS);
+  assert.equal(list.length, ST.COPIES_KEPT);
+  assert.equal(list[0].text, "Text 25");
+  assert.equal(ST.sizeLabel(1536 * 1024), "1.5 MB");
+  assert.equal(ST.sizeLabel(2048), "2 KB");
+});
+
+test("zip: backups hold everything and a readable copy, and restore; old .json backups still restore", async () => {
+  const state = { version: 1, settings: {}, trash: [], ui: {}, pieces: [
+    { id: "a", title: "Food waste: essay?", text: "Now.", steps: [{ type: "snapshot", v: 0, text: "First." }, { type: "snapshot", v: 1, text: "Now." }] },
+    { id: "b", title: "Food waste: essay?", text: "Other.", steps: [] }] };
+  const bytes = Z.backupZip(state, (p) => "# Record for " + p.title);
+  const files = await Z.readZip(bytes);
+  assert.deepEqual([...files.keys()], ["draft-desk-backup.json", "README.txt", "drafts/01 Food waste essay/draft.md", "drafts/01 Food waste essay/versions/v0.md", "drafts/01 Food waste essay/versions/v1.md", "drafts/01 Food waste essay/ai-use-record.md", "drafts/02 Food waste essay/draft.md", "drafts/02 Food waste essay/ai-use-record.md"]);
+  assert.equal(new TextDecoder().decode(files.get("drafts/01 Food waste essay/versions/v0.md")), "First.");
+  assert.deepEqual(await Z.readBackup(bytes, "x.zip"), state);
+  assert.deepEqual(await Z.readBackup(new TextEncoder().encode(JSON.stringify(state)), "old.json"), state);
+  await assert.rejects(Z.readBackup(new TextEncoder().encode("hello"), "notes.txt"), /not a Draft Desk backup/);
+  // A file every zip tool can check: the stored CRC matches.
+  assert.equal(Z.crc32(new TextEncoder().encode("The quick brown fox jumps over the lazy dog")), 0x414fa339);
+});
+
+test("zip: a draft file holds the text only, and opens again; a compressed zip opens too", async () => {
+  const piece = { id: "a", title: "My essay", text: "Only the text.", options: { level: "university" }, steps: [{ type: "sent", text: "secret request" }, { type: "feedback", text: "secret reply" }] };
+  const bytes = Z.draftFile(piece);
+  const raw = new TextDecoder().decode(bytes);
+  assert.ok(!raw.includes("secret"), "no requests or replies in a draft file");
+  assert.deepEqual(await Z.readDraftFile(bytes), { title: "My essay", text: "Only the text.", level: "university" });
+  await assert.rejects(Z.readDraftFile(Z.backupZip({ pieces: [] })), /backup of all your drafts/);
+  await assert.rejects(Z.readBackup(bytes), /single draft/);
+  // The same files, compressed by another zip tool (deflate), still open.
+  const { deflateRawSync } = await import("node:zlib");
+  const files = await Z.readZip(bytes);
+  const entries = [...files].map(([name, data]) => ({ name, data }));
+  const plain = Z.writeZip(entries);
+  const packed = Buffer.from(plain);
+  // Rewrite the first entry as deflate: method 8, compressed size, data.
+  const name = Buffer.from(entries[0].name);
+  const deflated = deflateRawSync(entries[0].data);
+  const local = Buffer.alloc(30); packed.copy(local, 0, 0, 30); local.writeUInt16LE(8, 8); local.writeUInt32LE(deflated.length, 18);
+  const cd = Buffer.alloc(46); local.copy(cd, 0, 0, 0);
+  cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(20, 4); cd.writeUInt16LE(20, 6); cd.writeUInt16LE(0x0800, 8); cd.writeUInt16LE(8, 10);
+  cd.writeUInt32LE(local.readUInt32LE(14), 16); cd.writeUInt32LE(deflated.length, 20); cd.writeUInt32LE(entries[0].data.length, 24); cd.writeUInt16LE(name.length, 28);
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(46 + name.length, 12); end.writeUInt32LE(30 + name.length + deflated.length, 16);
+  const zipped = Buffer.concat([local, name, deflated, cd, name, end]);
+  const back = await Z.readZip(new Uint8Array(zipped));
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(back.get("draft-desk-draft.json"))).text, "Only the text.");
+  assert.equal(Z.safeName('a/b:c*?"<>|. '), "a b c");
+  assert.equal(Z.safeName("CON"), "Untitled draft");
 });
 
 await Promise.all(pending);

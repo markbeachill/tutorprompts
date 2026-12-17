@@ -83,6 +83,7 @@
         <button type="button" class="dd-rbb" data-icon="save" data-act="saveVersion" title="Save this draft as a new version (Ctrl+S)">Save version</button>
         <button type="button" class="dd-rbb" data-icon="word" data-act="downloadDocx" title="Download this draft for Word (.docx)">Word file</button>
         <button type="button" class="dd-rbb" data-icon="markdown" data-act="downloadMd" title="Download this draft as Markdown (.md)">Markdown</button>
+        <button type="button" class="dd-rbb" data-icon="send" data-act="draftFile" title="Save this draft's text as one .draftdesk file to send to a teacher or open on another computer (no versions or feedback)">Draft file</button>
       </div>
       <span class="dd-rb-cap">Save</span>
     </div>
@@ -326,6 +327,11 @@
           <span class="dd-small" id="dd-restore-note"></span>
         </div>
       </div>
+      <details class="dd-copies" id="dd-copies" hidden>
+        <summary class="dd-step-title">Earlier copies<span id="dd-copies-count"></span></summary>
+        <p class="dd-small">While you write, Draft Desk keeps a copy of your text every few minutes, the last 20, on this computer only. They are a safety net for text lost between versions, such as after a bad paste. They are not versions: they are not in backups or the AI-use record. Going back to one saves your draft now as a version first.</p>
+        <ol class="dd-copies-list" id="dd-copies-list"></ol>
+      </details>
       <h2 class="dd-step-title" id="dd-history-heading">History</h2>
       <p class="dd-small">Every step is kept: each version of your draft, what you sent, the tool and settings, and the feedback. <button class="dd-linkbtn" type="button" data-act="viewRecord">View the AI-use record</button> to read it all in one place, then print it or save it.</p>
       <ol class="dd-history" id="dd-history"></ol>
@@ -428,10 +434,10 @@
       <div class="dd-sheet-head dd-home-head">
         <h1 id="dd-drafts-heading">Your drafts</h1>
         <button class="dd-btn dd-btn-primary dd-btn-big" id="dd-new-piece" type="button" data-icon="plus">New draft</button>
-        <label class="dd-btn dd-btn-big dd-file" data-icon="open">Open a file<input type="file" class="dd-open-file" accept=".docx,.txt,.md,.markdown,text/plain,text/markdown"/></label>
+        <label class="dd-btn dd-btn-big dd-file" data-icon="open">Open a file<input type="file" class="dd-open-file" accept=".docx,.txt,.md,.markdown,.draftdesk,text/plain,text/markdown"/></label>
         <span class="dd-home-backup-btns" data-feature="drafts-backup">
-          <button class="dd-btn" type="button" data-icon="backup" data-act="backup" title="Download one file that holds all your drafts, with their versions and feedback">Back up all drafts</button>
-          <label class="dd-btn dd-file" data-icon="restore" title="Add the drafts from a backup file">Restore a backup<input id="dd-restore" type="file" accept=".json,application/json"/></label>
+          <button class="dd-btn" type="button" data-icon="backup" data-act="backup" title="Download one .zip file that holds all your drafts, with their versions and feedback">Back up all drafts</button>
+          <label class="dd-btn dd-file" data-icon="restore" title="Add the drafts from a backup file">Restore a backup<input id="dd-restore" type="file" accept=".zip,.json,application/zip,application/json"/></label>
         </span>
         <span class="dd-bar-gap"></span>
         <label class="dd-home-pick" id="dd-project-filter-wrap" hidden>Project
@@ -457,7 +463,7 @@
           <textarea id="dd-new-text" rows="10" placeholder="Paste your writing here, or leave this empty."></textarea>
         </label>
         <div class="dd-paste-row">
-          <label class="dd-btn dd-btn-quiet dd-file">Or open a file (.docx, .txt, .md)<input type="file" id="dd-new-file" accept=".docx,.txt,.md,.markdown,text/plain,text/markdown"/></label>
+          <label class="dd-btn dd-btn-quiet dd-file">Or open a file (.docx, .txt, .md, .draftdesk)<input type="file" id="dd-new-file" accept=".docx,.txt,.md,.markdown,.draftdesk,text/plain,text/markdown"/></label>
           <span class="dd-bar-gap"></span>
           <button class="dd-btn dd-btn-quiet" id="dd-new-cancel" type="button">Cancel</button>
           <button class="dd-btn dd-btn-primary" id="dd-new-create" type="submit">Create draft</button>
@@ -477,7 +483,7 @@
       </section>
       <section class="dd-home-backup" aria-labelledby="dd-backup-heading">
         <h2 id="dd-backup-heading">Back up your drafts</h2>
-        <p class="dd-small" id="dd-storage-note">Everything is saved in this browser on this computer only, and clearing browser data deletes it. Back up regularly with Back up all drafts at the top of this page: one file holds all your drafts, with their versions and feedback. Restore a backup adds the drafts from that file.</p>
+        <p class="dd-small" id="dd-storage-note">Everything is saved in this browser on this computer only, and clearing browser data deletes it. Back up regularly with Back up all drafts at the top of this page: one .zip file holds all your drafts, with their versions and feedback, and a readable copy of each. Restore a backup adds the drafts from that file.</p>
       </section>
       <datalist id="dd-project-names"></datalist>
     </div>
@@ -670,10 +676,12 @@
       <div class="dd-layout dd-layout-wide" data-layout-host="default"></div>
     </section>
     <section class="dd-sheet-section dd-set-group" data-feature="set-backup" id="dd-autobackup-section">
-      <h2>Automatic backup to a folder</h2>
+      <h2>Storage and backup</h2>
+      <p class="dd-small" id="dd-storage-use" aria-live="polite"></p>
+      <h3 class="dd-h3">Automatic backup to a folder</h3>
       <p class="dd-small" id="dd-autobackup-web">In the desktop app, Draft Desk can keep a backup of all your drafts in a folder you choose, such as a OneDrive, Google Drive or Dropbox folder, so it is copied to your other computers too. In a browser, use Back up all drafts at the top of the Drafts page.</p>
       <div id="dd-autobackup-desk" hidden>
-        <p class="dd-small">Each time you save a version, and when you close Draft Desk, it writes <code>draft-desk-backup.json</code> to the folder, and keeps one copy a day for the last 14 days. Restore one with Restore a backup, at the top of the Drafts page.</p>
+        <p class="dd-small">Each time you save a version, and when you close Draft Desk, it writes <code>draft-desk-backup.zip</code> to the folder, and keeps one copy a day for the last 14 days. Each holds every draft, with a readable copy of each draft's text, versions and AI-use record. Restore one with Restore a backup, at the top of the Drafts page.</p>
         <p class="dd-ai-state" id="dd-autobackup-state"></p>
         <div class="dd-sheet-buttons">
           <button class="dd-btn dd-btn-quiet" id="dd-autobackup-choose" type="button">Choose a folder…</button>
@@ -785,6 +793,8 @@
 <script src="js/word.js"></script>
 <script src="js/review.js"></script>
 <script src="js/report.js"></script>
+<script src="js/store.js"></script>
+<script src="js/zip.js"></script>
 <script src="js/features.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/app.js"></script>

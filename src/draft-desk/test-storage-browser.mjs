@@ -1,0 +1,196 @@
+// Draft Desk: checks saving (js/store.js) in a real browser.
+//
+//   node src/draft-desk/test-storage-browser.mjs
+//
+// Needs Playwright and a Chromium it can launch (not run in CI). It opens app.html with work
+// saved the old way (localStorage draftDesk.v1) and checks that: the work is copied into
+// IndexedDB once, with the old copy kept; typing is saved and comes back after a reload; a
+// safety copy is kept and shown under Versions; Settings shows the room used; work a closing
+// window could not confirm (draftDesk.pending) is added at the next start; saved work that
+// cannot be read is kept to one side, not saved over.
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { dirname, join, extname } from "node:path";
+import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
+
+const require = createRequire(import.meta.url);
+const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const { chromium } = require("playwright");
+const Z = require(join(root, "docs/draft-desk/js/zip.js"));
+import { readFile as readBytes } from "node:fs/promises";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png" };
+
+const server = createServer(async (req, res) => {
+  const path = decodeURIComponent(req.url.split("?")[0]);
+  if (!path.startsWith("/docs/") || path.includes("..")) return res.writeHead(404).end();
+  try {
+    res.writeHead(200, { "content-type": TYPES[extname(path)] || "application/octet-stream" }).end(await readFile(join(root, path)));
+  } catch {
+    res.writeHead(404).end();
+  }
+}).listen(0, "127.0.0.1");
+await new Promise((r) => server.once("listening", r));
+const url = `http://127.0.0.1:${server.address().port}/docs/draft-desk/app.html`;
+
+let passed = 0;
+const test = async (name, fn) => {
+  try {
+    await fn();
+    passed++;
+    console.log("ok - " + name);
+  } catch (err) {
+    console.error("not ok - " + name);
+    throw err;
+  }
+};
+
+const old = {
+  version: 1,
+  currentPieceId: "pold1",
+  pieces: [
+    { id: "pold1", title: "Food waste essay", created: "2026-12-01T10:00:00Z", updated: "2026-12-01T10:00:00Z", text: "Food waste is a problem.\n\nIt costs money.", steps: [{ type: "snapshot", v: 0, id: "v1", time: "2026-12-01T10:00:00Z", text: "Food waste is a problem.", note: "" }] },
+    { id: "pold2", title: "Second draft", created: "2026-12-02T10:00:00Z", updated: "2026-12-02T10:00:00Z", text: "Another draft.", steps: [] },
+  ],
+  settings: {},
+  trash: [],
+  ui: { tab: "draft" },
+};
+
+const readIdb = (pg) => pg.evaluate(() => new Promise((resolve) => {
+  const req = indexedDB.open("draft-desk", 1);
+  req.onsuccess = () => {
+    const out = {};
+    const tx = req.result.transaction("records", "readonly");
+    const c = tx.objectStore("records").openCursor();
+    c.onsuccess = () => { if (c.result) { out[c.result.key] = c.result.value; c.result.continue(); } };
+    tx.oncomplete = () => { req.result.close(); resolve(out); };
+  };
+}));
+
+const browser = await chromium.launch();
+try {
+  const ctx = await browser.newContext();
+  const pg = await ctx.newPage();
+  const errors = [];
+  pg.on("pageerror", (e) => errors.push(e.message));
+  await pg.goto(url);
+  await pg.evaluate((s) => { localStorage.clear(); localStorage.setItem("draftDesk.v1", JSON.stringify(s)); }, old);
+  await pg.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase("draft-desk"); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
+  await pg.reload();
+  await pg.waitForSelector("#dd-editor .cm-content", { state: "attached" });
+  await pg.waitForTimeout(500);
+
+  await test("old work is copied into IndexedDB, the old copy kept", async () => {
+    const recs = await readIdb(pg);
+    assert.ok(recs.meta && recs["p:pold1"] && recs["p:pold2"], Object.keys(recs).join(","));
+    assert.equal(JSON.parse(recs["p:pold1"]).text, old.pieces[0].text);
+    assert.equal(JSON.parse(recs["p:pold1"]).steps.length, 1);
+    assert.ok(await pg.evaluate(() => localStorage.getItem("draftDesk.v1")));
+    assert.ok(await pg.evaluate(() => localStorage.getItem("draftDesk.moved")));
+  });
+
+  await test("typing is saved and comes back after a reload", async () => {
+    await pg.click("#dd-editor .cm-content");
+    await pg.keyboard.press("Control+End");
+    await pg.keyboard.type(" Added today.");
+    await pg.waitForTimeout(1200);
+    await pg.reload();
+    await pg.waitForSelector("#dd-editor .cm-content", { state: "attached" });
+    const text = await pg.evaluate(() => document.querySelector("#dd-editor .cm-content").innerText);
+    assert.match(text, /Added today\./);
+    const recs = await readIdb(pg);
+    assert.match(JSON.parse(recs["p:pold1"]).text, /Added today\./);
+    assert.equal(JSON.parse(recs["p:pold2"]).text, "Another draft.");
+  });
+
+  await test("a safety copy is kept and shown under Versions", async () => {
+    await pg.click("#dd-tab-history");
+    await pg.waitForTimeout(300);
+    assert.equal(await pg.isHidden("#dd-copies"), false);
+    const copies = await pg.evaluate(() => new Promise((resolve) => {
+      const req = indexedDB.open("draft-desk", 1);
+      req.onsuccess = () => {
+        const g = req.result.transaction("copies").objectStore("copies").get("pold1");
+        g.onsuccess = () => { req.result.close(); resolve(g.result || []); };
+      };
+    }));
+    assert.ok(copies.length >= 1);
+  });
+
+  await test("Settings shows the room used", async () => {
+    await pg.click("#dd-settings-btn");
+    await pg.waitForTimeout(300);
+    assert.match(await pg.textContent("#dd-storage-use"), /take up \d+(\.\d)? [KM]B in this browser/);
+    await pg.keyboard.press("Escape");
+  });
+
+  await test("work a closing window could not confirm is added at the next start", async () => {
+    const recs = await readIdb(pg);
+    const p2 = JSON.parse(recs["p:pold2"]);
+    p2.text = "Written just before closing.";
+    await pg.evaluate((t) => localStorage.setItem("draftDesk.pending", JSON.stringify({ put: [["p:pold2", t]], del: [] })), JSON.stringify(p2));
+    await pg.reload();
+    await pg.waitForSelector("#dd-editor .cm-content", { state: "attached" });
+    await pg.waitForTimeout(300);
+    const after = await readIdb(pg);
+    assert.equal(JSON.parse(after["p:pold2"]).text, "Written just before closing.");
+    assert.equal(await pg.evaluate(() => localStorage.getItem("draftDesk.pending")), null);
+  });
+
+  await test("saved work that cannot be read is kept to one side", async () => {
+    const pg2 = await (await browser.newContext()).newPage();
+    await pg2.goto(url);
+    await pg2.evaluate(() => { localStorage.clear(); localStorage.setItem("draftDesk.v1", "{not json"); });
+    await pg2.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase("draft-desk"); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
+    await pg2.reload();
+    await pg2.waitForSelector("#dd-editor .cm-content", { state: "attached" });
+    await pg2.waitForTimeout(300);
+    const kept = JSON.parse(await pg2.evaluate(() => localStorage.getItem("draftDesk.unreadable")));
+    assert.equal(kept.text, "{not json");
+    assert.match(await pg2.textContent("#dd-saved"), /could not be read/);
+  });
+
+  await test("Back up all drafts gives a zip that Restore reads", async () => {
+    await pg.click("#dd-drafts-btn");
+    const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click('#dd-drafts-page [data-act="backup"]')]);
+    assert.match(dl.suggestedFilename(), /^draft-desk-backup-\d{4}-\d{2}-\d{2}\.zip$/);
+    const path = await dl.path();
+    const data = await Z.readBackup(await readBytes(path), "backup.zip");
+    assert.equal(data.pieces.length, 2);
+    const files = await Z.readZip(await readBytes(path));
+    assert.ok([...files.keys()].some((n) => /^drafts\/01 Food waste essay\/ai-use-record\.md$/.test(n)));
+    await pg.setInputFiles("#dd-restore", path);
+    await pg.waitForSelector("text=Restored 2 drafts");
+    const recs = await readIdb(pg);
+    assert.equal(Object.keys(recs).filter((k) => k.startsWith("p:")).length, 4);
+    await pg.keyboard.press("Escape");
+  });
+
+  await test("Draft file saves the text only, and Open a file reads it", async () => {
+    await pg.click('[data-dview="tiles"]');
+    await pg.click('.dd-piece-tile:has-text("Food waste essay") >> nth=0');
+    await pg.click("#dd-tab-file");
+    const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click('#dd-rb-file [data-act="draftFile"]')]);
+    assert.equal(dl.suggestedFilename(), "Food waste essay.draftdesk");
+    const bytes = await readBytes(await dl.path());
+    const d = await Z.readDraftFile(bytes);
+    assert.match(d.text, /^Food waste is a problem\./);
+    assert.ok(!Buffer.from(bytes).toString("utf8").includes("snapshot"), "no versions in a draft file");
+    await pg.click("#dd-drafts-btn");
+    const named = join(tmpdir(), "Food waste essay.draftdesk");
+    await dl.saveAs(named);
+    await pg.setInputFiles("#dd-drafts-page .dd-open-file", named);
+    await pg.waitForTimeout(300);
+    assert.equal(await pg.inputValue("#dd-new-title"), "Food waste essay");
+    assert.match(await pg.inputValue("#dd-new-text"), /^Food waste is a problem\./);
+  });
+
+  await test("no page errors", async () => assert.deepEqual(errors, []));
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(`\n${passed} Draft Desk storage tests passed.`);
