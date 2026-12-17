@@ -309,6 +309,14 @@ Mark asked whether anybody else does something similar: specialist or profession
 - **Reflective practice has guidance and prototypes, not a maintained toolkit.** Universities publish advice on using AI as a Gibbs coach, one question at a time. Reflective Writer looks unusual in being a maintained, multi-library set.
 - **What looks distinctive about this project:** it works in any AI chat (or in Draft Desk), it is free and open (MIT), its prompts can be read, it is pitched for UK levels, it has named tools with defined modes, and the student keeps the process record rather than an institution.
 
+### How fast this is changing (Mark, 17 December 2026)
+
+Mark ran a similar survey about six months earlier (mid-2026) and found little or nothing. Most of what is listed below is recent: Grammarly's agents, the chat study and learning modes and Turnitin Clarity date from 2025, and several items are from the last six months (StoryCoach and Writor, published in 2026; Tutor Copilot, November 2026; Grammarly's "Expert Review" row, March 2026). Khan Academy's Writing Coach (2024) is the main older one. What follows:
+
+- **The student gap has closed.** "An AI that coaches without writing for you" is no longer unusual for students, so Draft Desk's difference is its approach: works with any AI, free and open, named tools with tested modes, UK levels, and the student owning the record.
+- **The professional and writer gap is still open, but under time pressure.** Given the pace, someone may fill it within months.
+- **Re-scan every few months.** A light repeat of this scan (same categories, new entries dated) keeps the picture current. Added to the to-do list in `roadmaps/README.md`.
+
 ### What exists, by kind
 
 | Kind | Examples | What they do | Compared with TutorPrompts and Draft Desk |
