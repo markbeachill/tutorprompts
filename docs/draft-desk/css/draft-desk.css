@@ -269,7 +269,8 @@ a.dd-btn { text-decoration: none; }
 .dd-milkdown .ProseMirror th { background: var(--soft); font-weight: 700; text-align: left; }
 .dd-milkdown .ProseMirror td p, .dd-milkdown .ProseMirror th p { margin: 0; }
 .dd-milkdown .ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgba(60, 130, 200, 0.18); pointer-events: none; }
-.dd-milkdown .ProseMirror sup, .dd-milkdown .ProseMirror [data-type="footnote_reference"] { font-size: 0.75em; vertical-align: super; line-height: 0; color: var(--accent); }
+.dd-milkdown .ProseMirror sup[data-type], .dd-milkdown .ProseMirror [data-type="footnote_reference"] { font-size: 0.75em; vertical-align: super; line-height: 0; color: var(--accent); }
+.dd-milkdown .ProseMirror sup:not([data-type]), .dd-milkdown .ProseMirror sub { font-size: 0.75em; line-height: 0; }
 .dd-milkdown .ProseMirror dl, .dd-milkdown .ProseMirror [data-type="footnote_definition"] { font-size: 0.9em; border-top: 1px solid var(--line); margin: 1.2em 0 0.6em; padding-top: 0.4em; color: var(--muted); }
 .dd-milkdown .ProseMirror [data-type="footnote_definition"] dt { font-weight: 700; color: var(--accent); }
 .dd-milkdown .ProseMirror [data-type="footnote_definition"] dd { margin: 0; }

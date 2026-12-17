@@ -21,7 +21,8 @@ How to run every job that keeps Draft Desk working: the tests, the UI review, th
 | `npm run check` (in `desktop/`) | Copies the web files into `desktop/web/` and checks nothing is missing | seconds | `desktop/web OK` |
 | `cd src/draft-desk/editor`, then `npm install`, then `npm run build` | Rebuilds the vendored CodeMirror editor (Plain text) | a minute | `docs/draft-desk/vendor/codemirror-editor.js` |
 | `cd src/draft-desk/milkdown`, then `npm install`, then `npm run build` | Rebuilds the vendored Milkdown editor (Word-like) | a minute | `docs/draft-desk/vendor/milkdown-editor.js` |
-| `node src/draft-desk/milkdown/test-browser.mjs` | Checks the Word-like writing area in a real browser: drafts open unchanged, positions map exactly, changes give the right Markdown, and Word files and Word paste keep tables and footnotes (needs Playwright; not in CI) | seconds | `NN Word-like editor tests passed.` |
+| `cd src/draft-desk/mammoth`, then `npm install`, then `npm run build` | Copies the pinned mammoth.js (reads Word files) into vendor/ with its licences | seconds | `docs/draft-desk/vendor/mammoth.browser.min.js` |
+| `node src/draft-desk/milkdown/test-browser.mjs` | Checks the Word-like writing area in a real browser: drafts open unchanged, positions map exactly, changes give the right Markdown, and Word files (read by mammoth) and Word paste keep tables, footnotes, superscript and pictures as placeholders (needs Playwright; not in CI) | seconds | `NN Word-like editor tests passed.` |
 
 ## Which task, when
 
