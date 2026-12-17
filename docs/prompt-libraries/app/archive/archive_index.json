@@ -575,6 +575,63 @@
     "wt9_flow_and_coherence_the_running_subject_app.md": "8c533c5b0b61b82d6e84fc932130aa104a41b9825b4e74e223fbef0a6413825a",
     "wt9_flow_and_coherence_the_running_subject_app_direct.md": "3530f4a3efd1f44dbf2bd6a3becc147836dd9f77904ae5877e30b908de17d5b2"
    }
+  },
+  "0.20.0": {
+   "tag": "v0.20.0",
+   "commit": "79a90267c0abd9f070b445351ce7132bd215a249",
+   "commit_date": "2026-12-17",
+   "prompt_library_version": "4.5.0",
+   "app_prompts_js": {
+    "sha256": "4e1a06bdf59a9bda0561a9952bc065a94665e11b92facffe2f190996a537fc25",
+    "bytes": 2005724
+   },
+   "files": {
+    "app_manifest.json": "02126aba579e55e6591ee144d57b1f165c58ffbb232239b397ec51e94fae40cb",
+    "at2_argument_map_app.md": "90610af875fc2a29bc56b159e30f3c83a818ca2ab541303c86992b52aab8cf09",
+    "at2_argument_map_app_direct.md": "16f3206e5f5153dfb5c32d5ed6f4d545d865e6f991df3f29709b0cc417dcdd2e",
+    "at3_descriptive_vs_analytical_check_app.md": "40d29280a232729b00b7000d617fc3bc2cc11931f90141fc7896bf456d14fed4",
+    "at3_descriptive_vs_analytical_check_app_direct.md": "a9d67a18aee4b8dee13cd4a6e610697b0ef9e13e1d9b427fb7f2898fcd9f73d8",
+    "at4_evidence_gap_checker_app.md": "3bddadd0a72495be9b42b4b616952ed4e47a21576580da7f8be8cf0465076457",
+    "at4_evidence_gap_checker_app_direct.md": "3e9bfb38e1b0539709765afd90ec59e6495c4df766829134368af442de9987f7",
+    "at5_concept_clarity_checker_app.md": "2a9175635ffa1ee01bffa4a99fb27bdddeac8f3dab8a76c2c749eb60c4dea930",
+    "at5_concept_clarity_checker_app_direct.md": "a46e63aa8668014d2ed77d4636fdad4e7c1a093730aa617eb3b252a2fd1cdb9b",
+    "at6_literature_use_checker_app.md": "a575cc9b7f49c1a62dcb866da25a0c63a267cc6e730a6093fded18503995b655",
+    "at6_literature_use_checker_app_direct.md": "4e002ca48337280302944a8674ccc67954d1db416bff7f8b41678532c4a58152",
+    "at7_counterargument_and_limitations_checker_app.md": "7e535a25d75691171c7542b7b53856ecd1403956c0750c4d48b10245504118bc",
+    "at7_counterargument_and_limitations_checker_app_direct.md": "a190ed80444783132595de4920da8f668784f0d630f38369c7c7d98292410a74",
+    "at9_critical_opponent_review_app.md": "dade82f61466724a37511907c5032bdd2baf71e8849814f4d06310f861ba8425",
+    "at9_critical_opponent_review_app_direct.md": "7a3ff01d451e4342e63f44e448c230e734930244559851679a6a6f93a2719972",
+    "rp2_methodology_fit_checker_app.md": "fcfb31b0ad5833b751e64fa26a7730de8ab4177307d57755be47565ce83d9aca",
+    "rp2_methodology_fit_checker_app_direct.md": "245076d0c5b83c138a46025b6bf043076892f1a891ef89565eb61574bf67f659",
+    "rp3_critical_research_supervisor_review_app.md": "1e14665c31d211dc9af8b4169cbc81fc6d79c88bccad933129ee866ed47c17b6",
+    "rp3_critical_research_supervisor_review_app_direct.md": "648c7f54f760ed8810537c50c9b9bbc00f21a99ef3cb4384d60d975b8560ed79",
+    "st1_paragraph_structure_review_across_a_whole_draft_app.md": "84a7d2a45f4fef8e8ef8a33d1ab5a7639a65eef9d3e090b0a10d5e51a83a4c46",
+    "st1_paragraph_structure_review_across_a_whole_draft_app_direct.md": "04aeb587c61b75d254833d395d250651ead8c1b9b5c4caeb806d8f2f739ab3a3",
+    "st2_whole_work_structure_review_app.md": "3bfb297784ed8fbfaff4334fd04f805ad78b7478f8c849a819f98a9bf2ea1f83",
+    "st2_whole_work_structure_review_app_direct.md": "9cc166765c2368ef545788abfb2e4b505d4991c7809c57588203942170f6109f",
+    "st3_expert_meaning_review_app.md": "ef4d74f98cb0cbc4efbb0ae0e124dee03a64a297226a4ec2afa022843cd3f2a5",
+    "st3_expert_meaning_review_app_direct.md": "d12008598c68cd957ba3e2ad3a2620065d06bd4a955a790b06e2515bb0d981b0",
+    "st4_reverse_outline_mapper_app.md": "c33e655bfba60a4e4c7f463aefd7dc4d950ff46bab929a64a80e3eac0b862fe2",
+    "st4_reverse_outline_mapper_app_direct.md": "afd7aa3e239b66593ddbb1406cfff6779460156d2ba9e787b8a48c7bdb690e39",
+    "wt10_learn_subjects_parsing_your_own_sentences_app.md": "80907b521352f52f47db3b4bcff985da7c9e02ef8a1c9f564b63f6400cfeeb3a",
+    "wt10_learn_subjects_parsing_your_own_sentences_app_direct.md": "de2edee13cb21a85b091e6cf5bae4ed57ec55529a9402bb7e1fcc4267f0b4190",
+    "wt2_clarity_clinic_app.md": "f3709013fe308ce4c172454cfd237c5de933dfbfbb4e33ea5523c8bfc6cad6b6",
+    "wt2_clarity_clinic_app_direct.md": "07fa583a7d8a42bb422e7cbd3d0eeb296f224a190c239713662c0813b52171be",
+    "wt3_p_map_my_paragraph_app.md": "590726df2167c103a49b2b075ab32b681267cc09feb68eae42436e351e8ba423",
+    "wt3_p_map_my_paragraph_app_direct.md": "fdd2179c1a7e3d60b2fb7e466ab8a273cbb8fddb3132fe7da4c7540b6f98ccf1",
+    "wt3_single_paragraph_analysis_app.md": "5b135536ed5652c32d47364726eb0f91f4325f50ed0d782768a8f704718544ac",
+    "wt3_single_paragraph_analysis_app_direct.md": "2f674ca269585fcfd31c635a6be0e13b3ef08c61a8057b76cec50f200e6a1616",
+    "wt4_find_my_mistakes_app.md": "bd4c5512850e3bbd25fcb6f5f3d301d689d6d370afcf51dc33e9a47ecc96e300",
+    "wt4_find_my_mistakes_app_direct.md": "3910127b52f50e983f7d1a166161cad966fc8636f8004081993e9b0bd6a5627d",
+    "wt4_s_find_my_mistakes_sentence_by_sentence_app.md": "d1aa5e4956c0105d8a427ed18394aeec1ce94c635c307de5de699934cf0f04f0",
+    "wt4_s_find_my_mistakes_sentence_by_sentence_app_direct.md": "ecec3d4e7ff69d10dc6f1df05378fa94a83f06d18ef94c3a05fc189da46e3926",
+    "wt5_e_explain_this_mistake_app.md": "b6b6248e389268e8f0c006f8f6a2be99ffb71f80559cdc492df02940fcd06242",
+    "wt5_e_explain_this_mistake_app_direct.md": "274c4e14f1127571c4de9df4c453145ea6ba3b5d4992073bbfc40109da6b2bb5",
+    "wt6_style_and_clarity_review_app.md": "f863f2b5c11a0f8f51e5bc796461093b3b66fe903ef15f9ecfe96f96d81da54e",
+    "wt6_style_and_clarity_review_app_direct.md": "b1d8fa82f09854c07bee0efa2d164a053477d6a558e75ab2e6eddca93161953a",
+    "wt9_flow_and_coherence_the_running_subject_app.md": "8c533c5b0b61b82d6e84fc932130aa104a41b9825b4e74e223fbef0a6413825a",
+    "wt9_flow_and_coherence_the_running_subject_app_direct.md": "3530f4a3efd1f44dbf2bd6a3becc147836dd9f77904ae5877e30b908de17d5b2"
+   }
   }
  }
 }
