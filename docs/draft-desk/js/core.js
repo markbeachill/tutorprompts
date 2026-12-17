@@ -618,6 +618,7 @@
             .filter((e) => e.status && e.status !== "open")
             .sort((a, b) => a.n - b.n);
           L.push("");
+          if (step.setAside) L.push("The student set this review aside (it no longer shows on the Review tab).");
           L.push("Sentence review decisions (every corrected sentence was typed by the student):");
           L.push("");
           if (!entries.length) L.push("- None recorded yet.");

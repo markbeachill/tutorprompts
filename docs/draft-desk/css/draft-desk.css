@@ -1074,6 +1074,11 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 
 /* Review fixes (0.19.0): changed since the review, a rewrite's changes, earlier rewrites. */
 .dd-rv-pill.dd-pill-changed { background: var(--warn); color: var(--warn-ink); }
+.dd-rv-pill.dd-pill-cleared { background: var(--ok-bg); color: var(--ok-ink); }
+.dd-rail-item[data-status="later"] { border-left-color: var(--grey); color: var(--muted); }
+.dd-ov-item[data-status="later"] { border-left-color: var(--grey); }
+.dd-pop .dd-near-now { margin: 6px 0; padding: 8px 10px; border-left: 4px solid var(--warn); }
+.dd-pop .dd-near-diff { margin: 6px 0; }
 .dd-rail-item.dd-changed .dd-rail-n::after { content: " ~"; color: var(--warn-ink); }
 .dd-diff.dd-pw-diff { margin: 6px 0 0; padding: 10px 14px; }
 .dd-lost { margin: 0 0 14px; }

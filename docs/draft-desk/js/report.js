@@ -156,6 +156,7 @@
         cards,
         mistakes,
         version: s && typeof s.version === "number" ? s.version : null,
+        setAside: !!f.setAside,
       });
     }
     const byType = new Map();
@@ -172,7 +173,9 @@
       }
     }
     // The most recent review is the one shown paragraph by paragraph.
-    const latest = reviews[reviews.length - 1] || null;
+    // A review the student set aside is still listed, but not chosen here (0.20.0).
+    const kept = reviews.filter((r) => !r.setAside);
+    const latest = kept[kept.length - 1] || reviews[reviews.length - 1] || null;
     const byParagraph = latest
       ? latest.paragraphs.map((p) => ({ n: p.n, text: p.text, count: latest.cards.filter((c) => c.paragraph === p.n).reduce((n, c) => n + c.mistakes.length, 0) }))
       : [];
@@ -426,7 +429,7 @@ mark{background:#ffe9a8;color:inherit;border-radius:2px;padding:0 1px}
           )}</div>`;
         })
         .join("");
-      const head = `${esc(r.toolCode)} sentence review, ${date(r.time)}<span class="sumline">${plural(r.mistakes, "mistake")} in ${plural(r.cards.length, "sentence")}${r.checked ? ` of ${num(r.checked)} checked` : ""}${r.version !== null ? `, draft v${r.version}` : ""}</span>`;
+      const head = `${esc(r.toolCode)} sentence review, ${date(r.time)}<span class="sumline">${plural(r.mistakes, "mistake")} in ${plural(r.cards.length, "sentence")}${r.checked ? ` of ${num(r.checked)} checked` : ""}${r.version !== null ? `, draft v${r.version}` : ""}${r.setAside ? ", set aside by the student" : ""}</span>`;
       const focus = (r.firstFocus ? `<p><b>First focus:</b> ${esc(r.firstFocus)}</p>` : "") + (r.meaning ? `<p><b>Most affects meaning:</b> ${esc(r.meaning)}</p>` : "");
       return details(head, focus + (paraHtml || `<p class="empty">No mistakes were found in this review.</p>`), isLatest);
     }
