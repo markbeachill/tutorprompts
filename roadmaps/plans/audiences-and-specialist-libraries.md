@@ -562,6 +562,39 @@ Food waste report/
 - **Backups and migration.** Backups would need to include media (a `.zip`, not a `.json`). Existing drafts would move across once, automatically.
 - **"A simple file" for the user.** If a folder feels too technical, the same layout can be **one file that is really a zip** (as `.docx` itself is): for example `Food waste report.draftdesk`, opened and saved like a document. On disk, a folder is faster to save. A zip suits sharing and export.
 
+### 12.3a How ChordMusic does it (compared, 17 December 2026)
+
+Mark asked whether this is like ChordMusic. It is, closely. ChordMusic (`markbeachill/chordmusic`, read at 5.67.0) already runs the split proposed above: real folders on the desktop, IndexedDB in the browser, and one file format that moves between them.
+
+**What ChordMusic does:**
+
+- **Desktop: one folder per song** inside a songs folder the user chooses (`src/song-library.js`). Each holds `<Title>-song.txt` (the text), `song.ini` (settings), `notes.txt` (the user's notes with a dated history at the foot), `learn/` and `exports/` (HTML, PDF and text made from the song). The folder's name is the title.
+- **Safe saves** (`src/safe-write.js`): write a temporary file beside the real one, then rename it over the original, retrying when Windows or OneDrive holds the file. A crash never leaves half a file. It also refuses to save an empty song over one with words in it.
+- **Earlier copies kept automatically**: each save puts the text it replaces in the song's `.history/` folder, the last 20, named by date and time. History is "a bonus": if it fails, the save still happens.
+- **Web player: IndexedDB, one record per song** (`web/app.html`, since 4.45). It moved songs across from `localStorage` once, automatically, and asks the browser to keep them (`navigator.storage.persist()`). It shows "This device is out of space" when the quota is hit.
+- **Between the two**: a backup is one JSON file of every song (`src/web-songs.js`); the web player can also open a zip of the desktop's songs folder (it unzips with the browser's own `DecompressionStream`, `src/song-files.js`); and Dropbox sync (`src/cloud-sync.js`) reads and writes the desktop's folder layout directly. Each song remembers a fingerprint from its last sync, so the plan knows which side changed: only there (bring it in), only here (send it), or both (**keep both**, the copy kept here).
+- **Packages for sharing**: a library pack is one `.ukelib` file that is really a plain zip of song folders (`src/libraries.js`, `src/zip.js`, a small writer and reader with no dependencies), so it also opens in Windows Explorer.
+
+**What Draft Desk could reuse or copy:**
+
+- **The folder layout idea, as is**: a folder per draft named by its title, with the text as a readable file, settings in a small side file, and generated things (exports, reports) in their own subfolder.
+- **`safe-write.js`** almost line for line (temporary file then rename, retry when busy, friendly error messages). It is small, tested, and already handles Windows and OneDrive.
+- **The `.history/` pattern** for Draft Desk's versions folder, but without ChordMusic's limit of 20: Draft Desk versions are part of the AI-use record and should not be pruned.
+- **The IndexedDB store** (open, all, put, delete, with the one-time move from `localStorage` and the `persist()` request), including the move-across code as a model for migrating `draftDesk.v1`.
+- **The zip writer and reader** for backups that include images and for a single-file `.draftdesk` package. The browser side already reads zips without a library.
+- **The sync rule** ("changed in both places: keep both, say so") and the fingerprint-per-item approach, if drafts are ever synced through a cloud folder.
+- **The answer to question 16**: ChordMusic shows the user a folder on the desktop and uses a zip file only for sharing (`.ukelib`). The same split suits Draft Desk: a folder per draft for everyday use, a `.draftdesk` zip for sending a draft to a teacher or another computer.
+
+**Where Draft Desk differs:**
+
+- **Images and a Word original.** ChordMusic songs are text only. Its web player keeps each whole song in one IndexedDB record, which is fine for text. Draft Desk would need images and the original `.docx` as separate records (blobs) referenced from the draft, stored once, not copied into every version.
+- **Versions and history matter more.** ChordMusic's history is an undo safety net that drops old copies. In Draft Desk the versions, requests and replies are the student's record of how they used AI, so they are add-only and never pruned. That is why the proposal has `history.jsonl`, which ChordMusic has no equivalent of (its nearest is the dated lines in `notes.txt`).
+- **No chosen-folder sync on the website.** ChordMusic's web player reaches the desktop's folder only through Dropbox. Draft Desk has no such sync, so on the website the folder layout would live only inside IndexedDB, exported as a zip.
+- **Path checks.** ChordMusic's main process saves to whichever song file path the window sends (it checks only the file name ends in `-song.txt`). Draft Desk's desktop interface should go further and refuse any path outside the chosen drafts folder, as the proposal says.
+- **Code style.** ChordMusic's `src/` modules are Node `require` modules shared by Electron and a bundled web build. Draft Desk's `js/` files are plain browser scripts, so reused code would be copied and adapted, not imported.
+
+**In short:** the proposal is ChordMusic's storage design with two additions (images stored once, and an add-only history that is never pruned). Copying ChordMusic's safe save, IndexedDB store and zip code would remove most of the risky work in steps 2 to 4 below.
+
 ### 12.4 Suggested order
 
 1. **Measure first.** Check how large real saved data gets (for example Mark's own backup) before changing anything.
@@ -576,4 +609,4 @@ Nothing here is started.
 ### 12.5 New open questions
 
 15. **Storage.** Folder per draft on the desktop, and IndexedDB for big things on the website: agreed as the direction, and before any Word editor?
-16. **Folder or single file.** Should the student see a folder per draft, or one package file per draft (a zip inside)?
+16. **Folder or single file.** Should the student see a folder per draft, or one package file per draft (a zip inside)? ChordMusic's answer (12.3a) is a folder for everyday use and a zip only for sharing.
