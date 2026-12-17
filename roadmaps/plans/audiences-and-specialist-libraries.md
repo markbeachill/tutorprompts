@@ -604,7 +604,7 @@ Mark asked whether this is like ChordMusic. It is, closely. ChordMusic (`markbea
 5. **Then images** in drafts (dissertations need figures), still with Markdown underneath.
 6. **Then, if still wanted, a Word view** (the "Try a real Word editor" idea), which by then has somewhere to keep the original `.docx`.
 
-Nothing here is started.
+Nothing here is started. The staged plan built from this order, with the decisions needed before each stage, is in `draft-desk-word-and-storage-plan.md` (17 December 2026).
 
 ### 12.5 New open questions
 
