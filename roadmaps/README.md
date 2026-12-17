@@ -33,6 +33,7 @@ The short list of what is waiting, across the whole project. Ideas that are not 
 - **Add the Milkdown (Word-like writing area) browser test to CI.**
 - In the Word-like writing area, borrow Milkdown's **change review** for "Update your draft with changes", and **show the reply as it arrives** (streaming) in direct mode.
 - An **"Explain this more" button on every feedback card** (Mark: not yet, 16 December 2026).
+- **Safer Review tab edits** (17 December 2026): a paragraph rewrite is lost when its paragraph changes in the draft, waiting edits count only one sentence review, stale sentences are not flagged, and Paste reply can link a reply to the wrong prompt. Options O1 to O4 and O6 in `plans/draft-desk-review-flow.md` (app code only).
 
 ### Known loose ends
 
