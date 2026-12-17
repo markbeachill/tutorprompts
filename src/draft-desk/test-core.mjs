@@ -797,6 +797,16 @@ test("analysis report: counts mistakes by type, paragraph and what the student d
   assert.equal(m.level, "School, age 14 to 16 (GCSE)");
   assert.equal(m.tools.length, 3);
 });
+test("a set-aside review stays in the record and the report (0.20.0)", () => {
+  const piece = reportSample();
+  piece.steps.find((s) => s.id === "f1").setAside = true;
+  const m = RP.analyse(piece, { C, S, D });
+  assert.equal(m.reviews.length, 1, "still listed");
+  assert.equal(m.reviews[0].setAside, true);
+  assert.equal(m.mistakeCount, 3, "still counted");
+  const md = C.buildRecordMarkdown(piece, { now: "2026-12-12T11:00:00Z" });
+  assert.ok(md.includes("The student set this review aside"));
+});
 test("analysis report: reads the short summary from the step, or from an older reply's text", () => {
   const m = RP.analyse(reportSample(), { C, S, D });
   const st2 = m.feedback.find((f) => f.toolCode === "ST2").summary;
