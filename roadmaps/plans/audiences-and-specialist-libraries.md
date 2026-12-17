@@ -2,6 +2,8 @@
 
 Status: **discussion only** (asked for by Mark, 17 December 2026). Nothing here is built and nothing here changes the prompt libraries or Draft Desk. Reviewed against `main` of this repository (toolkit 4.5.0, Draft Desk 0.16.0) and `markbeachill/reflectivewriter` at v1.3 (4 July 2026). The current truth for the libraries is `src/` and `project-docs/`; for Draft Desk, `project-docs/draft-desk.md`.
 
+This is a living document (Mark, 17 December 2026: "save doc in repo for discussion later" and add to it as the discussion goes on). New points go in section 9 onwards, newest last, with the date; the earlier sections are corrected in place when a point changes them.
+
 ## In short
 
 - **Your three points are really one idea seen from three sides: who is writing decides which tools they see and how far the tutor may go.** A GCSE student, a nurse writing a revalidation account and a novelist need different tools and different amounts of modelling, but the same tutor underneath.
@@ -223,3 +225,72 @@ Each step stands alone. If you stop after step 1, the toolkit is simpler for sch
 8. **Practical writer tools.** Do any of the ideas in section 5 appeal enough to plan, and as a separate collection or inside the existing families?
 9. **Other specialist collections.** Is reflective writing the only one in mind, or are there others (for example lab reports, law problem questions, business reports) that should shape the design?
 10. **Naming.** "Collection" for a library family such as Reflective Writer, "level" for the audience, "tool set" for one column of the grid: do these names work for you and for teachers?
+
+## 9. Follow-up, 17 December 2026: specialisation, the professional ladder, one tool at a time
+
+Mark's three further points, restated, then discussed.
+
+1. **Tool sets specialise as they develop.** WT4 Find My Mistakes grew a Draft Desk variant, WT4-S, whose reply is a JSON Lines list so Draft Desk can build its sentence-by-sentence correction screen. That specialisation became an issue of its own (format, drift from WT4, testing). A report writer's tools may specialise too, but in a different direction.
+2. **The professional tier is a simple step up from a spelling and grammar checker**, and could grow much further into specialisms, probably more for fact-based writing (journalism, reports) than for fiction. Ideas welcome.
+3. **The libraries focus on one tool at a time.** Tool sets by audience may or may not clash with that.
+
+### 9.1 Specialisation: expect it, but keep it in two lanes
+
+WT4-S shows the pattern: a tool is fine in a chat, then an app screen (or an audience) needs something more particular, and a second version appears. That will keep happening. A report writer is likely to push on **structure** (sections such as summary, findings and recommendations, and whether each recommendation follows from a finding) rather than on sentences, so a report variant would probably specialise ST2 or ST4 into a section map, not WT4 into a mistake list.
+
+The risk is variants multiplying (tool × audience × delivery) and quietly teaching different things. Two lanes keep it manageable:
+
+- **Format lane (app variants).** A variant may change *what the reply looks like* so a screen can read it (WT4-S's JSON Lines, WT3-P's paragraph map, a future report section map). It keeps its base tool's teaching contract. This is the existing rule for Draft Desk-only text, and it is where most specialisation will land.
+- **Teaching lane (library).** Anything that changes *what the tutor teaches, allows or refuses* for an audience (the level 2 modelling rule, a report writer's priorities) goes into the library sources, either as a labelled audience block (section 6) or as a new tool in a collection. It is versioned, tested and signed off like any library change.
+
+Practical rules that follow:
+
+- **A variant only when a screen or a delivery needs a different reply shape.** Not one variant per audience: audience differences belong in the audience block, which every tool shares.
+- **Variants inherit their base tool's grid cells** (WT4-S is offered wherever WT4 is), so the grid does not grow a row per variant.
+- **Keep a short register of variants** (base tool, what changed, why, which screen reads it) next to `app-packs/draft-desk.yml`, so that the next WT4-S is a deliberate choice rather than a surprise. The app-only rules inventory (`draft-desk-app-only-rules.md`) already records some of this.
+- **When a variant starts teaching differently, promote it.** If a specialised tool needs its own contract (for example a full report review), it becomes a proper tool in the library (new code, metadata, test cards), not an ever-longer variant.
+
+### 9.2 The professional ladder
+
+Starting from Mark's framing, professional help is a ladder. Each rung is a step up from the one below, and each still teaches.
+
+| Rung | What it does | Built from | Modelling (section 5) |
+| --- | --- | --- | --- |
+| **1. Checker that explains** | Spelling, grammar and punctuation, as a checker does, but each item says what the rule is, and patterns are named once ("you often split the subject from its verb"). | WT4 / WT4-S, pitched for adults; WT5 on request | 1 to 2 |
+| **2. Clarity and style** | Plain English, wordiness, tone for the reader, with two or three alternatives of the writer's own sentence. | WT2, WT6, WT9 | 2 |
+| **3. Shape for the genre** | Does the piece do what its genre needs: a report leads with the finding, a briefing with the decision needed, an article with the news? | ST2, ST4, plus genre notes | 1 to 2 |
+| **4. Specialisms** | The craft of one kind of fact-based writing (below). | New tools, mostly re-pitched AT and ST tools | 1 to 2; content rule never relaxed |
+
+Rungs 1 and 2 are where a Work or Writer user starts, and they already exist. Rung 3 is mostly existing tools with a genre line. Rung 4 is where new collections could come from.
+
+**Why fact-based writing first:** its quality can be checked against shared standards (is the claim sourced, is the number explained, is the lead the news), which suits a tutor. Fiction's quality *is* the voice, which is exactly what a tutor must not take over; craft tools for fiction are possible (point of view, pace, dialogue tags) but carry the most risk of rewriting, so they come last.
+
+**Ideas for rung 4 (not proposals yet):**
+
+- **Journalism and news writing:** lead and inverted pyramid check; attribution check (who says so, for every claim); balance and right of reply; headline honesty (does the headline say more than the story); numbers and percentages explained. Builds on AT4 (evidence gaps), AT8 (source reliability) and WT6's "who says so" stance check.
+- **Claims check (any fact-based writing):** list each factual claim, mark it sourced, hedged, or needs a source, and ask the writer to check it. The tool **never** confirms a fact itself or supplies a source, because AI cannot do that reliably and an invented confirmation is worse than none.
+- **Reports, briefings and policy papers:** summary-first check; finding-to-recommendation chain (each recommendation traced to a finding, close to AT2's argument map); "what do you want the reader to do" check; section map (a likely Draft Desk variant, see 9.1).
+- **Science and health communication:** risk and uncertainty in plain words; hedging that matches the evidence; jargon defined for a lay reader. Close to AT5 and the stance check.
+- **Technical and instructional writing:** one action per step, conditions before actions, consistent terms for the same thing.
+- **Bids and grant applications:** does each section answer the funder's question (AT1's brief checker, re-pitched for a call for proposals).
+- **Plain-language public writing** (councils, charities, NHS leaflets): reading age, a named reader, one message per section.
+- **Fiction, last:** craft explanations with made-up examples only (level 1), no alternatives of the writer's prose.
+
+Several of these reuse an existing tool's contract with a new pitch. That is the cheapest way in: a specialism could start as an audience or collection block over existing tools, and only become new tools once a test shows the existing contract does not fit.
+
+### 9.3 One tool at a time and tool sets
+
+**Mostly no clash.** A tool set by audience decides *which tools are offered*, not *how many run at once*. The rule "run only the selected tool" stays exactly as it is, and a shorter menu actually helps it: fewer wrong tools to choose or route to. The audience block (level pitch, modelling level) is a global rule like UK English or EAL mode; it changes how every tool speaks, not which tool runs.
+
+**Where it could clash, and what to do:**
+
+- **"Just check everything" expectations.** A professional used to a spelling and grammar checker will expect one pass that finds everything. A combined tool would break single-tool discipline and manageable feedback. Better: a **workflow**, a fixed sequence of single-tool steps (for example WT4, then WT6, then ST2), where Draft Desk sends one tool per request and moves to the next when the writer is ready. Each prompt is still single-tool, so the libraries' rule holds; the app holds the sequence. In a chat, the launcher could suggest the order without running it.
+- **Specialist checklists that look like several tools.** A journalism check touches leads, attribution and numbers. Make it **one tool with its own contract** and a Tier 1 summary (tiered review), not several tools merged on the fly.
+- **Audience text that overrides a tool.** If an audience block started changing one tool's own rules (for example WT4's limits), the tool's behaviour would depend on two places at once. Keep audience blocks to pitch and modelling; anything tool-specific goes in the tool, or in a variant if it is format only (9.1).
+- **Draft Desk already enforces it:** every request is one tool's prompt, so tool sets and workflows sit naturally on top.
+
+### 9.4 New open questions
+
+11. **Workflows.** Would a professional workflow (a fixed order of single tools, held by Draft Desk) be worth planning, or should professionals pick tools one by one like students?
+12. **First specialism.** If rung 4 is explored, which first: journalism, reports and briefings, or a general claims check that serves both?
+13. **Variant register.** Agree that a variant may change only the reply's shape, and that anything that teaches differently becomes a library tool?
