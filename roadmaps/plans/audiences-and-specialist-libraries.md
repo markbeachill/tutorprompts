@@ -376,8 +376,25 @@ Mark asked how Revise works compared with TutorPrompts. This is based on Revise'
 
 **Not to borrow:** AI edits written into the draft as tracked changes, even for Work and Writer. Level 2 alternatives belong beside the draft, as comments, where the writer chooses and types.
 
+### Revise's editor engine and open alternatives, 17 December 2026
+
+Mark asked what Revise's editor is built on and whether open versions exist ("add both these"). From the projects' own pages; nothing has been tried here. Editor libraries change quickly, so check licences again before relying on them.
+
+**Revise's own engine, sold as a kit (SDK).** Revise says its developer kit uses "the same engine that powers the Revise editor" and does not name an open-source base. It opens and saves Word files with Word-style layout (and ODT, RTF, Markdown, HTML, text), and keeps tracked changes, comments, footnotes, tables with merged cells, columns, headers and footers, numbering and styles. It has a tools interface for AI agents (any model with tool calling), live collaboration and headless editing on a server. **Licence: proprietary.** Free for evaluation, personal non-commercial apps and accredited schools; production use by businesses, charities and government needs a commercial licence, listed at $2,000 for one application (billed quarterly or yearly; the page does not say whether that is per period); enterprise pricing includes source code. The free schools licence makes it a possible option for Draft Desk, but closed source and a possible fee for the desktop app or wider use are real drawbacks.
+
+**Open alternatives**
+
+| Project | Licence | What it is | Tracked changes and comments | Footnotes | Notes |
+| --- | --- | --- | --- | --- | --- |
+| [docx-editor](https://github.com/eigenpal/docx-editor) (EigenPal) | Core Apache 2.0; review, collaboration and some other packages under a paid "Pro" licence | Word editor for the browser, React and Vue | Yes, but in the paid Pro review package | Not mentioned | Closest in shape to Revise. "Agent-ready" editor interface modelled on Word's Office.js. About 500 stars. (Earlier notes called it MIT; its page, as read here, says Apache 2.0 core plus Pro packages. Check before use.) |
+| [Docxodus](https://github.com/JSv4/Docxodus) | MIT (contributors sign a CLA) | Word toolkit (.NET, compiled to WebAssembly for the browser, npm and Python packages) with a basic browser editor | Yes: compares two documents into real Word tracked changes; the editor accepts and rejects them and has comments | Yes, footnotes and endnotes kept and editable | No server needed. Its compare engine fits idea 5 above (a Word file showing the writer's own changes between versions). WebAssembly .NET is a heavy addition. About 100 stars. |
+| [SuperDoc](https://github.com/superdoc-dev/superdoc) | AGPL-3.0, or a commercial licence | Word editor for the browser | Yes, threaded comments | Not mentioned | The most mature (about 1,100 stars, regular releases). AGPL means Draft Desk's source must stay open if it is used (it already is, under MIT, but the licences would need checking together) or a commercial licence. |
+
+**What it means for Draft Desk.** Draft Desk keeps drafts as Markdown, with a Plain text (CodeMirror) or Word-like (Milkdown, on ProseMirror) writing area, and converts to and from Word (`draft-desk-and-chat-libraries.md`, section 8; `draft-desk-ideas.md`, "Writing area"). That is simpler for prompts, comparisons and the AI-use record. A real Word editor would mainly add lossless Word round trips (nothing lost when a student opens and saves their own Word file) and tracked changes. It would also make "Markdown underneath" no longer true, which touches prompts, diffs, versions and the report. So the sensible next step is a test, not a switch: recorded as an idea in `draft-desk-ideas.md` ("Try a real Word editor"). The cheapest first use is probably Docxodus's compare engine, only for the Word download, leaving the writing area as it is.
+
 ### Sources
 
+- Revise, [developer kit (SDK)](https://revise.io/sdk); [docx-editor](https://github.com/eigenpal/docx-editor), [Docxodus](https://github.com/JSv4/Docxodus) and [SuperDoc](https://github.com/superdoc-dev/superdoc) on GitHub
 - Revise, [home page](https://revise.io/), [pricing](https://revise.io/pricing), [essay checker](https://revise.io/essay-checker), [incorporate feedback](https://revise.io/incorporate-feedback), [about](https://revise.io/about), [a student's post](https://revise.io/blog/how-revise-changed-the-way-i-write-papers)
 - Khan Academy, [Meet Khan Academy Writing Coach](https://blog.khanacademy.org/meet-khanmigo-writing-coach-helping-learners-become-better-writers)
 - Wisconsin Watch, [Could the right AI tool teach students to write better?](https://wisconsinwatch.org/2026/11/wisconsin-high-school-brookfield-teen-ai-tool-tutor-copilot-teach-students-better-writing/) (November 2026)
