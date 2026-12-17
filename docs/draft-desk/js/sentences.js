@@ -430,6 +430,50 @@
     return t;
   }
 
+
+  /* Find a reviewed sentence in the draft as it is now. Exact text first (as locateText);
+     if it is not there, the draft's most similar sentence (similarity of at least `min`,
+     nearest to `expected` on a tie), so a sentence the student changed in the draft can still
+     be shown and replaced. Returns {from, to, text, exact} or null. */
+  function findCurrent(draft, candidates, original, expected, min = 0.6) {
+    const exact = locateText(draft, candidates, expected);
+    if (exact) return Object.assign(exact, { exact: true });
+    let best = null;
+    for (const s of splitDraftSentences(draft)) {
+      const sim = similarity(original, s.text);
+      if (sim < min) continue;
+      const dist = Math.abs(s.start - (Number(expected) || 0));
+      if (!best || sim > best.sim + 1e-9 || (Math.abs(sim - best.sim) < 1e-9 && dist < best.dist)) best = { from: s.start, to: s.end, text: s.text, sim, dist };
+    }
+    return best ? { from: best.from, to: best.to, text: best.text, exact: false } : null;
+  }
+
+  /* The draft paragraph a rewrite most likely belongs to, once the paragraph it started from
+     has changed: the most similar paragraph (at least `min`), not one in `taken`. */
+  function matchParagraph(oldText, paras, taken, min = 0.5) {
+    let best = null;
+    for (const p of paras || []) {
+      if (taken && taken.has(p.text)) continue;
+      const sim = similarity(oldText, p.text);
+      if (sim >= min && (!best || sim > best.sim)) best = { para: p, sim };
+    }
+    return best ? best.para : null;
+  }
+
+  /* Which mistakes' words are still in a sentence, as whole words ("stay" is not in "stays"). */
+  function mistakesLeft(text, mistakes) {
+    const t = String(text || "");
+    const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const L = "\\p{L}\\d'’";
+    return (mistakes || []).filter((m) => {
+      const w = String(m.words || "").trim();
+      if (!w) return false;
+      const before = /^[\p{L}\d]/u.test(w) ? `(?:^|[^${L}])` : "";
+      const after = /[\p{L}\d]$/u.test(w) ? `(?=$|[^${L}])` : "";
+      return new RegExp(before + esc(w) + after, "u").test(t);
+    });
+  }
+
   return {
     splitDraftSentences,
     numberSentences,
@@ -443,5 +487,8 @@
     paragraphAround,
     similarity,
     tally,
+    findCurrent,
+    matchParagraph,
+    mistakesLeft,
   };
 });

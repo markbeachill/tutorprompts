@@ -105,6 +105,11 @@
       if (s.ui.tab === "write") s.ui.tab = "draft";
       if (!s.pieces.some((p) => p.id === s.currentPieceId)) s.currentPieceId = s.pieces[0].id;
       if (s.ui.tab === "review" && s.ui.reviewOpen === undefined) s.ui.reviewOpen = true; // saved before the Review tab
+      // Before 0.19.0 rewriting paragraphs was a view of the Review tab; it is now the Rewrite tab.
+      if (s.ui.reviewMode === "paragraphs") {
+        if (s.ui.tab === "review") Object.assign(s.ui, { tab: "rewrite", rewriteOpen: true });
+        s.ui.reviewMode = "overview";
+      }
       if (!TABS.includes(s.ui.tab) && !PAGES.includes(s.ui.tab)) s.ui.tab = "draft";
       for (const p of s.pieces) migratePiece(p, s.settings);
       for (const t of s.trash) migratePiece(t.piece, s.settings);
@@ -119,13 +124,15 @@
     }
   }
 
-  // The tabs, in order. "drafts" (the home page) and "review" are pages without a tab.
-  const TABS = ["file", "draft", "ask", "paste", "feedback", "history", "options", "review"];
+  // The tabs, in order. "drafts" (the home page) is a page without a tab. Review and Rewrite
+  // are shown only while open.
+  const TABS = ["file", "draft", "ask", "paste", "feedback", "history", "options", "review", "rewrite"];
   const PAGES = ["drafts"];
-  // The tabs shown now: Review only while a review is open (until Finish review).
-  const shownTabs = () => TABS.filter((n) => n !== "review" || state.ui.reviewOpen);
+  // The tabs shown now: Review only while a review is open, Rewrite while rewriting (until Finish).
+  const shownTabs = () => TABS.filter((n) => (n !== "review" || state.ui.reviewOpen) && (n !== "rewrite" || state.ui.rewriteOpen));
+  const onReviewPane = (tab) => tab === "review" || tab === "rewrite";
   // What each tab shows: the draft alone, the draft with a panel beside it, or a full page.
-  const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "page", paste: "page", options: "page", drafts: "page", review: "review" };
+  const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "page", paste: "page", options: "page", drafts: "page", review: "review", rewrite: "review" };
   const RIBBONS = { file: "dd-rb-file", draft: "dd-rb-draft", history: "dd-rb-history" };
 
   /* Versions are the "snapshot" steps, numbered v0, v1, v2 ... in order. Older saved work
@@ -580,7 +587,7 @@
     writeOptionsToForm();
     renderLayoutControls();
     applyLayout();
-    if (state.ui.tab === "review") setTab("draft");
+    if (onReviewPane(state.ui.tab)) setTab("draft");
     renderAll();
   }
 
@@ -1179,7 +1186,7 @@
      cursor is in the last sentence); "paragraph" reads the paragraph the cursor is in. */
   function startReading(what) {
     if (!editor) return;
-    if (state.ui.tab === "review" || TAB_VIEW[state.ui.tab] === "page") setTab("draft");
+    if (onReviewPane(state.ui.tab) || TAB_VIEW[state.ui.tab] === "page") setTab("draft");
     const text = editorText();
     const list = SP.units(text);
     if (!list.length) return flash("There is nothing to read yet. Write or paste some sentences first.");
@@ -2514,23 +2521,56 @@
     for (const s of sent) {
       const o = document.createElement("option");
       o.value = s.id;
-      o.textContent = `${s.toolCode} at ${C.fmtDate(s.time)} (${C.formatNumber(s.words)} words)`;
+      o.textContent = `${s.toolCode} at ${C.fmtDate(s.time)} (${C.formatNumber(s.words)} words)${hasReply(s) ? ", already has a reply" : ""}`;
       sel.appendChild(o);
     }
     const o = document.createElement("option");
     o.value = "";
     o.textContent = "a prompt not sent from here";
     sel.appendChild(o);
+    sel.value = pastePick(sent, $("dd-paste-text").value) || sent[0].id;
+    delete sel.dataset.chosen;
   }
 
-  function savePastedFeedback() {
+  const hasReply = (s) => piece().steps.some((x) => x.type === "feedback" && x.forSentId === s.id);
+
+  /* Which prompt a pasted reply most likely answers: the newest prompt with no reply yet,
+     leaving out "Explain this mistake more" lessons (nothing comes back from those); for a
+     sentence review, the newest sentence review prompt with no reply. `sent` is newest first. */
+  function pastePick(sent, raw) {
+    const open = sent.filter((s) => s.scope !== "mistake" && !hasReply(s));
+    if (raw && S.looksLikeSentenceReview(raw, P && P.markers)) {
+      const rv = open.find((s) => (toolByCodeAny(s.toolCode) || {}).review_screen === "sentences");
+      if (rv) return rv.id;
+    }
+    return (open[0] || sent.find((s) => s.scope !== "mistake") || sent[0] || {}).id || "";
+  }
+
+  /* The tool a reply names on its "Tool:" line (the sentence review and both summaries have
+     one), or "". */
+  function replyTool(raw) {
+    const m = String(raw || "").match(/^[\s>*_-]*Tool\s*:?\**\s*([A-Z]{2}\d+(?:-[A-Z])?)\b/m);
+    return m ? m[1] : "";
+  }
+
+  async function savePastedFeedback() {
     const raw = $("dd-paste-text").value;
     if (!raw.trim()) {
       pasteStatus("Paste the AI's reply first.", true);
       return;
     }
     const forId = $("dd-paste-for").value;
-    const sent = sentSteps().find((s) => s.id === forId);
+    let sent = sentSteps().find((s) => s.id === forId);
+    // The reply names another tool than the prompt chosen: offer the right prompt.
+    const named = replyTool(raw);
+    if (sent && named && named !== sent.toolCode) {
+      const other = sentSteps().slice().reverse().find((s) => s.toolCode === named && !hasReply(s)) || sentSteps().slice().reverse().find((s) => s.toolCode === named);
+      if (other && (await askFirst(
+        `Save this as the reply to your ${named} prompt?`,
+        `The reply says it is from ${named}, but "This is the reply to" is your ${sent.toolCode} prompt. Draft Desk will save it as the reply to your ${named} prompt of ${C.fmtDate(other.time)} instead. Choose Cancel to keep it with ${sent.toolCode}.`,
+        `Save with ${named}`
+      ))) sent = other;
+    }
     const step = saveFeedbackText(raw, sent, {});
     $("dd-paste-text").value = "";
     afterFeedbackSaved(step, "paste");
@@ -2596,7 +2636,7 @@
           : `Feedback ${got}. It is shown below and beside your draft.`
     );
     renderAll();
-    if (state.ui.tab !== "review") setTab("feedback");
+    if (!onReviewPane(state.ui.tab)) setTab("feedback");
   }
 
   function pasteStatus(text, bad) {
@@ -2642,7 +2682,7 @@
       card.open = fbOpen.has(f.id) ? fbOpen.get(f.id) : index === 0;
       card.addEventListener("toggle", () => fbOpen.set(f.id, card.open));
       const label = f.kind === "summary" ? "AI summary of the conversation" : f.kind === "sentence_review" ? "AI sentence review" : "AI tutor feedback";
-      const preview = C.feedbackPreview(f.text);
+      const preview = f.kind === "sentence_review" ? C.feedbackPreview(S.parseSentenceReview(f.text, P && P.markers).firstFocus || "") || C.feedbackPreview(f.text) : C.feedbackPreview(f.text);
       const sentFor = piece().steps.find((x) => x.id === f.forSentId);
       const aboutV = sentFor && typeof sentFor.version === "number" ? sentFor.version : null;
       const head =
@@ -2653,6 +2693,8 @@
         (preview ? `<span class="dd-fb-preview">${C.escapeHtml(preview)}</span>` : "") +
         "</summary>";
       let notes = "";
+      const moved = aboutV !== null ? movedSince(aboutV) : "";
+      if (moved) notes += `<p class="dd-small dd-fb-moved">${C.escapeHtml(moved)}</p>`;
       if (f.kind === "summary") {
         notes += '<p class="dd-note">This is the AI\'s own account of your conversation. It may leave things out or sound more certain than it should.</p>';
       }
@@ -2926,7 +2968,7 @@
   //  - Rewrite paragraphs beside the original: the original paragraph, read-only, next to an
   //    editable copy. Works without AI feedback; shows the tutor's notes when a review is loaded.
 
-  const REVIEW_MODES = ["overview", "sentences", "paragraphs"];
+  const REVIEW_MODES = ["overview", "sentences"];
   const STATUS_LABEL = { fixed: "Fixed", skipped: "Skipped", unsure: "Not sure", open: "To do", rewritten: "Rewritten", kept: "Kept" };
 
   function reviewSteps() {
@@ -2953,19 +2995,52 @@
     return t;
   }
 
-  /* Changes made on the review screen wait here until the student chooses
-     "Update your draft with changes": sentence boxes that differ from what is in the draft,
-     and paragraph copies that differ from their paragraph. */
+  /* Which version a review (or any reply) was about, from the prompt it answers. */
+  function aboutVersion(f) {
+    const sent = piece().steps.find((x) => x.id === f.forSentId);
+    return sent && typeof sent.version === "number" ? sent.version : null;
+  }
+
+  /* "WT4-S review of v1, 17 Dec 2026, 11:30": reviews told apart by version and time. */
+  function reviewLabel(f) {
+    const v = aboutVersion(f);
+    return `${f.toolCode || "Sentence"} sentence review${v !== null ? ` of v${v}` : ""}, ${C.fmtDate(f.time)}`;
+  }
+
+  /* "Your draft has changed since v2 (about 40 words)." or "" when it has not, or v is unknown. */
+  const movedMemo = new Map();
+  function movedSince(v) {
+    const snap = v === null || v === undefined ? null : versionByNumber(v);
+    if (!snap) return "";
+    const now = editorText();
+    const memo = movedMemo.get(snap);
+    if (memo && memo.now === now) return memo.text;
+    const text = movedText(v, snap, now);
+    movedMemo.set(snap, { now, text });
+    return text;
+  }
+  function movedText(v, snap, now) {
+    if (norm(snap.text) === norm(now)) return "";
+    const st = D.diffStats(D.diffWords(snap.text, now));
+    const n = Math.max(st.added, st.removed);
+    return `Your draft has changed since v${v}${n ? ` (about ${C.formatNumber(n)} word${n === 1 ? "" : "s"})` : ""}.`;
+  }
+
+  /* Changes made on the Review and Rewrite tabs wait here until the student chooses
+     "Update your draft with changes": sentence boxes (from every sentence review) that differ
+     from what is in the draft, and paragraph rewrites that differ from their paragraph. */
   const norm = (t) => String(t || "").replace(/\s+/g, " ").trim();
 
   function pendingChanges() {
-    const out = { sentences: [], paragraphs: [] };
-    const f = currentReviewStep();
-    if (f) {
-      const model = reviewModel(f);
+    const out = { sentences: [], paragraphs: [], lost: [] };
+    const cur = currentReviewStep();
+    for (const f of reviewSteps()) {
       f.review = f.review || {};
-      for (const card of model.cards) if (hasUnsaved(f.review[card.n] || {}, card)) out.sentences.push({ f, model, card });
+      if (!Object.values(f.review).some((e) => e && e.draft !== undefined)) continue;
+      const model = reviewModel(f);
+      for (const card of model.cards) if (hasUnsaved(f.review[card.n] || {}, card)) out.sentences.push({ f, model, card, other: f !== cur });
     }
+    out.lost = settleCopies();
     const store = rewriteStore();
     for (const para of S.splitParagraphs(editorText())) {
       const copy = store.copies[para.text];
@@ -2974,13 +3049,26 @@
     return out;
   }
 
+  /* "2 sentences (1 from another review) and 1 paragraph". */
+  function pendingWords(pend) {
+    const onRewrite = state.ui.tab === "rewrite";
+    const ns = pend.sentences.length;
+    const other = pend.sentences.filter((x) => x.other).length;
+    const sent = ns
+      ? `${ns} sentence${ns === 1 ? "" : "s"}${onRewrite ? " on the Review tab" : ""}${other ? ` (${other === ns && ns > 1 ? "all" : other} from ${other === 1 ? "another review" : "other reviews"})` : ""}`
+      : "";
+    const np = pend.paragraphs.length;
+    const paras = np ? `${np} paragraph${np === 1 ? "" : "s"}${onRewrite ? "" : " on the Rewrite tab"}` : "";
+    return (onRewrite ? [paras, sent] : [sent, paras]).filter(Boolean).join(" and ");
+  }
+
   function renderPending() {
     const pend = pendingChanges();
     const n = pend.sentences.length + pend.paragraphs.length;
-    const bits = [];
-    if (pend.sentences.length) bits.push(`${pend.sentences.length} sentence${pend.sentences.length === 1 ? "" : "s"}`);
-    if (pend.paragraphs.length) bits.push(`${pend.paragraphs.length} paragraph${pend.paragraphs.length === 1 ? "" : "s"}`);
-    $("dd-pending").textContent = n ? `Changed, not yet in your draft: ${bits.join(" and ")}.` : "No changes waiting. Your draft has everything you have done here.";
+    let text = n ? `Changed, not yet in your draft: ${pendingWords(pend)}.` : "No changes waiting. Your draft has everything you have done here.";
+    if (pend.lost.length)
+      text += ` ${pend.lost.length === 1 ? "A rewrite of a paragraph that is no longer in your draft is" : pend.lost.length + " rewrites of paragraphs no longer in your draft are"} kept on the Rewrite tab.`;
+    $("dd-pending").textContent = text;
     $("dd-update-draft").disabled = !n;
     $("dd-update-draft").dataset.count = String(n);
     return n;
@@ -2993,44 +3081,24 @@
   }
 
   /* Put every waiting change into the draft at once, as one new version. Only the
-     student's own typing is written; the tutor's words are never inserted. */
+     student's own typing is written; the tutor's words are never inserted. Paragraph
+     rewrites go first, so a sentence change waiting in the same paragraph is made in the
+     rewrite if that sentence is still in it, instead of the rewrite being refused. */
   function updateDraftFromReview() {
     if (!editor) return;
     const pend = pendingChanges();
     const total = pend.sentences.length + pend.paragraphs.length;
     if (!total) return updateMsg("There are no changes to put into your draft yet.");
-    const before = saveVersion("before corrections on the review screen", true);
+    const before = saveVersion("before changes from the Review or Rewrite tab", true);
     const now = new Date().toISOString();
     const missed = [];
     let done = 0;
-    // Last first, so earlier changes do not move the places of later ones.
-    pend.sentences.sort((a, b) => cardExpected(b.model, b.card) - cardExpected(a.model, a.card));
-    for (const { f, model, card } of pend.sentences) {
-      const entry = Object.assign({}, f.review[card.n] || {});
-      const newText = norm(entry.draft);
-      if (!newText) {
-        missed.push(`S${card.n} (the box is empty)`);
-        continue;
-      }
-      const saved = savedVersion(entry, card);
-      if (!writeBack(entry.applied ? [saved, card.original] : [card.original], cardExpected(model, card), newText)) {
-        missed.push(`S${card.n} (not found in your draft)`);
-        continue;
-      }
-      if (newText === norm(card.original)) {
-        Object.assign(entry, { status: "open", applied: false, time: now });
-        delete entry.revised;
-      } else Object.assign(entry, { status: "fixed", original: card.original, revised: newText, applied: true, time: now });
-      delete entry.draft;
-      f.review[card.n] = entry;
-      done++;
-    }
     const store = rewriteStore();
     pend.paragraphs.sort((a, b) => b.para.start - a.para.start);
     for (const { para, copy } of pend.paragraphs) {
       const newText = copy.replace(/^\s+|\s+$/g, "");
       if (!newText) {
-        missed.push(`paragraph ${para.n} (the copy is empty)`);
+        missed.push(`paragraph ${para.n} (the rewrite is empty)`);
         continue;
       }
       if (!writeBack([para.text], para.start, newText)) {
@@ -3039,13 +3107,38 @@
       }
       piece().steps.push({ type: "rewrite", id: "r" + Date.now().toString(36) + para.n, time: now, status: "rewritten", original: para.text, revised: newText });
       delete store.copies[para.text];
+      delete store.since[para.text];
       delete store.status[para.text];
       store.status[newText] = "rewritten";
       done++;
     }
+    // Sentences, last first, so earlier changes do not move the places of later ones.
+    pend.sentences.sort((a, b) => cardExpected(b.model, b.card) - cardExpected(a.model, a.card));
+    for (const { f, model, card, other } of pend.sentences) {
+      const entry = Object.assign({}, f.review[card.n] || {});
+      const where = `S${card.n}${other ? ` in your ${reviewLabel(f).replace(/, .*$/, "")}` : ""}`;
+      const newText = norm(entry.draft);
+      if (!newText) {
+        missed.push(`${where} (the box is empty)`);
+        continue;
+      }
+      const cands = [entry.base, savedVersion(entry, card), card.original].filter((t) => t !== undefined && norm(t));
+      if (!writeBack(cands, cardExpected(model, card), newText)) {
+        missed.push(`${where} (not found in your draft)`);
+        continue;
+      }
+      if (newText === norm(card.original)) {
+        Object.assign(entry, { status: "open", applied: false, time: now });
+        delete entry.revised;
+      } else Object.assign(entry, { status: "fixed", original: card.original, revised: newText, applied: true, time: now });
+      delete entry.draft;
+      delete entry.base;
+      f.review[card.n] = entry;
+      done++;
+    }
     let msg = "";
     if (done) {
-      const after = saveVersion("after corrections on the review screen", true);
+      const after = saveVersion("after changes from the Review or Rewrite tab", true);
       msg = `Updated your draft with ${done} change${done === 1 ? "" : "s"}, saved as v${after}. Your draft before is v${before}.`;
       state.ui.cmpA = String(before);
       state.ui.cmpB = String(after);
@@ -3057,8 +3150,20 @@
     updateMsg(msg, !done);
   }
 
+  /* Set a button's words, keeping its drawing. */
+  function setButtonWords(b, words) {
+    for (const n of [...b.childNodes]) if (n.nodeType === 3) n.remove();
+    b.append(words);
+  }
+
   function renderReview() {
-    const mode = REVIEW_MODES.includes(state.ui.reviewMode) ? state.ui.reviewMode : "sentences";
+    const rewrite = state.ui.tab === "rewrite";
+    const mode = rewrite ? "paragraphs" : REVIEW_MODES.includes(state.ui.reviewMode) ? state.ui.reviewMode : "sentences";
+    $("dd-review-heading").textContent = rewrite ? "Rewrite" : "Review";
+    const fin = $("dd-review-finish");
+    setButtonWords(fin, rewrite ? "Finish rewriting" : "Finish review");
+    fin.title = rewrite ? "Close the Rewrite tab. Your rewrites are kept." : "Close the Review tab. Your work on it is kept.";
+    $("dd-review-rail").setAttribute("aria-label", rewrite ? "Paragraphs" : "Review");
     const scrollTop = $("dd-review-content").scrollTop;
     if (mode === "overview") renderOverview();
     else if (mode === "sentences") renderSentenceReview();
@@ -3068,7 +3173,7 @@
     $("dd-review-content").scrollTop = scrollTop;
   }
 
-  /* The sidebar: the three views, with every sentence and paragraph under its view. */
+  /* The sidebar. Review: Overview, then every marked sentence. Rewrite: every paragraph. */
   function renderRail(mode) {
     const rail = $("dd-review-rail");
     rail.innerHTML = "";
@@ -3077,7 +3182,7 @@
       b.type = "button";
       b.dataset.reviewMode = m;
       b.setAttribute("aria-current", String(m === mode));
-      b.addEventListener("click", () => setReviewMode(m));
+      b.addEventListener("click", () => (m === "paragraphs" ? goToParagraph(state.ui.reviewP || 1) : setReviewMode(m)));
       rail.appendChild(b);
     };
     const list = (items) => {
@@ -3089,6 +3194,7 @@
         b.dataset.status = it.status;
         b.setAttribute("aria-current", String(it.current));
         if (it.unsaved) b.classList.add("dd-unsaved");
+        if (it.changed) b.classList.add("dd-changed");
         b.title = it.title;
         b.innerHTML = `<span class="dd-rail-n">${it.label}</span><span class="dd-rail-text">${C.escapeHtml(it.text)}</span>`;
         b.addEventListener("click", it.go);
@@ -3097,45 +3203,51 @@
       }
       rail.appendChild(ul);
     };
+    if (mode === "paragraphs") {
+      const paras = S.splitParagraphs(editorText());
+      head("paragraphs", "Paragraphs", paras.length);
+      if (paras.length) {
+        const store = rewriteStore();
+        list(
+          paras.map((p) => {
+            const status = store.status[p.text] || "open";
+            const copy = store.copies[p.text];
+            const unsaved = copy !== undefined && norm(copy) !== norm(p.text);
+            return {
+              label: "P" + p.n,
+              text: C.feedbackPreview(p.text, 48),
+              status,
+              unsaved,
+              current: p.n === state.ui.reviewP,
+              title: `Paragraph ${p.n}: ${STATUS_LABEL[status]}${unsaved ? ", changed but not yet in your draft" : ""}`,
+              go: () => goToParagraph(p.n),
+            };
+          })
+        );
+      }
+      return;
+    }
     head("overview", "Overview");
     const f = currentReviewStep();
     const model = f ? reviewModel(f) : null;
     head("sentences", "Sentences", model ? model.cards.length : 0);
     if (model && model.cards.length) {
       f.review = f.review || {};
+      const doc = editorText();
       list(
         model.cards.map((c) => {
           const e = f.review[c.n] || {};
           const status = e.status || "open";
+          const changed = status === "open" && sentenceMoved(model, c, e, doc);
           return {
             label: "S" + c.n,
             text: C.feedbackPreview(c.original, 48),
             status,
             unsaved: hasUnsaved(e, c),
+            changed: !!changed,
             current: mode === "sentences" && c.n === state.ui.reviewN,
-            title: `Sentence ${c.n}: ${STATUS_LABEL[status]}${hasUnsaved(e, c) ? ", changed but not yet in your draft" : ""}`,
+            title: `Sentence ${c.n}: ${STATUS_LABEL[status]}${changed ? `, ${changed}` : ""}${hasUnsaved(e, c) ? ", changed but not yet in your draft" : ""}`,
             go: () => goToSentence(c.n),
-          };
-        })
-      );
-    }
-    const paras = S.splitParagraphs(editorText());
-    head("paragraphs", "Paragraphs", paras.length);
-    if (paras.length) {
-      const store = rewriteStore();
-      list(
-        paras.map((p) => {
-          const status = store.status[p.text] || "open";
-          const copy = store.copies[p.text];
-          const unsaved = copy !== undefined && norm(copy) !== norm(p.text);
-          return {
-            label: "P" + p.n,
-            text: C.feedbackPreview(p.text, 48),
-            status,
-            unsaved,
-            current: mode === "paragraphs" && p.n === state.ui.reviewP,
-            title: `Paragraph ${p.n}: ${STATUS_LABEL[status]}${unsaved ? ", changed but not yet in your draft" : ""}`,
-            go: () => goToParagraph(p.n),
           };
         })
       );
@@ -3243,7 +3355,10 @@
     if (list.length > 1) {
       p.innerHTML = '<label>Review <select></select></label>';
       const sel = p.querySelector("select");
-      for (const x of list.slice().reverse()) sel.add(new Option(`${x.toolCode || "Sentence"} sentence review, ${C.fmtDate(x.time)}`, x.id));
+      const waiting = new Map();
+      for (const it of pendingChanges().sentences) waiting.set(it.f.id, (waiting.get(it.f.id) || 0) + 1);
+      for (const x of list.slice().reverse())
+        sel.add(new Option(`${reviewLabel(x)}${waiting.get(x.id) ? ` (${waiting.get(x.id)} waiting)` : ""}`, x.id));
       sel.value = f.id;
       sel.addEventListener("change", () => {
         state.ui.reviewId = sel.value;
@@ -3251,13 +3366,15 @@
         saveSoon();
         renderReview();
       });
-    } else p.innerHTML = `<span><strong>${C.escapeHtml(f.toolCode || "Sentence")}</strong> sentence review, ${C.escapeHtml(C.fmtDate(f.time))}</span>`;
+    } else p.innerHTML = `<span>${C.escapeHtml(reviewLabel(f))}</span>`;
     box.appendChild(p);
+    const moved = movedSince(aboutVersion(f));
+    if (moved) box.appendChild(el("p", "dd-small", C.escapeHtml(moved) + " Sentences marked “Changed” below show your draft as it is now."));
     let html = "";
     if (r.firstFocus) html += `<p><strong>First focus:</strong> ${C.escapeHtml(r.firstFocus)}</p>`;
     if (r.patterns.length) html += `<p><strong>Patterns:</strong> ${r.patterns.map((x) => `${C.escapeHtml(x.type)} ${x.count}`).join(", ")}</p>`;
     if (r.meaning) html += `<p><strong>Most affects meaning:</strong> ${C.escapeHtml(r.meaning)}</p>`;
-    if (!model.sent)
+    if (!model.sent || !Array.isArray(model.sent.sentences))
       html +=
         '<p class="dd-small">This reply is not linked to a prompt sent from Draft Desk, so the sentences come from the tutor\'s own copies. Check each one against your draft.</p>';
     box.insertAdjacentHTML("beforeend", html);
@@ -3269,14 +3386,14 @@
     const body = $("dd-review-body");
     body.innerHTML = "";
     const f = currentReviewStep();
-    $("dd-review-lead").textContent = "What the tutor found, and every sentence it marked. Choose a sentence to correct it, or rewrite whole paragraphs.";
+    $("dd-review-lead").textContent = "What the tutor found, and every sentence it marked. Choose a sentence to correct it.";
     if (!f) {
       $("dd-review-progress").textContent = "";
       body.appendChild(
         el(
           "p",
           "dd-empty",
-          "No sentence review yet. In <strong>Ask tutor</strong>, choose <strong>WT4-S Find My Mistakes, sentence by sentence</strong>, and bring the reply back in <strong>Paste reply</strong>. You can rewrite paragraphs without one: choose <strong>Paragraphs</strong> above."
+          "No sentence review yet. In <strong>Ask tutor</strong>, choose <strong>WT4-S Find My Mistakes, sentence by sentence</strong>, and bring the reply back in <strong>Paste reply</strong>. To rewrite paragraphs beside the original, without a review, choose <strong>Rewrite beside</strong> on the Draft tab."
         )
       );
       return;
@@ -3317,9 +3434,11 @@
       start.append(go, el("span", "dd-small", `${model.cards.length} sentence${model.cards.length === 1 ? "" : "s"} with mistakes. Choose one below to go straight to it.`));
       body.appendChild(start);
       const ol = el("ol", "dd-ov-list");
+      const doc = editorText();
       for (const c of model.cards) {
         const e = f.review[c.n] || {};
         const status = e.status || "open";
+        const moved = status === "open" ? sentenceMoved(model, c, e, doc) : "";
         const li = el("li");
         const b = el("button", "dd-ov-item");
         b.type = "button";
@@ -3327,7 +3446,7 @@
         b.innerHTML =
           `<span class="dd-ov-n">S${c.n}</span>` +
           `<span class="dd-ov-text">${markedHtml(c.original, c.mistakes)}</span>` +
-          `<span class="dd-ov-meta"><span class="dd-rv-pill">${STATUS_LABEL[status]}</span> ${c.mistakes.length} mistake${c.mistakes.length === 1 ? "" : "s"}${hasUnsaved(e, c) ? ' <span class="dd-ed-unsaved">Not in your draft yet</span>' : ""}</span>`;
+          `<span class="dd-ov-meta">${moved ? `<span class="dd-rv-pill dd-pill-changed" title="This sentence is ${moved}">${moved.startsWith("no") ? "Not in draft" : "Changed"}</span> ` : ""}<span class="dd-rv-pill">${STATUS_LABEL[status]}</span> ${c.mistakes.length} mistake${c.mistakes.length === 1 ? "" : "s"}${hasUnsaved(e, c) ? ' <span class="dd-ed-unsaved">Not in your draft yet</span>' : ""}</span>`;
         b.addEventListener("click", () => goToSentence(c.n));
         li.appendChild(b);
         ol.appendChild(li);
@@ -3355,7 +3474,24 @@
 
   const savedVersion = (entry, card) => (entry.applied && entry.revised !== undefined ? entry.revised : card.original);
   const workingVersion = (entry, card) => (entry.draft !== undefined ? entry.draft : savedVersion(entry, card));
-  const hasUnsaved = (entry, card) => entry.draft !== undefined && entry.draft.replace(/\s+/g, " ").trim() !== savedVersion(entry, card).replace(/\s+/g, " ").trim();
+  // base: what the box started from (the sentence as it is in the draft now, when it has
+  // changed there since the review).
+  const baseVersion = (entry, card) => (entry.base !== undefined ? entry.base : savedVersion(entry, card));
+  const hasUnsaved = (entry, card) =>
+    entry.draft !== undefined && norm(entry.draft) !== norm(baseVersion(entry, card)) && norm(entry.draft) !== norm(savedVersion(entry, card));
+
+  /* Where a marked sentence is in the draft now: exactly as reviewed (or as last saved from
+     here), or the most similar sentence if the student has changed it since, or null. */
+  function sentenceNow(model, card, entry, doc) {
+    const cands = entry.applied && entry.revised !== undefined ? [entry.revised, card.original] : [card.original];
+    return S.findCurrent(doc === undefined ? editorText() : doc, cands, card.original, cardExpected(model, card));
+  }
+
+  /* "" when the sentence is in the draft as reviewed; otherwise a few words saying what happened. */
+  function sentenceMoved(model, card, entry, doc) {
+    const now = sentenceNow(model, card, entry, doc);
+    return !now ? "no longer in your draft" : now.exact ? "" : "changed in your draft since the review";
+  }
 
   function cardExpected(model, card) {
     return card.start >= 0 ? (model.sent ? model.sent.offset || 0 : 0) + card.start : 0;
@@ -3373,7 +3509,7 @@
         el(
           "p",
           "dd-empty",
-          "No sentence review yet. In <strong>Ask tutor</strong>, choose <strong>WT4-S Find My Mistakes, sentence by sentence</strong>, and bring the reply back in <strong>Paste reply</strong>. You can rewrite paragraphs without one: choose <strong>Paragraphs</strong> above."
+          "No sentence review yet. In <strong>Ask tutor</strong>, choose <strong>WT4-S Find My Mistakes, sentence by sentence</strong>, and bring the reply back in <strong>Paste reply</strong>. To rewrite paragraphs beside the original, without a review, choose <strong>Rewrite beside</strong> on the Draft tab."
         )
       );
       return;
@@ -3441,12 +3577,34 @@
     main.appendChild(orig);
     fitOriginal(orig);
 
-    const value = workingVersion(entry, card);
+    // The sentence as it is in the draft now. If the student has changed it since the review
+    // (in the Draft tab, or from another review), the box starts from that, not the old one.
+    const now = sentenceNow(model, card, entry);
+    const moved = !now || !now.exact;
+    const value = entry.draft !== undefined ? entry.draft : now && !now.exact ? now.text : savedVersion(entry, card);
+    if (moved && status === "open") {
+      const note = el("div", "dd-note dd-note-warn");
+      if (now) {
+        const left = S.mistakesLeft(now.text, card.mistakes);
+        note.innerHTML =
+          "<p>This sentence has changed in your draft since the review. The box shows it as it is now" +
+          (left.length ? "." : ", and the highlighted words are no longer in it.") +
+          "</p>";
+        if (!left.length) {
+          const b = el("button", "dd-btn dd-btn-small", "Mark as fixed");
+          b.type = "button";
+          b.title = "Record this sentence as corrected, with your draft's sentence as it is now";
+          b.addEventListener("click", () => sentenceAction(f, model, card, "fixed-by-hand", () => now.text));
+          note.appendChild(b);
+        }
+      } else note.innerHTML = "<p>Draft Desk cannot find this sentence in your draft any more. If you rewrote or removed it, choose Skip.</p>";
+      main.appendChild(note);
+    }
     const label = el("p", "dd-ed-label");
     const boxId = `dd-ed-box-${card.n}`;
     let box;
     if (!inContext) {
-      label.innerHTML = `<label for="${boxId}">Your sentence: edit it here</label>`;
+      label.innerHTML = `<label for="${boxId}">Your sentence${moved && now && entry.draft === undefined ? ", as it is in your draft now" : ""}: edit it here</label>`;
       box = el("textarea", "dd-ed-box");
       box.id = boxId;
       box.rows = Math.min(10, Math.max(4, Math.ceil(value.length / 60) + 1));
@@ -3454,7 +3612,7 @@
       box.value = value;
     } else {
       label.innerHTML = `<span id="${boxId}-l">Your sentence in its paragraph: edit the highlighted sentence. The other sentences show your draft as it is now.</span>`;
-      const ctx = currentContext(model, card, entry);
+      const ctx = currentContext(model, card, now);
       const view = el("div", "dd-ed-ctx");
       box = el("span", "dd-ed-box dd-ed-inline");
       box.setAttribute("contenteditable", "plaintext-only");
@@ -3485,7 +3643,8 @@
       if (chip) chip.classList.toggle("dd-unsaved", !unsavedTag.hidden);
     };
     box.addEventListener("input", () => {
-      f.review[card.n] = Object.assign({}, f.review[card.n] || {}, { draft: readBox() });
+      const prev = f.review[card.n] || {};
+      f.review[card.n] = Object.assign({}, prev, { draft: readBox(), base: prev.draft !== undefined && prev.base !== undefined ? prev.base : value });
       saveSoon();
       refreshUnsaved();
       renderPending();
@@ -3544,9 +3703,8 @@
   }
 
   /* The paragraph around the sentence as the draft is now (with saved sentences), or as sent. */
-  function currentContext(model, card, entry) {
+  function currentContext(model, card, loc) {
     const doc = editorText();
-    const loc = S.locateText(doc, entry.applied && entry.revised !== undefined ? [entry.revised, card.original] : [card.original], cardExpected(model, card));
     if (loc) {
       const p = S.paragraphAround(doc, loc.from, loc.to);
       return { before: p.before, after: p.after, found: true };
@@ -3583,7 +3741,14 @@
     if (act === "undo") {
       if (!hasUnsaved(entry, card)) return say("There are no changes in the box to undo.");
       delete entry.draft;
+      delete entry.base;
       message = "Changes in the box undone.";
+    } else if (act === "fixed-by-hand") {
+      // The student changed it in the draft themselves: record it, with the draft's sentence.
+      Object.assign(entry, { status: "fixed", original: card.original, revised: readBox(), applied: true, byHand: true, time: now });
+      delete entry.draft;
+      delete entry.base;
+      message = "Marked as fixed, as it is in your draft now.";
     } else if (act === "original") {
       entry.draft = card.original;
       message = "Your original sentence is back in the box. Choose Update your draft with changes to put it back in your draft.";
@@ -3694,14 +3859,53 @@
     }
   }
 
-  // Paragraphs: the copies the student is working on are kept with the piece, keyed by the
-  // original paragraph text, so they survive a reload.
+  // Rewrite: the copies the student is working on are kept with the piece, keyed by the
+  // paragraph's text in the draft, so they survive a reload. since[key] is the paragraph's
+  // text when the rewrite was started, once the paragraph has changed in the draft.
   function rewriteStore() {
     const p = piece();
     if (!p.rewrite || typeof p.rewrite !== "object") p.rewrite = { copies: {}, status: {} };
     p.rewrite.copies = p.rewrite.copies || {};
     p.rewrite.status = p.rewrite.status || {};
+    p.rewrite.since = p.rewrite.since || {};
     return p.rewrite;
+  }
+
+  /* A paragraph can change in the draft while a rewrite of it waits (typing in the Draft tab,
+     a sentence put in from a review). Move each such rewrite to the paragraph it now belongs
+     to (the most similar one), remembering what the paragraph was, so it is never lost.
+     Returns the rewrites that fit no paragraph: [{key, copy}]. */
+  function settleCopies() {
+    const store = rewriteStore();
+    const paras = S.splitParagraphs(editorText());
+    const here = new Set(paras.map((p) => p.text));
+    const taken = new Set(Object.keys(store.copies).filter((k) => here.has(k)));
+    const lost = [];
+    let moved = false;
+    for (const key of Object.keys(store.copies)) {
+      if (here.has(key)) continue;
+      const copy = store.copies[key];
+      const from = store.since[key] || key;
+      if (norm(copy) === norm(from)) {
+        delete store.copies[key];
+        delete store.since[key];
+        moved = true;
+        continue;
+      }
+      const para = S.matchParagraph(from, paras, taken);
+      if (!para) {
+        lost.push({ key, copy });
+        continue;
+      }
+      store.copies[para.text] = copy;
+      if (norm(from) !== norm(para.text)) store.since[para.text] = from;
+      delete store.copies[key];
+      delete store.since[key];
+      taken.add(para.text);
+      moved = true;
+    }
+    if (moved) saveSoon();
+    return lost;
   }
 
   /* The sentence review whose notes the paragraphs show: the student's choice, the newest
@@ -3719,7 +3923,8 @@
     const body = $("dd-review-body");
     body.innerHTML = "";
     $("dd-review-lead").textContent =
-      "Pick a paragraph. Your original is at the top; rewrite it in the big box under it, with the tutor's notes below. Nothing changes in your draft until you choose Update your draft with changes.";
+      "Pick a paragraph. Your original is at the top; rewrite it in the big box under it, and your changes are marked below the box. Nothing changes in your draft until you choose Update your draft with changes.";
+    const lost = settleCopies();
     const store = rewriteStore();
     const paras = S.splitParagraphs(editorText());
     const f = paraReviewStep();
@@ -3735,7 +3940,7 @@
     if (list.length) {
       using.innerHTML = '<label>Tutor\'s notes from <select id="dd-para-review"></select></label>';
       const sel = using.querySelector("select");
-      for (const x of list.slice().reverse()) sel.add(new Option(`${x.toolCode || "Sentence review"} sentence review, ${C.fmtDate(x.time)}`, x.id));
+      for (const x of list.slice().reverse()) sel.add(new Option(reviewLabel(x), x.id));
       sel.add(new Option("No review: just rewrite", "none"));
       sel.value = f ? f.id : "none";
       sel.addEventListener("change", () => {
@@ -3745,6 +3950,33 @@
       });
     } else using.innerHTML = '<span class="dd-small">No sentence review for this draft yet, so there are no tutor\'s notes to show. You can still rewrite any paragraph.</span>';
     body.appendChild(using);
+    // Rewrites of paragraphs that are no longer in the draft: never thrown away unasked.
+    for (const it of lost) {
+      const box = el("div", "dd-note dd-note-warn dd-lost");
+      box.innerHTML = "<p><strong>A rewrite of a paragraph that is no longer in your draft</strong></p><pre></pre>";
+      box.querySelector("pre").textContent = it.copy;
+      const row = el("div", "dd-h-actions");
+      button(row, "Copy it", async () => {
+        let ok = false;
+        try {
+          await navigator.clipboard.writeText(it.copy);
+          ok = true;
+        } catch (e) {
+          ok = legacyCopy(it.copy);
+        }
+        flash(ok ? "Copied. Paste it into your draft where you want it." : "Your browser blocked copying. Select the text and copy it.");
+      });
+      button(row, "Throw it away…", async () => {
+        if (!(await askFirst("Throw this rewrite away?", "It is not in your draft, so it will be gone.", "Throw it away"))) return;
+        delete store.copies[it.key];
+        delete store.since[it.key];
+        touch();
+        saveNow();
+        renderReview();
+      });
+      box.appendChild(row);
+      body.appendChild(box);
+    }
     if (!paras.length) {
       body.appendChild(el("p", "dd-empty", "Your draft has no paragraphs yet. Write in the draft first, with a blank line between paragraphs."));
       return;
@@ -3765,10 +3997,7 @@
 
   function goToParagraph(n) {
     state.ui.reviewP = n;
-    if (state.ui.reviewMode !== "paragraphs") {
-      state.ui.reviewMode = "paragraphs";
-      $("dd-review-content").scrollTop = 0;
-    }
+    if (state.ui.tab !== "rewrite") return openRewrite();
     saveSoon();
     renderReview();
     const box = document.querySelector(".dd-pw-box");
@@ -3787,8 +4016,15 @@
       `<p class="dd-ed-label">Your original, as it is in your draft now${mistakes.length ? ": the numbers match the tutor's notes below" : ""}</p>` +
       `<p class="dd-rv-original">${mistakes.length ? markedHtml(para.text, mistakes) : C.escapeHtml(para.text)}</p>` +
       "</div>" +
+      (store.since[para.text]
+        ? '<div class="dd-note dd-note-warn"><p>This paragraph has changed in your draft since you started this rewrite. What changed:</p>' +
+          `<div class="dd-diff dd-pw-diff">${D.diffHtml(D.diffWords(store.since[para.text], para.text))}</div>` +
+          "<p class=\"dd-small\">Update your draft puts your rewrite in place of the paragraph as it is now, so make any of those changes in your rewrite that you want to keep.</p></div>"
+        : "") +
       `<label class="dd-ed-label" for="${taId}">Your rewrite: change it here</label>` +
       `<textarea id="${taId}" class="dd-pw-box" rows="${Math.min(18, Math.max(7, Math.ceil(para.text.length / 60) + 3))}" spellcheck="true"></textarea>` +
+      '<p class="dd-ed-label">Your changes: added words underlined, removed words struck through</p>' +
+      '<div class="dd-diff dd-pw-diff" aria-live="off"></div>' +
       '<div class="dd-rv-actions dd-ed-actions">' +
       '<button type="button" class="dd-btn" data-act="reset">Start the copy again</button>' +
       '<span class="dd-ed-gap"></span>' +
@@ -3804,7 +4040,15 @@
     const ta = art.querySelector("textarea");
     ta.value = store.copies[para.text] !== undefined ? store.copies[para.text] : para.text;
     const tag = art.querySelector(".dd-ed-unsaved");
+    const diffBox = art.querySelector(".dd-pw-box ~ .dd-pw-diff");
+    let diffTimer = 0;
+    const showDiff = () => {
+      const same = norm(ta.value) === norm(para.text);
+      diffBox.innerHTML = same ? '<span class="dd-small">No changes yet.</span>' : D.diffHtml(D.diffWords(para.text, ta.value));
+    };
     const refresh = () => {
+      clearTimeout(diffTimer);
+      diffTimer = setTimeout(showDiff, 150);
       tag.hidden = norm(ta.value) === norm(para.text);
       const item = [...document.querySelectorAll(".dd-rail-item")].find((c) => c.querySelector(".dd-rail-n")?.textContent === `P${para.n}`);
       if (item) item.classList.toggle("dd-unsaved", !tag.hidden);
@@ -3829,7 +4073,9 @@
     msg.classList.remove("dd-bad");
     if (act === "reset") {
       ta.value = para.text;
+      ta.dispatchEvent(new Event("input"));
       delete store.copies[para.text];
+      delete store.since[para.text];
       saveSoon();
       renderPending();
       msg.textContent = "The copy matches the original again.";
@@ -3838,7 +4084,10 @@
     const now = new Date().toISOString();
     const log = { type: "rewrite", id: "r" + Date.now().toString(36), time: now, status: act, original: para.text, revised: "" };
     store.status[para.text] = act;
-    if (act === "kept") delete store.copies[para.text];
+    if (act === "kept") {
+      delete store.copies[para.text];
+      delete store.since[para.text];
+    }
     piece().steps.push(log);
     touch();
     saveNow();
@@ -4055,7 +4304,9 @@
   function setTab(tab) {
     if (!TABS.includes(tab) && !PAGES.includes(tab)) tab = "draft";
     if (tab === "review") state.ui.reviewOpen = true;
+    if (tab === "rewrite") state.ui.rewriteOpen = true;
     $("dd-tab-review").hidden = !state.ui.reviewOpen;
+    $("dd-tab-rewrite").hidden = !state.ui.rewriteOpen;
     const prev = state.ui.tab;
     // Read aloud lives in the draft pane: stop it on a page that hides the draft.
     if (reader.on && TAB_VIEW[tab] !== "alone" && TAB_VIEW[tab] !== "side") stopReading(false);
@@ -4073,12 +4324,13 @@
     $("dd-paste-page").hidden = tab !== "paste";
     $("dd-options-page").hidden = tab !== "options";
     $("dd-drafts-page").hidden = tab !== "drafts";
-    $("dd-review-pane").hidden = tab !== "review";
+    $("dd-review-pane").hidden = !onReviewPane(tab);
+    if (onReviewPane(tab)) $("dd-review-pane").setAttribute("aria-labelledby", "dd-tab-" + tab);
     for (const [name, id] of Object.entries(RIBBONS)) $(id).hidden = name !== tab;
     document.body.dataset.ribbon = RIBBONS[tab] ? "yes" : "no";
     // The Drafts page is the home page: no draft top bar, tabs or ribbons (CSS: body[data-home]).
     document.body.dataset.home = tab === "drafts" ? "yes" : "no";
-    if (tab === "review") renderReview();
+    if (onReviewPane(tab)) renderReview();
     if (tab === "history") {
       renderCompare();
       renderCopies();
@@ -4096,18 +4348,28 @@
     saveSoon();
   }
 
-  /* Open the Review tab: "overview", "sentences" or "paragraphs" (opts.at: a place in the
-     draft, to start on the paragraph there). */
+  /* Open the Review tab at "overview" or "sentences". "paragraphs" opens the Rewrite tab
+     instead (opts.at: a place in the draft, to start on the paragraph there). */
   function openReview(mode, opts) {
-    if (state.ui.tab !== "review") state.ui.returnTab = state.ui.tab;
+    if (mode === "paragraphs") return openRewrite(opts);
+    if (!onReviewPane(state.ui.tab)) state.ui.returnTab = state.ui.tab;
     state.ui.reviewMode = REVIEW_MODES.includes(mode) ? mode : "sentences";
+    if (state.ui.bar === "hidden") setBar("full");
+    updateMsg("");
+    setTab("review");
+    $("dd-review-content").scrollTop = 0;
+  }
+
+  /* The Rewrite tab: paragraphs of the draft beside the original, with or without a review. */
+  function openRewrite(opts) {
+    if (!onReviewPane(state.ui.tab)) state.ui.returnTab = state.ui.tab;
     if (opts && typeof opts.at === "number") {
       const para = S.splitParagraphs(editorText()).find((p) => opts.at >= p.start && opts.at <= p.end + 1);
       if (para) state.ui.reviewP = para.n;
     }
     if (state.ui.bar === "hidden") setBar("full");
     updateMsg("");
-    setTab("review");
+    setTab("rewrite");
     $("dd-review-content").scrollTop = 0;
   }
 
@@ -4115,44 +4377,58 @@
   function rewriteBesideHere() {
     const at = editor ? editor.getSelection().from : undefined;
     state.ui.paraReview = state.ui.paraReview || "";
-    openReview("paragraphs", { at });
+    openRewrite({ at });
   }
 
-  function closeReview() {
-    state.ui.reviewOpen = false;
-    const back = state.ui.returnTab && TABS.includes(state.ui.returnTab) && state.ui.returnTab !== "review" ? state.ui.returnTab : "draft";
+  /* Close the Review or Rewrite tab and go back to where the student was. */
+  function closeReview(which) {
+    const kind = which || state.ui.tab;
+    if (kind === "rewrite") state.ui.rewriteOpen = false;
+    else state.ui.reviewOpen = false;
+    const other = kind === "rewrite" ? "review" : "rewrite";
+    const otherOpen = other === "review" ? state.ui.reviewOpen : state.ui.rewriteOpen;
+    const ret = state.ui.returnTab;
+    const back = ret && TABS.includes(ret) && !onReviewPane(ret) ? ret : otherOpen ? other : "draft";
     setTab(back);
     if (back === "draft" && editor) editor.focus();
   }
 
-  /* Finish review: close the tab. Changes not yet in the draft: put them in, keep them for
-     another time (they are saved with the draft), or throw them away. */
+  /* Finish review / Finish rewriting: close the tab. Changes not yet in the draft (on either
+     tab, from any review): put them in, keep them for another time (they are saved with the
+     draft), or throw them away. */
   function finishReview() {
+    const kind = state.ui.tab === "rewrite" ? "rewrite" : "review";
     const pend = pendingChanges();
     const n = pend.sentences.length + pend.paragraphs.length;
-    if (!n) return closeReview();
+    if (!n) return closeReview(kind);
     const d = popup(
-      "Finish the review",
-      `<p>You have changed ${n === 1 ? "something" : n + " things"} here that ${n === 1 ? "is" : "are"} not in your draft yet.</p>` +
-        '<p class="dd-small">Changes you keep for later are here next time you open the review.</p>'
+      kind === "rewrite" ? "Finish rewriting" : "Finish the review",
+      `<p>You have changed ${n === 1 ? "something" : n + " things"} that ${n === 1 ? "is" : "are"} not in your draft yet: ${C.escapeHtml(pendingWords(pend))}.</p>` +
+        '<p class="dd-small">Changes you keep for later are here next time you open the review or Rewrite beside.</p>'
     );
     d.add("Update the draft now", () => {
       d.close();
       updateDraftFromReview();
-      closeReview();
+      closeReview(kind);
     }, true);
     d.add("Keep them for later", () => {
       d.close();
-      closeReview();
+      closeReview(kind);
     });
     d.add("Throw them away", () => {
       d.close();
-      for (const { f, card } of pend.sentences) if (f.review[card.n]) delete f.review[card.n].draft;
+      for (const { f, card } of pend.sentences) if (f.review[card.n]) {
+        delete f.review[card.n].draft;
+        delete f.review[card.n].base;
+      }
       const store = rewriteStore();
-      for (const { para } of pend.paragraphs) delete store.copies[para.text];
+      for (const { para } of pend.paragraphs) {
+        delete store.copies[para.text];
+        delete store.since[para.text];
+      }
       touch();
       saveNow();
-      closeReview();
+      closeReview(kind);
     });
   }
 
@@ -4181,7 +4457,7 @@
   }
 
   function renderAll() {
-    if (state.ui.tab === "review") renderReview();
+    if (onReviewPane(state.ui.tab)) renderReview();
     renderFeedbackList();
     renderHistory();
     renderPasteFor();
@@ -4261,6 +4537,14 @@
     document.querySelectorAll("#dd-stepper button").forEach((b) => b.addEventListener("click", () => setAskStep(b.dataset.step)));
     $("dd-wiz-back").addEventListener("click", () => setAskStep(state.ui.askStep - 1));
     $("dd-wiz-next").addEventListener("click", () => setAskStep(state.ui.askStep + 1));
+    // Until the student chooses in "This is the reply to", follow what the pasted reply looks like.
+    $("dd-paste-for").addEventListener("change", (e) => (e.target.dataset.chosen = "yes"));
+    $("dd-paste-text").addEventListener("input", () => {
+      const sel = $("dd-paste-for");
+      if (sel.dataset.chosen === "yes") return;
+      const sent = sentSteps().slice().reverse();
+      if (sent.length) sel.value = pastePick(sent, $("dd-paste-text").value) || sel.value;
+    });
     $("dd-paste-clear").addEventListener("click", () => {
       $("dd-paste-text").value = "";
       pasteStatus("");
@@ -4305,7 +4589,7 @@
     $("dd-update-draft").addEventListener("click", updateDraftFromReview);
     // Alt+Left and Alt+Right: the previous or next sentence or paragraph on the Review tab.
     document.addEventListener("keydown", (e) => {
-      if (state.ui.tab !== "review" || !e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      if (!onReviewPane(state.ui.tab) || !e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
       const b = document.querySelector(`#dd-review-body .dd-step-nav .dd-step-${e.key === "ArrowLeft" ? "prev" : "next"}`);
       if (b && !b.disabled) b.click();
       e.preventDefault();
@@ -4357,7 +4641,7 @@
         snapshot("by hand");
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && state.ui.tab === "review" && !open) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && onReviewPane(state.ui.tab) && !open) {
         e.preventDefault();
         updateDraftFromReview();
       }

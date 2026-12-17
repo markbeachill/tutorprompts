@@ -46,6 +46,7 @@
     <button class="dd-tab" role="tab" data-feature="tab-history" id="dd-tab-history" aria-controls="dd-panel-history" aria-selected="false" type="button" tabindex="-1">Versions</button>
     <button class="dd-tab" role="tab" data-feature="tab-options" id="dd-tab-options" aria-controls="dd-options-page" aria-selected="false" type="button" tabindex="-1">Options</button>
     <button class="dd-tab dd-tab-review" role="tab" data-feature="tab-review" id="dd-tab-review" aria-controls="dd-review-pane" aria-selected="false" type="button" tabindex="-1" hidden>Review</button>
+    <button class="dd-tab dd-tab-review" role="tab" data-feature="tab-rewrite" id="dd-tab-rewrite" aria-controls="dd-review-pane" aria-selected="false" type="button" tabindex="-1" hidden>Rewrite</button>
   </div>
   <span class="dd-bar-gap"></span>
   <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-ribbon-toggle" type="button" aria-pressed="false" title="Show or collapse the buttons under the tabs">Collapse &#9652;</button>
@@ -125,7 +126,7 @@
     </div>
     <div class="dd-rb-group" data-feature="draft-redraft">
       <div class="dd-rb-btns">
-        <button type="button" class="dd-rbb" data-icon="beside" id="dd-rewrite-beside" title="Rewrite a paragraph yourself, with the original and the tutor's notes below it. Opens at the paragraph you are in.">Rewrite beside</button>
+        <button type="button" class="dd-rbb" data-icon="beside" id="dd-rewrite-beside" title="Rewrite a paragraph yourself beside the original, with your changes marked. Opens the Rewrite tab at the paragraph you are in.">Rewrite beside</button>
         <button type="button" class="dd-rbb" data-icon="speaker" id="dd-read-aloud" title="Read your draft aloud with your computer's own voice, highlighting each sentence. It starts at your cursor, or reads what you have selected. Nothing is sent.">Read aloud</button>
       </div>
       <span class="dd-rb-cap">Revise</span>
@@ -489,7 +490,8 @@
     </div>
   </section>
 
-  <!-- The Review tab: shown while a review is open, until Finish review. -->
+  <!-- The Review tab (a sentence review) and the Rewrite tab (paragraphs beside the original)
+       share this pane; each is shown while open, until Finish. -->
   <section class="dd-review" id="dd-review-pane" role="tabpanel" aria-labelledby="dd-tab-review" hidden>
     <div class="dd-review-head">
       <div class="dd-review-row">
@@ -506,7 +508,7 @@
       <p class="dd-review-msg dd-small" id="dd-update-msg" role="status" aria-live="polite"></p>
     </div>
     <div class="dd-review-wrap">
-      <!-- The review's sidebar: Overview, Sentences (each sentence) and Paragraphs (each paragraph). -->
+      <!-- The sidebar: on Review, Overview and each sentence; on Rewrite, each paragraph. -->
       <nav class="dd-review-rail" id="dd-review-rail" aria-label="Review"></nav>
       <div class="dd-review-content" id="dd-review-content">
         <p class="dd-review-lead dd-small" id="dd-review-lead"></p>

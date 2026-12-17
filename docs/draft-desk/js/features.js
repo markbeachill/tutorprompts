@@ -28,6 +28,7 @@
     { id: "tab-history", where: "Tabs", name: "Versions tab" },
     { id: "tab-options", where: "Tabs", name: "Options tab" },
     { id: "tab-review", where: "Tabs", name: "Review tab (shown while a review is open)" },
+    { id: "tab-rewrite", where: "Tabs", name: "Rewrite tab (shown while rewriting paragraphs)" },
     // ── File ──
     { id: "file-drafts", where: "File", name: "Draft: close this draft, repair paragraph breaks", keep: true },
     { id: "file-edit", where: "File", name: "Edit: cut, copy, paste, select all" },

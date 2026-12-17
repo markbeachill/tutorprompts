@@ -9,6 +9,18 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.19.0", tag: "v0.19.0", date: "17 December 2026",
+    headline: "A Rewrite tab, and safer corrections when your draft has changed",
+    changes: [
+      "Rewrite beside now opens its own Rewrite tab, and marks your changes under the box as you type: added words underlined, removed words struck through.",
+      "A paragraph rewrite you are working on is never lost when you change that paragraph in your draft. The Rewrite tab shows what changed, so you can keep it in your rewrite.",
+      "Update your draft with changes puts in everything waiting, from every sentence review and the Rewrite tab, and the count above it says where each change is.",
+      "A marked sentence you have changed in your draft since the review is labelled Changed, and the box shows it as it is now. If the mistake has gone, choose Mark as fixed.",
+      "Paste reply picks the prompt that is still waiting for a reply, and checks with you if the reply names a different tool.",
+      "Each feedback card and review says when your draft has changed since the version it was about, and roughly by how much."
+    ]
+  },
+  {
     version: "0.18.0", tag: "v0.18.0", date: "17 December 2026",
     headline: "Much more room for your drafts, safer saving and one-file drafts",
     changes: [
