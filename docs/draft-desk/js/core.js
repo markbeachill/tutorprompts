@@ -15,6 +15,8 @@
     const m = String(text || "")
       .replace(/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/gm, " ")
       .replace(/\[\^[^\]\s]+\]:?/g, " ")
+      .replace(/\[picture(?::[^\]\n]*)?\]/g, " ")
+      .replace(/<\/?(?:sup|sub)>/gi, "")
       .replace(/(^|\s)\|(?=\s|$)/g, " ")
       .trim().match(/[^\s]+/g);
     return m ? m.length : 0;
