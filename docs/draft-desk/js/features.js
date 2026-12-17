@@ -31,7 +31,7 @@
     // ── File ──
     { id: "file-drafts", where: "File", name: "Draft: close this draft, repair paragraph breaks", keep: true },
     { id: "file-edit", where: "File", name: "Edit: cut, copy, paste, select all" },
-    { id: "file-save", where: "File", name: "Save: save version, download (.md and Word)", keep: true },
+    { id: "file-save", where: "File", name: "Save: save version, download (.md, Word and draft file)", keep: true },
     { id: "file-record", where: "File", name: "Record: AI-use record, analysis report, delete this draft" },
     // ── Draft ──
     { id: "draft-format", where: "Draft", name: "Format: bold, italic, headings, lists" },
@@ -48,7 +48,7 @@
     { id: "set-screen", where: "Settings", name: "Screen: light or dark, plain text or Word-like writing area" },
     { id: "set-ai", where: "Settings", name: "How you use AI" },
     { id: "set-defaults", where: "Settings", name: "Defaults for every draft" },
-    { id: "set-backup", where: "Settings", name: "Automatic backup to a folder (desktop app)" },
+    { id: "set-backup", where: "Settings", name: "Storage and backup: room used, automatic backup to a folder (desktop app)" },
     { id: "set-word", where: "Settings", name: "Word and clipboard" },
     { id: "set-diag", where: "Settings", name: "Connection diagnostics" },
   ];
