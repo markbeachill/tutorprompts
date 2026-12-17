@@ -378,6 +378,24 @@ Mark asked how Revise works compared with TutorPrompts. This is based on Revise'
 
 **Not to borrow:** AI edits written into the draft as tracked changes, even for Work and Writer. Level 2 alternatives belong beside the draft, as comments, where the writer chooses and types.
 
+#### Using the writer's own Claude or ChatGPT through a connector, 17 December 2026
+
+Mark asked what idea 1 means and whether Draft Desk's screens and guard rails would still work.
+
+**How it would work.** Claude and ChatGPT can both add "connectors" (built on a standard called MCP). Revise runs a small server that lets the AI read and edit a Revise document; the user adds it once in Claude's or ChatGPT's settings and then works in a normal chat, paid for by their own subscription. For Draft Desk, the connector would offer only a few actions: *list my drafts*, *get this draft*, *get the prompt for a tool* (for example WT4), and *save the feedback*. The student says in Claude "run Find my mistakes on my essay draft"; Claude fetches the draft and the tutor prompt, answers in the chat, and saves the reply back into the draft's history. The desktop app could run the server on the student's own computer (Claude's desktop app supports local connectors), so drafts stay local. The website would need a hosted server with sign-in, a much bigger step.
+
+**Good and bad.** No copy and paste, no API key, a strong model, and a subscription the student may already pay for. But it only works in Claude and ChatGPT (not free chats generally), custom connectors may need a paid plan, and it is a new route beside paste, sign-in and API key, not a replacement for them.
+
+**What survives, and what does not**
+
+- **Side by side:** works, but across two windows: the chat in Claude, the draft in Draft Desk. Draft Desk's own screen does not show the conversation as it happens.
+- **The Review screen (WT4-S sentence review) and other app screens:** work only for what is saved back. If *save the feedback* carries the reply in the expected format, Draft Desk can open the Review screen from it as it does from a paste. The chat itself is just text in Claude.
+- **The tutor's rules:** as strong as in a chat library, no weaker and no stronger. The tool prompt carries the same global rules. The risk is the usual chat one: a long conversation drifts, whereas Draft Desk sends a fresh single-tool prompt each time.
+- **"The writer makes every change":** stronger than Revise if the connector offers **no action that edits the draft**. Claude could read the draft and save feedback, but never write into it.
+- **Draft Desk's checks** (reply format, the AI-use record, the report) apply only to what is saved back, not to everything said in the chat. A student could still ask Claude for a rewrite in the chat, exactly as they can today with any chat.
+
+**Conclusion.** A connector would be a "chat library that saves into Draft Desk": handy for students who already use Claude or ChatGPT, keeping the draft, history and record in Draft Desk. It would not replace Draft Desk's own screens and guard rails, which depend on Draft Desk holding the conversation. Not started; worth scoping (including what each Claude and ChatGPT plan allows) only if the idea appeals.
+
 ### Revise's editor engine and open alternatives, 17 December 2026
 
 Mark asked what Revise's editor is built on and whether open versions exist ("add both these"). From the projects' own pages; nothing has been tried here. Editor libraries change quickly, so check licences again before relying on them.
