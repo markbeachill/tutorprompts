@@ -2700,9 +2700,13 @@
       }
       if (f.kind === "sentence_review") {
         const t = reviewTally(f);
+        const newer = f.setAside ? null : replacedBy(f);
         notes +=
           `<p class="dd-note">${t.cards} sentence${t.cards === 1 ? "" : "s"} with mistakes: ${t.fixed || 0} corrected, ${t.unsure || 0} not sure, ${t.skipped || 0} skipped. ` +
-          `<button type="button" class="dd-btn dd-btn-primary dd-btn-small" data-open-review>Open as a review</button></p>`;
+          (f.setAside
+            ? `You set this review aside. <button type="button" class="dd-btn dd-btn-small" data-bring-back>Bring it back</button></p>`
+            : (newer ? `Replaced by your ${C.escapeHtml(reviewLabel(newer))}. ` : "") +
+              `<button type="button" class="dd-btn dd-btn-primary dd-btn-small" data-open-review>Open as a review</button></p>`);
       }
       if (f.reviewUnread) {
         notes +=
@@ -2730,6 +2734,8 @@
       const body = `<div class="dd-fb-body">${C.renderFeedbackHtml(C.stripShortSummary(f.text, P && P.markers))}</div>`;
       card.innerHTML =
         head + notes + (f.kind === "sentence_review" ? `<details class="dd-fb-raw"><summary class="dd-small">Show the reply as pasted</summary>${body}</details>` : body);
+      const backBtn = card.querySelector("[data-bring-back]");
+      if (backBtn) backBtn.addEventListener("click", () => setReviewAside(f, false));
       const openBtn = card.querySelector("[data-open-review]");
       if (openBtn)
         openBtn.addEventListener("click", () => {
@@ -2916,6 +2922,7 @@
         if (s.kind === "sentence_review") {
           const t = reviewTally(s);
           detail += ` ${t.fixed || 0} of ${t.cards} sentences fixed by the student, ${t.unsure || 0} not sure, ${t.skipped || 0} skipped.`;
+          if (s.setAside) detail += " Set aside by the student.";
         }
         if (s.rewriteFlag) detail += " Rewrite note shown.";
       } else if (s.type === "rewrite") {
@@ -2975,17 +2982,92 @@
     return piece().steps.filter((s) => s.type === "feedback" && s.kind === "sentence_review");
   }
 
-  function currentReviewStep() {
-    const list = reviewSteps();
-    return list.find((s) => s.id === state.ui.reviewId) || list[list.length - 1] || null;
+  /* The reviews still in use: not set aside by the student (0.20.0). */
+  function liveReviews() {
+    return reviewSteps().filter((s) => !s.setAside);
   }
 
-  /* Parse a saved sentence review and match it to the sentences that were sent. */
+  function currentReviewStep() {
+    const all = reviewSteps();
+    const live = all.filter((s) => !s.setAside);
+    return all.find((s) => s.id === state.ui.reviewId) || live[live.length - 1] || all[all.length - 1] || null;
+  }
+
+  /* Parse a saved sentence review and match it to the sentences that were sent. Kept while
+     the reply and the prompt it answers are the same. */
+  const modelMemo = new WeakMap();
   function reviewModel(f) {
-    const parsed = S.parseSentenceReview(f.text, P && P.markers);
     const sent = piece().steps.find((s) => s.id === f.forSentId && s.type === "sent");
+    const memo = modelMemo.get(f);
+    if (memo && memo.text === f.text && memo.sent === sent) return memo.model;
+    const parsed = S.parseSentenceReview(f.text, P && P.markers);
     const matched = S.matchReview(parsed, sent && sent.sentences);
-    return { parsed, sent, cards: matched.cards, unmatched: matched.unmatched };
+    const model = { parsed, sent, cards: matched.cards, unmatched: matched.unmatched };
+    modelMemo.set(f, { text: f.text, sent, model });
+    return model;
+  }
+
+  /* The newest review in use that came after this one, or null. */
+  function replacedBy(f) {
+    const later = liveReviews().filter((x) => x !== f && x.time > f.time);
+    return later.length ? later[later.length - 1] : null;
+  }
+
+  /* For a sentence still to do in an older review: what a newer review made of it (O5).
+     {kind: "cleared"} when the newer review checked the sentence and marked nothing, or
+     {kind: "again", n} when it marked it again; null when no newer review checked it. */
+  function laterVerdict(f, card, entry, doc) {
+    const later = liveReviews().filter((x) => x !== f && x.time > f.time).reverse();
+    if (!later.length) return null;
+    const now = sentenceNow(reviewModel(f), card, entry, doc);
+    const text = now ? now.text : card.original;
+    for (const N of later) {
+      const mN = reviewModel(N);
+      const list = mN.sent && Array.isArray(mN.sent.sentences) ? mN.sent.sentences : null;
+      if (!list) continue;
+      let best = null;
+      for (const sn of list) {
+        const sim = S.similarity(text, sn.text);
+        if (sim >= 0.6 && (!best || sim > best.sim)) best = { n: sn.n, sim };
+      }
+      if (!best) continue;
+      return mN.cards.some((c) => c.n === best.n) ? { kind: "again", f: N, n: best.n } : { kind: "cleared", f: N };
+    }
+    return null;
+  }
+
+  /* Still to do: open, and not cleared or marked again by a newer review. */
+  function stillToDo(f, card, doc) {
+    const e = (f.review || {})[card.n] || {};
+    return (!e.status || e.status === "open") && !laterVerdict(f, card, e, doc);
+  }
+
+  /* Set a review aside (it leaves the Review tab and its menus, and stays under Feedback, in
+     the AI-use record and in the analysis report), or bring it back. */
+  async function setReviewAside(f, aside) {
+    if (aside) {
+      const model = reviewModel(f);
+      f.review = f.review || {};
+      const waiting = model.cards.filter((c) => hasUnsaved(f.review[c.n] || {}, c)).length;
+      const ok = await askFirst(
+        "Set this review aside?",
+        "It leaves the Review tab and its menus. It stays under Feedback, in your AI-use record and in the analysis report, and you can bring it back from its card there." +
+          (waiting ? ` ${waiting === 1 ? "One change" : waiting + " changes"} waiting in it will be thrown away.` : ""),
+        "Set aside"
+      );
+      if (!ok) return;
+      for (const c of model.cards) if (f.review[c.n]) {
+        delete f.review[c.n].draft;
+        delete f.review[c.n].base;
+      }
+      f.setAside = true;
+      if (state.ui.reviewId === f.id) state.ui.reviewId = "";
+      if (state.ui.paraReview === f.id) state.ui.paraReview = "";
+    } else delete f.setAside;
+    touch();
+    saveNow();
+    if (aside && state.ui.tab === "review" && !liveReviews().length) return closeReview("review");
+    renderAll();
   }
 
   function reviewTally(f) {
@@ -3084,8 +3166,40 @@
      student's own typing is written; the tutor's words are never inserted. Paragraph
      rewrites go first, so a sentence change waiting in the same paragraph is made in the
      rewrite if that sentence is still in it, instead of the rewrite being refused. */
-  function updateDraftFromReview() {
-    if (!editor) return;
+  /* A sentence that is not in the draft word for word (O7): show the most similar sentence
+     in the draft and ask before replacing it. Resolves true (replace), false (leave it). */
+  function askReplace(where, nowText, newText) {
+    return new Promise((resolve) => {
+      let yes = false;
+      const d = popup(
+        "Replace this sentence?",
+        `<p>Draft Desk could not find ${C.escapeHtml(where)} in your draft word for word. This is the most similar sentence in your draft now:</p>` +
+          '<blockquote class="dd-near-now"></blockquote><p>Replace it with what you typed in the box? The changes are shown here:</p>' +
+          `<div class="dd-diff dd-near-diff">${D.diffHtml(D.diffWords(nowText, newText))}</div>` +
+          '<p class="dd-small">Choose “Leave it” if this is not the sentence you meant. Your box keeps what you typed.</p>'
+      );
+      d.querySelector(".dd-near-now").textContent = nowText;
+      d.add("Leave it", () => d.close());
+      d.add("Replace this sentence", () => {
+        yes = true;
+        d.close();
+      }, true);
+      d.addEventListener("close", () => resolve(yes));
+    });
+  }
+
+  let updating = false;
+  async function updateDraftFromReview() {
+    if (!editor || updating) return;
+    updating = true;
+    try {
+      await updateDraftNow();
+    } finally {
+      updating = false;
+    }
+  }
+
+  async function updateDraftNow() {
     const pend = pendingChanges();
     const total = pend.sentences.length + pend.paragraphs.length;
     if (!total) return updateMsg("There are no changes to put into your draft yet.");
@@ -3114,6 +3228,17 @@
     }
     // Sentences, last first, so earlier changes do not move the places of later ones.
     pend.sentences.sort((a, b) => cardExpected(b.model, b.card) - cardExpected(a.model, a.card));
+    const near = [];
+    const record = (f, card, entry, newText) => {
+      if (newText === norm(card.original)) {
+        Object.assign(entry, { status: "open", applied: false, time: now });
+        delete entry.revised;
+      } else Object.assign(entry, { status: "fixed", original: card.original, revised: newText, applied: true, time: now });
+      delete entry.draft;
+      delete entry.base;
+      f.review[card.n] = entry;
+      done++;
+    };
     for (const { f, model, card, other } of pend.sentences) {
       const entry = Object.assign({}, f.review[card.n] || {});
       const where = `S${card.n}${other ? ` in your ${reviewLabel(f).replace(/, .*$/, "")}` : ""}`;
@@ -3124,17 +3249,29 @@
       }
       const cands = [entry.base, savedVersion(entry, card), card.original].filter((t) => t !== undefined && norm(t));
       if (!writeBack(cands, cardExpected(model, card), newText)) {
-        missed.push(`${where} (not found in your draft)`);
+        near.push({ f, model, card, entry, where, newText, like: cands[0] || card.original });
         continue;
       }
-      if (newText === norm(card.original)) {
-        Object.assign(entry, { status: "open", applied: false, time: now });
-        delete entry.revised;
-      } else Object.assign(entry, { status: "fixed", original: card.original, revised: newText, applied: true, time: now });
-      delete entry.draft;
-      delete entry.base;
-      f.review[card.n] = entry;
-      done++;
+      record(f, card, entry, newText);
+    }
+    // Not found word for word: offer the most similar sentence, one at a time, and write
+    // only on the student's yes (O7). Never guesses on its own.
+    for (const it of near) {
+      const loc = S.findCurrent(editorText(), [], it.like, cardExpected(it.model, it.card));
+      if (!loc || norm(loc.text) === it.newText) {
+        missed.push(`${it.where} (${loc ? "already like that in your draft" : "not found in your draft"})`);
+        continue;
+      }
+      if (!(await askReplace(it.where, loc.text, it.newText))) {
+        missed.push(`${it.where} (you chose to leave it)`);
+        continue;
+      }
+      // The draft could have changed while the question was open: check the sentence is still there.
+      if (editorText().slice(loc.from, loc.to) !== loc.text || !writeBack([loc.text], loc.from, it.newText)) {
+        missed.push(`${it.where} (your draft changed)`);
+        continue;
+      }
+      record(it.f, it.card, it.entry, it.newText);
     }
     let msg = "";
     if (done) {
@@ -3238,15 +3375,16 @@
         model.cards.map((c) => {
           const e = f.review[c.n] || {};
           const status = e.status || "open";
-          const changed = status === "open" && sentenceMoved(model, c, e, doc);
+          const later = status === "open" ? laterVerdict(f, c, e, doc) : null;
+          const changed = status === "open" && !later && sentenceMoved(model, c, e, doc);
           return {
             label: "S" + c.n,
             text: C.feedbackPreview(c.original, 48),
-            status,
+            status: later ? "later" : status,
             unsaved: hasUnsaved(e, c),
             changed: !!changed,
             current: mode === "sentences" && c.n === state.ui.reviewN,
-            title: `Sentence ${c.n}: ${STATUS_LABEL[status]}${changed ? `, ${changed}` : ""}${hasUnsaved(e, c) ? ", changed but not yet in your draft" : ""}`,
+            title: `Sentence ${c.n}: ${later ? (later.kind === "cleared" ? "Cleared by a newer review" : "Marked again in a newer review") : STATUS_LABEL[status]}${changed ? `, ${changed}` : ""}${hasUnsaved(e, c) ? ", changed but not yet in your draft" : ""}`,
             go: () => goToSentence(c.n),
           };
         })
@@ -3350,7 +3488,7 @@
   function reviewTop(model, f) {
     const box = el("div", "dd-rv-top");
     const r = model.parsed;
-    const list = reviewSteps();
+    const list = reviewSteps().filter((x) => !x.setAside || x === f);
     const p = el("p", "dd-rv-using");
     if (list.length > 1) {
       p.innerHTML = '<label>Review <select></select></label>';
@@ -3358,7 +3496,7 @@
       const waiting = new Map();
       for (const it of pendingChanges().sentences) waiting.set(it.f.id, (waiting.get(it.f.id) || 0) + 1);
       for (const x of list.slice().reverse())
-        sel.add(new Option(`${reviewLabel(x)}${waiting.get(x.id) ? ` (${waiting.get(x.id)} waiting)` : ""}`, x.id));
+        sel.add(new Option(`${reviewLabel(x)}${x.setAside ? " (set aside)" : replacedBy(x) ? " (replaced)" : ""}${waiting.get(x.id) ? ` (${waiting.get(x.id)} waiting)` : ""}`, x.id));
       sel.value = f.id;
       sel.addEventListener("change", () => {
         state.ui.reviewId = sel.value;
@@ -3370,6 +3508,31 @@
     box.appendChild(p);
     const moved = movedSince(aboutVersion(f));
     if (moved) box.appendChild(el("p", "dd-small", C.escapeHtml(moved) + " Sentences marked “Changed” below show your draft as it is now."));
+    // An older review, once a newer one exists (O5).
+    const newer = replacedBy(f);
+    const row = el("div", "dd-h-actions");
+    if (f.setAside) {
+      box.appendChild(el("p", "dd-note dd-note-warn", "You set this review aside."));
+      button(row, "Bring it back", () => setReviewAside(f, false));
+    } else {
+      if (newer) {
+        box.appendChild(
+          el(
+            "p",
+            "dd-note",
+            `Replaced by your ${C.escapeHtml(reviewLabel(newer))}. Sentences that review checked again are shown as <strong>Cleared</strong> (no mistake found) or <strong>Marked again</strong> (work on them there).`
+          )
+        );
+        button(row, "Open the newer review", () => {
+          state.ui.reviewId = newer.id;
+          state.ui.reviewN = 0;
+          saveSoon();
+          renderReview();
+        });
+      }
+      button(row, "Set this review aside…", () => setReviewAside(f, true));
+    }
+    box.appendChild(row);
     let html = "";
     if (r.firstFocus) html += `<p><strong>First focus:</strong> ${C.escapeHtml(r.firstFocus)}</p>`;
     if (r.patterns.length) html += `<p><strong>Patterns:</strong> ${r.patterns.map((x) => `${C.escapeHtml(x.type)} ${x.count}`).join(", ")}</p>`;
@@ -3426,7 +3589,8 @@
       body.appendChild(el("p", "dd-empty", model.parsed.noMistakes ? "The tutor found no mistakes in the sentences checked." : "The tutor's reply listed no sentences with mistakes."));
     } else {
       const start = el("div", "dd-ov-start");
-      const next = model.cards.find((c) => !(f.review[c.n] || {}).status || f.review[c.n].status === "open");
+      const docNow = editorText();
+      const next = model.cards.find((c) => stillToDo(f, c, docNow));
       const go = el("button", "dd-btn dd-btn-primary dd-btn-big", next ? (next === model.cards[0] ? "Start correcting" : `Carry on at sentence ${next.n}`) : "Look through the sentences again");
       go.type = "button";
       go.dataset.icon = "next";
@@ -3438,7 +3602,8 @@
       for (const c of model.cards) {
         const e = f.review[c.n] || {};
         const status = e.status || "open";
-        const moved = status === "open" ? sentenceMoved(model, c, e, doc) : "";
+        const later = status === "open" ? laterVerdict(f, c, e, doc) : null;
+        const moved = status === "open" && !later ? sentenceMoved(model, c, e, doc) : "";
         const li = el("li");
         const b = el("button", "dd-ov-item");
         b.type = "button";
@@ -3446,7 +3611,7 @@
         b.innerHTML =
           `<span class="dd-ov-n">S${c.n}</span>` +
           `<span class="dd-ov-text">${markedHtml(c.original, c.mistakes)}</span>` +
-          `<span class="dd-ov-meta">${moved ? `<span class="dd-rv-pill dd-pill-changed" title="This sentence is ${moved}">${moved.startsWith("no") ? "Not in draft" : "Changed"}</span> ` : ""}<span class="dd-rv-pill">${STATUS_LABEL[status]}</span> ${c.mistakes.length} mistake${c.mistakes.length === 1 ? "" : "s"}${hasUnsaved(e, c) ? ' <span class="dd-ed-unsaved">Not in your draft yet</span>' : ""}</span>`;
+          `<span class="dd-ov-meta">${later ? `<span class="dd-rv-pill ${later.kind === "cleared" ? "dd-pill-cleared" : "dd-pill-changed"}" title="Your ${C.escapeHtml(reviewLabel(later.f))} ${later.kind === "cleared" ? "found no mistake in it" : "marked it again"}">${later.kind === "cleared" ? "Cleared" : "Marked again"}</span> ` : ""}${moved ? `<span class="dd-rv-pill dd-pill-changed" title="This sentence is ${moved}">${moved.startsWith("no") ? "Not in draft" : "Changed"}</span> ` : ""}<span class="dd-rv-pill">${STATUS_LABEL[status]}</span> ${c.mistakes.length} mistake${c.mistakes.length === 1 ? "" : "s"}${hasUnsaved(e, c) ? ' <span class="dd-ed-unsaved">Not in your draft yet</span>' : ""}</span>`;
         b.addEventListener("click", () => goToSentence(c.n));
         li.appendChild(b);
         ol.appendChild(li);
@@ -3465,7 +3630,11 @@
 
   function sentenceProgress(f, model) {
     const t = S.tally(model.cards.map((c) => (f.review[c.n] || {}).status));
-    return model.cards.length ? `${t.fixed || 0} of ${model.cards.length} sentences corrected · ${t.unsure || 0} not sure · ${t.skipped || 0} skipped` : "";
+    const doc = editorText();
+    const later = model.cards.filter((c) => !((f.review[c.n] || {}).status && f.review[c.n].status !== "open") && laterVerdict(f, c, f.review[c.n] || {}, doc)).length;
+    return model.cards.length
+      ? `${t.fixed || 0} of ${model.cards.length} sentences corrected · ${t.unsure || 0} not sure · ${t.skipped || 0} skipped${later ? ` · ${later} in a newer review` : ""}`
+      : "";
   }
 
   // ---- the sentence editor: one sentence at a time.
@@ -3523,7 +3692,8 @@
     }
     let card = model.cards.find((c) => c.n === state.ui.reviewN);
     if (!card) {
-      card = model.cards.find((c) => !(f.review[c.n] || {}).status || f.review[c.n].status === "open") || model.cards[0];
+      const docNow = editorText();
+      card = model.cards.find((c) => stillToDo(f, c, docNow)) || model.cards[0];
       state.ui.reviewN = card.n;
     }
     const i = model.cards.indexOf(card);
@@ -3582,7 +3752,19 @@
     const now = sentenceNow(model, card, entry);
     const moved = !now || !now.exact;
     const value = entry.draft !== undefined ? entry.draft : now && !now.exact ? now.text : savedVersion(entry, card);
-    if (moved && status === "open") {
+    const later = status === "open" ? laterVerdict(f, card, entry) : null;
+    if (later) {
+      const note = el("div", "dd-note");
+      note.innerHTML = `<p>Your ${C.escapeHtml(reviewLabel(later.f))} ${later.kind === "cleared" ? "checked this sentence again and found no mistake in it." : `marked this sentence again, as S${later.n}. Work on it there.`}</p>`;
+      button(note, "Open the newer review", () => {
+        state.ui.reviewId = later.f.id;
+        state.ui.reviewN = later.kind === "again" ? later.n : 0;
+        state.ui.reviewMode = later.kind === "again" ? "sentences" : "overview";
+        saveSoon();
+        renderReview();
+      });
+      main.appendChild(note);
+    } else if (moved && status === "open") {
       const note = el("div", "dd-note dd-note-warn");
       if (now) {
         const left = S.mistakesLeft(now.text, card.mistakes);
@@ -3913,7 +4095,7 @@
   function paraReviewStep() {
     const want = state.ui.paraReview || "";
     if (want === "none") return null;
-    const list = reviewSteps();
+    const list = liveReviews();
     return list.find((s) => s.id === want) || list[list.length - 1] || null;
   }
 
@@ -3936,7 +4118,7 @@
 
     // Which review's notes are shown, said plainly, with a choice.
     const using = el("div", "dd-rv-using");
-    const list = reviewSteps();
+    const list = liveReviews();
     if (list.length) {
       using.innerHTML = '<label>Tutor\'s notes from <select id="dd-para-review"></select></label>';
       const sel = using.querySelector("select");
@@ -4406,9 +4588,9 @@
       `<p>You have changed ${n === 1 ? "something" : n + " things"} that ${n === 1 ? "is" : "are"} not in your draft yet: ${C.escapeHtml(pendingWords(pend))}.</p>` +
         '<p class="dd-small">Changes you keep for later are here next time you open the review or Rewrite beside.</p>'
     );
-    d.add("Update the draft now", () => {
+    d.add("Update the draft now", async () => {
       d.close();
-      updateDraftFromReview();
+      await updateDraftFromReview();
       closeReview(kind);
     }, true);
     d.add("Keep them for later", () => {

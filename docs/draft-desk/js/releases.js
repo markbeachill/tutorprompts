@@ -9,6 +9,15 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.20.0", tag: "v0.20.0", date: "17 December 2026",
+    headline: "Older reviews step aside, and near matches are checked with you",
+    changes: [
+      "When you have a newer sentence review, an older one says it has been replaced, and its sentences show Cleared (the newer review found no mistake) or Marked again.",
+      "You can set an old review aside. It leaves the Review tab but stays under Feedback, in your AI-use record and in the analysis report, and you can bring it back.",
+      "If a sentence you corrected is not in your draft word for word any more, Update shows you the most similar sentence and asks before replacing it."
+    ]
+  },
+  {
     version: "0.19.0", tag: "v0.19.0", date: "17 December 2026",
     headline: "A Rewrite tab, and safer corrections when your draft has changed",
     changes: [
