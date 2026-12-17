@@ -500,3 +500,80 @@ This changes sections 6 and 7: the "middle step" (split the global rules) is wit
 ### 11.5 New open question
 
 14. **Drift report.** Worth building when a second library arrives (a small read-only script), or is comparing by hand enough?
+
+## 12. Follow-up, 17 December 2026: a Word editor from the user's side, and file-based storage
+
+### 12.1 What a Word editor would mean for the person using Draft Desk
+
+Mark's summary, with the discussion that followed (coordinator's answer, checked against the code):
+
+- **Load and save `.docx` natively.** Draft Desk can already open and download Word files with headings, tables and footnotes, but it converts them to Markdown and back. The real gain of a Word editor is that **nothing is lost**: comments, tracked changes, styles, headers, page layout and images, which the conversion drops today.
+- **More is displayed.** Footnotes at the foot of the page, tables and headings as in Word: the student sees the work as it will be marked.
+- **Display and interaction questions.** Tracked changes can be shown or hidden, so Draft Desk would choose: hide them while writing, with a switch to show the writer's own edits. A teacher's comments would show, but Draft Desk needs a rule on whether the AI ever sees them (suggested: never, unless the student sends them on purpose, for example to SW2).
+- **What is sent to the AI on a selection.** None of the Word "bumf". Draft Desk would extract plain text as it does now: headings, lists and tables as simple Markdown; tracked changes as accepted; comments left out; footnotes as numbered notes after the text, only those referenced in the selection.
+- **Speed.** Extracting text for the AI takes a fraction of a second. The cost is the editor itself: a much bigger download, and a 40-page dissertation may feel sluggish on an old school laptop. The desktop app would cope better than the website.
+- **The hidden cost.** Versions, compare, history, the analysis report and the sentence review's write-back all assume the draft is text. Storing drafts as Word files would mean reworking each. This is the main reason to keep Markdown underneath and use a Word editor only as a view.
+
+### 12.2 Mark's point: big files, images, and a JSON that balloons
+
+Mark (17 December 2026): with real Word files come **images**, and drafts could become huge. The user thinks they have a simple file, but Draft Desk's saved data would become enormous and everything would slow down. The alternative is a **more file-based system**.
+
+**How Draft Desk stores work today** (`docs/draft-desk/js/app.js`, `project-docs/draft-desk.md`, "Saving"):
+
+- **Everything is one JSON value** in the browser's `localStorage`, under `draftDesk.v1`: every draft, every version (each a full copy of the text), every request sent (with the text sent) and every reply, plus Recently deleted and settings.
+- **The whole value is rewritten on every save.**
+- **Browsers usually allow only about 5 MB** of `localStorage` per site. Draft Desk already has a "storage may be full" message for when a save fails.
+- **The desktop app uses the same storage and format.** Its automatic backup writes the same single JSON to a chosen folder (one current copy plus 14 daily copies).
+- **Images are dropped** when a `.docx` is opened, which is why this has not bitten yet.
+
+Text alone is small: a 10,000-word draft is about 60 KB, so even 20 versions plus requests and replies stay around 1 to 2 MB. Mark is right about images, though. Stored inside JSON, an image grows by a third (base64), so a single phone photo of 3 MB would fill the browser's storage at once. Every version would copy it again unless it were stored once and referenced. Every save, every backup and every restore would also carry it. So **images and a true Word round trip both need a storage change first**, whichever editor is used.
+
+### 12.3 A file-based alternative
+
+Each draft becomes a folder (or a package), with big things stored once as files:
+
+```text
+Food waste report/
+  draft.md            the current text (Markdown, readable in any editor)
+  draft.json          title, level, options, project
+  media/              images as ordinary files, referenced from the Markdown
+  original.docx       the Word file as first opened, kept unchanged
+  versions/           v0.md, v1.md … (text only; images are shared from media/)
+  history.jsonl       requests and replies, one line each, only ever appended
+```
+
+**Good:**
+- Large drafts and images stay fast, because a save writes only what changed.
+- Images are stored once, not per version.
+- History is append-only, so it is crash-safe and cheap to save.
+- The original Word file is never lost, so a lossless export can start from it.
+- The student can see and copy their work.
+- A OneDrive or Google Drive folder syncs it naturally.
+- A backup is just a copy of the folder.
+
+**Costs and risks:**
+- **The desktop app** can do this fairly easily. The main process already writes to a folder the student chose; it would need a small, safe read and write interface limited to that folder.
+- **The website cannot simply write folders.** Its choices are:
+  - The browser's private file storage (OPFS) or IndexedDB: large quotas and fine for images, but invisible to the student, and still lost if browser data is cleared.
+  - The File System Access API (choose a real folder): Chrome and Edge only, not Firefox or Safari, and it asks permission again in each session.
+  - A realistic split: on the website, move only the big things (images, the original `.docx`) to IndexedDB and keep the small JSON index; on the desktop, use a real folder per draft.
+- **One storage interface, two back ends.** Like `editor.js` for the two writing areas, the rest of Draft Desk would call one storage interface, so versions, compare and the report do not care where things live.
+- **Sync conflicts.** Two computers editing the same draft through a cloud folder need a rule, for example "keep both and say so".
+- **Backups and migration.** Backups would need to include media (a `.zip`, not a `.json`). Existing drafts would move across once, automatically.
+- **"A simple file" for the user.** If a folder feels too technical, the same layout can be **one file that is really a zip** (as `.docx` itself is): for example `Food waste report.draftdesk`, opened and saved like a document. On disk, a folder is faster to save. A zip suits sharing and export.
+
+### 12.4 Suggested order
+
+1. **Measure first.** Check how large real saved data gets (for example Mark's own backup) before changing anything.
+2. **A storage interface** with today's `localStorage` behind it (no change for users).
+3. **Desktop: a folder per draft** behind that interface, with the cloud-folder backup becoming plain sync.
+4. **Website: big things in IndexedDB**, the small index as now.
+5. **Then images** in drafts (dissertations need figures), still with Markdown underneath.
+6. **Then, if still wanted, a Word view** (the "Try a real Word editor" idea), which by then has somewhere to keep the original `.docx`.
+
+Nothing here is started.
+
+### 12.5 New open questions
+
+15. **Storage.** Folder per draft on the desktop, and IndexedDB for big things on the website: agreed as the direction, and before any Word editor?
+16. **Folder or single file.** Should the student see a folder per draft, or one package file per draft (a zip inside)?
