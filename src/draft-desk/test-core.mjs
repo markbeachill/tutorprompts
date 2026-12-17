@@ -231,6 +231,29 @@ test("sentence review reply is read and matched to the sentences sent", () => {
   assert.ok(ctx.before.startsWith("This study show") && ctx.after === "", "paragraph context around S4");
 });
 
+test("a reviewed sentence is found again after the draft changes (0.19.0)", () => {
+  const orig = "The library stay open until eight, but the last bus leave at six.";
+  const draft = "Students need places.\n\nThe library stays open until eight, but the last bus leave at six. Buses matter.";
+  const exact = S.findCurrent("x " + orig, [orig], orig, 0);
+  assert.equal(exact.exact, true);
+  const near = S.findCurrent(draft, [orig], orig, 23);
+  assert.equal(near.exact, false);
+  assert.equal(near.text, "The library stays open until eight, but the last bus leave at six.");
+  assert.equal(draft.slice(near.from, near.to), near.text);
+  assert.equal(S.findCurrent("Something else entirely.", [orig], orig, 0), null);
+  const ms = [{ words: "stay" }, { words: "leave" }];
+  assert.deepEqual(S.mistakesLeft("The library stay open, the bus leaves.", ms).map((m) => m.words), ["stay"]);
+  assert.deepEqual(S.mistakesLeft("The library is open; the bus goes.", ms), []);
+});
+
+test("a rewrite follows its paragraph when the paragraph changes (0.19.0)", () => {
+  const paras = S.splitParagraphs("First paragraph about buses and the library.\n\nSecond paragraph about a study room near the station, maybe.");
+  const old = "Second paragraph about a study room near the station.";
+  assert.equal(S.matchParagraph(old, paras).n, 2);
+  assert.equal(S.matchParagraph(old, paras, new Set([paras[1].text])), null);
+  assert.equal(S.matchParagraph("Nothing like any of them at all.", paras), null);
+});
+
 test("sentence review matching is tolerant", () => {
   const ss = S.splitDraftSentences(fixtureText);
   // Wrong number, but the tutor's copy of the sentence identifies it.

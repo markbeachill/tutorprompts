@@ -218,9 +218,9 @@ a.dd-btn { text-decoration: none; }
 
 /* Review: a report in place of the draft, with the Update button fixed at the top. */
 .dd-review { display: none; }
-.dd-main[data-tab="review"] { grid-template-columns: minmax(0, 1fr); }
-.dd-main[data-tab="review"] .dd-draft, .dd-main[data-tab="review"] .dd-side, .dd-main[data-tab="review"] .dd-splitter, .dd-main[data-tab="review"] .dd-page { display: none; }
-.dd-main[data-tab="review"] .dd-review { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 0 18px; }
+.dd-main[data-view="review"] { grid-template-columns: minmax(0, 1fr); }
+.dd-main[data-view="review"] .dd-draft, .dd-main[data-view="review"] .dd-side, .dd-main[data-view="review"] .dd-splitter, .dd-main[data-view="review"] .dd-page { display: none; }
+.dd-main[data-view="review"] .dd-review { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 0 18px; }
 
 .dd-pane { min-height: 0; display: flex; flex-direction: column; }
 .dd-draft { background: var(--paper); }
@@ -1071,3 +1071,10 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
   body.dd-print-record #dd-record .dd-sheet { box-shadow: none; max-width: none; padding: 0; }
   body.dd-print-record #dd-record .dd-sheet-head > :not(h1) { display: none; }
 }
+
+/* Review fixes (0.19.0): changed since the review, a rewrite's changes, earlier rewrites. */
+.dd-rv-pill.dd-pill-changed { background: var(--warn); color: var(--warn-ink); }
+.dd-rail-item.dd-changed .dd-rail-n::after { content: " ~"; color: var(--warn-ink); }
+.dd-diff.dd-pw-diff { margin: 6px 0 0; padding: 10px 14px; }
+.dd-lost { margin: 0 0 14px; }
+.dd-lost pre { white-space: pre-wrap; font: inherit; margin: 6px 0; }
