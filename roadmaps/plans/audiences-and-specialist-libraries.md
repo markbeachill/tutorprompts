@@ -294,3 +294,64 @@ Several of these reuse an existing tool's contract with a new pitch. That is the
 11. **Workflows.** Would a professional workflow (a fixed order of single tools, held by Draft Desk) be worth planning, or should professionals pick tools one by one like students?
 12. **First specialism.** If rung 4 is explored, which first: journalism, reports and briefings, or a general claims check that serves both?
 13. **Variant register.** Agree that a variant may change only the reply's shape, and that anything that teaches differently becomes a library tool?
+
+## 10. Research, 17 December 2026: who else teaches writing without ghost-writing?
+
+Mark asked whether anybody else does something similar: specialist or professional writing support that teaches but does not ghost-write. This is a quick web scan (one session, English-language sources, mostly UK and US), not a full market review. Product claims come from the makers' own pages or press coverage and have not been tested here.
+
+### In short
+
+- **For school and university students, the idea is now common.** Khan Academy, Turnitin and several smaller tools have coaches that refuse to write the work, and the big chat products have "study" or "learning" modes. Most are US-focused, tied to one platform, and paired with a teacher dashboard.
+- **For professionals and writers, it is almost empty.** Commercial tools split into **rewriters** (Grammarly, ProWritingAid, Hemingway Plus) and **company style-guide enforcers** (Writer). The only "teach, don't rewrite" examples found for adults were a research prototype for business communication and journalism prompt advice. This supports the professional ladder in section 9.2.
+- **The claims-check idea has close cousins for fact-checkers, not for writers.** Full Fact's tools flag checkable claims for human checkers and never verify them automatically. Journalism prompt guides suggest the same thing (list the claims, do not verify them). Nobody seems to package it as a tutor for the writer.
+- **Reflective practice has guidance and prototypes, not a maintained toolkit.** Universities publish advice on using AI as a Gibbs coach, one question at a time. Reflective Writer looks unusual in being a maintained, multi-library set.
+- **What looks distinctive about this project:** it works in any AI chat (or in Draft Desk), it is free and open (MIT), its prompts can be read, it is pitched for UK levels, it has named tools with defined modes, and the student keeps the process record rather than an institution.
+
+### What exists, by kind
+
+| Kind | Examples | What they do | Compared with TutorPrompts and Draft Desk |
+| --- | --- | --- | --- |
+| **School and student coaches** | Khan Academy Writing Coach; Tutor Copilot (built by a Wisconsin high-school student) | Writing Coach guides students through understanding the assignment, outlining, drafting and revising, and says it "never does the work for students". It is free for US teachers and shows them time spent at each stage, chats and paste alerts. Tutor Copilot scores a draft against a rubric, suggests improvements and "never changes their words". | Same principle. They are a platform you sign in to, with a teacher view and a rubric score. Ours works in any chat or in Draft Desk, has no teacher view, and avoids grades. |
+| **Process records for institutions** | Turnitin Clarity; Grammarly Authorship | Clarity records drafting, pasted text, time and the student's chats with its assistant, which is designed to refuse to complete the assignment. It shows the record to the teacher as context, not proof. Authorship records where text came from. | Close to Draft Desk's versions and AI-use record, but owned by the institution. Draft Desk's record stays with the student, who decides whether to share it. |
+| **Chat "learning modes"** | ChatGPT Study mode, Gemini Guided Learning, Claude's learning style | General Socratic modes: questions and step-by-step guidance instead of answers. | Not about writing in particular, no tool menu, and the user can switch them off. A library gives the same chat a defined writing tutor. |
+| **Mainstream checkers and assistants** | Grammarly (proofreader, paraphraser, reader reactions, AI grader, citation finder, "Expert Review"); ProWritingAid; LanguageTool; Hemingway Editor | Explain some rules, but mostly fix or rewrite. Grammarly's paraphraser rewrites in a chosen tone. Hemingway's free editor only highlights problems; its Plus version adds AI rewriting. Carleton College's AI blog warns that Grammarly's AI grader can write text that "fixes" its own suggestions. | Rung 1 of the professional ladder, but they rewrite. "Reader reactions" (how a reader might take this) is a good idea for a teaching tool too. |
+| **Workplace style governance** | Writer (writer.com), Grammarly Business style guides | Enforce a company's terms, tone and style rules across teams. | Rules for consistency, not teaching. No overlap. |
+| **Research prototypes** | StoryCoach (business communication, 2026); Writor (writing-centre pedagogy, 2026); iReflect (reflection feedback, National University of Singapore) | StoryCoach never writes or rewrites. It gives one strength, one opportunity and one reflective question, and drafts became much more vivid (57 paired drafts). Writor was rated above general chat tools but below human tutors, and "specificity" was its weakest score. iReflect gave rubric scores on student reflections; students improved but found it rigid and formulaic. | StoryCoach is the closest thing to "professional, teaching, no rewrite" found, and it backs a short, focused format. Writor's weak specificity supports our rule of quoting the writer's own text. iReflect warns against scores. |
+| **Journalism and fact-checking** | Full Fact AI; Online Journalism Blog's guide to AI review prompts | Full Fact's tools (used by more than 40 fact-checking organisations in 30 countries) flag checkable claims and match them to existing fact checks; humans do the checking. The blog guide uses AI as a reviewer that flags without editing: spelling, jargon, a list of claims and their sources (not verified), red-teaming and brevity. It warns that tools drift towards promotional, US-style writing. | Very close to the rung 4 ideas (claims check, jargon, brevity). Nobody packages them as a tutor for the writer with explanations. |
+| **Reflective practice** | University of Southampton GenAI guide (AI as a Gibbs coach); Queen Mary blog on AI and reflective practice | Southampton: one question at a time through Gibbs, and the AI must not write or change the student's answers. Queen Mary names the tensions: AI smooths out the productive struggle, turns reflection into a performance, and becomes formulaic. | Matches Reflective Writer's design closely. The tensions are the ones its global rules already address. |
+
+### Gaps this project could fill
+
+1. **Professional and writer coaching that teaches.** Adults get rewriters or style police. A tutor that explains, offers alternatives of the writer's own wording (section 5, level 2) and leaves the choice to them appears to be rare.
+2. **A claims check for writers.** Fact-checkers have claim spotting; writers do not. A tool that lists claims, marks which need a source and never verifies them would fit journalism, reports and science writing (section 9.2).
+3. **Reflective practice as a maintained toolkit**, including the NMC and GMC contexts. Advice exists; maintained libraries seem rare.
+4. **Portable and open.** Nearly every alternative is a platform you sign in to. A library that works in the AI a student or writer already uses, with readable prompts, is unusual.
+5. **UK levels.** Most coaches are built for US schools.
+
+### Lessons to borrow
+
+- **Be specific and quote the writer's text.** This was Writor's weakest point. Our quoting rules already aim at it.
+- **Keep feedback short and focused.** StoryCoach's one strength, one opportunity and one question is close to our "most important issue first" rule and worked for business writers.
+- **Avoid scores.** iReflect's scores felt formulaic and inconsistent.
+- **Never attribute feedback to named real experts.** Grammarly's "Expert Review" was criticised in March 2026 for presenting AI critiques under the names of real journalists and academics who had not agreed. If a specialism cites a style authority (for example Orwell or Plain English guidance), it should cite published guidance, never pretend to be a person.
+- **Treat process records as context, not proof**, as Turnitin presents Clarity. Draft Desk already frames its history this way.
+- **"Reader reactions"** (how a named reader may take the piece) is worth considering as a professional tool idea.
+
+### Sources
+
+- Khan Academy, [Meet Khan Academy Writing Coach](https://blog.khanacademy.org/meet-khanmigo-writing-coach-helping-learners-become-better-writers)
+- Wisconsin Watch, [Could the right AI tool teach students to write better?](https://wisconsinwatch.org/2026/11/wisconsin-high-school-brookfield-teen-ai-tool-tutor-copilot-teach-students-better-writing/) (November 2026)
+- Queen Mary University of London, [Exploring Turnitin Clarity](https://www.qmul.ac.uk/technology-enhanced-learning-team/telt-magazine/items/exploring-turnitin-clarity-rethinking-academic-writing-in-the-age-of-ai.html)
+- Grammarly, [Grammarly Authorship](https://www.grammarly.com/edu/authorship); Tom's Guide, [Grammarly just added 9 AI agents](https://www.tomsguide.com/ai/grammarly-just-added-9-ai-agents-heres-how-they-can-help-your-writing)
+- Nieman Lab, [Journalism folks offering editing advice as Grammarly's AI experts](https://www.niemanlab.org/2026/03/a-lot-of-journalism-folks-are-offering-editing-advice-as-grammarlys-ai-experts/) (March 2026)
+- Carleton College, [Grammarly Revisited](https://www.carleton.edu/ai/blog/grammarly-revisited/)
+- Tom's Guide, [Claude's learning modes and ChatGPT's Study Mode](https://www.tomsguide.com/ai/claudes-new-learning-modes-take-on-chatgpts-study-mode-heres-what-they-do); Pearson, [Gemini's Guided Learning and ChatGPT's Study mode](https://pearson.com/international-schools/international-schools-blog/2026/02/what-is-gemini_s-guided-learning-and-chatgpts-study-mode-.html)
+- Hemingway Editor, [Highlighted issues](https://hemingwayapp.com/help/docs/highlighted-issues) and [Hemingway Editor Plus](https://hemingwayapp.com/hemingway-editor-plus)
+- Schultz, [Feedback-Only AI for Writing Instruction](https://journals.sagepub.com/doi/10.1177/23294906251414835) (StoryCoach, 2026)
+- [From Crafting Text to Crafting Thought](https://arxiv.org/html/2602.04047) (Writor, 2026)
+- [iReflect: Enhancing Reflective Learning with LLMs](https://scitepress.org/publishedPapers/2025/134358/pdf/index.html)
+- Full Fact, [About Full Fact AI](https://fullfact.org/ai/about/)
+- Online Journalism Blog, [Using generative AI to help review your reporting](https://onlinejournalismblog.com/2024/10/08/using-generative-ai-to-help-review-your-reporting-subbing-jargon-and-brevity/)
+- University of Southampton, [Teaching reflective writing with GenAI as a writing coach](https://genaiessentials.soton.ac.uk/2025/07/12/teaching-reflective-writing-with-genai-as-a-writing-coach/)
+- Queen Mary University of London, [AI for reflective practice: thoughts and tensions](https://www.qmul.ac.uk/queenmaryacademy/educators/innovation-and-scholarship/innovative-pedagogies/centre-for-excellence-in-ai-in-education/blog/items/ai-for-reflective-practice-thoughts-and-tensions.html)
+- Revise, [AI essay feedback tools for teachers compared](https://revise.io/blog/best-ai-tools-for-teachers-essay-feedback) (a vendor's comparison, used only to find tools)
