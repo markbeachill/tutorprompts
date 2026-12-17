@@ -179,7 +179,7 @@ Most of these are existing tools with a different pitch; a few would be new. If 
 
 **Specific to a collection** (the "content"): the identity sentence; the integrity rule's wording (academic work versus the writer's own experience); the domain's teaching-loop focus; tools; families; audiences and grid; examples, source material and audit cards; the website.
 
-Roughly, two thirds of `01-global-rules.md` is engine and one third is content. The tool blocks are all content.
+Roughly, two thirds of `01-global-rules.md` is engine and one third is content. The tool blocks are all content. *(Corrected 17 December 2026, section 11: by length only about a quarter of the global rules is pure engine, and nearly every section is written for students. Share the machinery, not the prompt text.)*
 
 ### The options
 
@@ -191,6 +191,8 @@ Roughly, two thirds of `01-global-rules.md` is engine and one third is content. 
 | **D. Port only the app builder** | Copy this repository's app-pack code into Reflective Writer and point a second Draft Desk build at it | Reflective tools in Draft Desk soonest | A third copy of the app-pack code; drift guaranteed | Low now, high later |
 
 ### A middle step that helps whichever option you choose
+
+*(Superseded 17 December 2026: section 11 recommends not splitting the global rules. Kept here for the record.)*
 
 Split this repository's `01-global-rules.md` into an engine part and a content part, as two source files that concatenate to exactly the same text, so every library stays byte-identical and the fingerprints do not change. Then a second collection only has to write its own content part. This is the same trick as the `LIBRARY ONLY` labels and needs no prompt change.
 
@@ -208,7 +210,7 @@ Audience packs and Draft Desk prompts for those levels keep it; other builds dro
 
 1. **Now: the grid, in this repository only.** Agree the first-cut grid (section 4), store it as an editable CSV, and use it for Draft Desk's Ask tutor list (● first, ○ under "more tools") and the website's "where to start". Generating one chat pack per level comes free from custom packs. No prompt text changes, no library release. This also gives the simple view its first real content.
 2. **Next: decide the modelling rule for Work and Writer.** If you agree with level 2, pilot it on WT2 and WT6 as an ordinary library change (labelled block, version bump, test cards, real-chat tests on the food-waste practice draft and a work email), with the HTML prompt diffs for your sign-off. Move the per-level pitch into the libraries at the same time.
-3. **Then: decide Reflective Writer's home.** Lean: option C (one repository, two collections), done in stages: split the global rules (no byte change), give the generator a collection root, move Reflective Writer's source in, rebuild its libraries with this engine (its own version bump), then add a reflective app pack to Draft Desk with a collection picker. Keep its website where it is until the build works, so its users see nothing change. If you would rather keep the two projects fully apart, choose option A and accept that reflective tools stay chat-only.
+3. **Then: decide Reflective Writer's home.** Lean: option C (one repository, two collections), done in stages, sharing the machinery but not the prompt text (revised 17 December 2026, section 11): give the generator a collection root, move Reflective Writer's source in, rebuild its libraries with this engine (its own version bump), then add a reflective app pack to Draft Desk with a collection picker. Keep its website where it is until the build works, so its users see nothing change. If you would rather keep the two projects fully apart, choose option A and accept that reflective tools stay chat-only.
 4. **Not now:** a separate engine package (B), new Work or Writer tools before step 2 has been tested, any Draft Desk button that puts AI text into a draft, or columns for domains in the level grid.
 
 Each step stands alone. If you stop after step 1, the toolkit is simpler for school students and the simple view has a purpose. If you stop after step 2, work and writer users have a genuinely different, tested tutor. Step 3 only makes sense once you know you want more than one collection in Draft Desk.
@@ -412,3 +414,52 @@ Mark asked what Revise's editor is built on and whether open versions exist ("ad
 - University of Southampton, [Teaching reflective writing with GenAI as a writing coach](https://genaiessentials.soton.ac.uk/2025/07/12/teaching-reflective-writing-with-genai-as-a-writing-coach/)
 - Queen Mary University of London, [AI for reflective practice: thoughts and tensions](https://www.qmul.ac.uk/queenmaryacademy/educators/innovation-and-scholarship/innovative-pedagogies/centre-for-excellence-in-ai-in-education/blog/items/ai-for-reflective-practice-thoughts-and-tensions.html)
 - Revise, [AI essay feedback tools for teachers compared](https://revise.io/blog/best-ai-tools-for-teachers-essay-feedback) (a vendor's comparison, used only to find tools)
+
+## 11. Follow-up, 17 December 2026: is modular prompt text where this falls down?
+
+Mark's questions: does splitting `01-global-rules.md` into an engine part and a content part (section 6) affect efficiency, whether an AI can cope with the rules, or maintainability? How often do rules mix shared mechanics with teaching content? And so is this where modular reuse falls down, so that it is better to keep the text specific to each library and use case?
+
+### 11.1 The split has no effect at run time
+
+The AI never sees a split. The two source files would be joined back together at build time, so every library would be the same text, character for character (the fingerprint check proves it). Length, cost per request and how well a model follows the rules would not change. The only question is maintenance.
+
+### 11.2 How much of the global rules would actually share
+
+A count of the file as it is now (29 sections, about 3,600 words), sorted by Claude's judgement into three kinds:
+
+| Kind | Sections | Share by length |
+| --- | --- | --- |
+| **Pure mechanics** (how the library runs) | Selected-tool start prompts, AI behaviour and limits, long inputs, default language setting, accuracy and uncertainty, output discipline, working documents and student input, free-plan advice, Markdown output default, returning to the menu, style of explanation | About a quarter |
+| **Pure teaching** (what this tutor believes about writing) | Identity and purpose, toolkit scope, writing is thinking, default teaching loop, grounded encouragement, student pushback, manageable feedback, precision before polish, grammar terms, paragraph-first tutor style | About a quarter |
+| **Mixed** (a mechanism carrying teaching content) | Tool modes (the longest section, about 800 words), student-facing layout, "I'm stuck" and `help`, academic integrity, privacy, level calibration, EAL mode, student support and distress | About half |
+
+So the coordinator's "a third each" was roughly right by section count, but by length the mixed part is about half, mostly because of the tool modes section. And the wording problem is bigger than the split: **26 of the 29 sections say "student"** (Tool modes alone 17 times), and most assume essays, assignments and assessment. Even the "mechanics" sections are written for students.
+
+Reflective Writer is already the experiment. It kept nearly the same *skeleton* (identity, a first rule, thinking, the teaching loop, selected-tool discipline, praise, precision, manageable feedback, long inputs, privacy, integrity, calibration, EAL, honesty, help, wellbeing, style, output) but rewrote almost every section's wording for reflection and for "the writer". Its privacy and wellbeing sections are much longer because they matter more there. A shared engine file would have fitted perhaps a quarter of it.
+
+### 11.3 Yes: this is where modular prompt text falls down
+
+Splitting the text into shared and specific parts looks tidy but would cost more than it saves:
+
+- **Prompt text works because it is specific.** A rule written for nurses reflecting on a patient, or for a GCSE student, works better than a generic rule with fill-in words ("the [learner] should check their [work]"). Fill-ins make the text vaguer for the AI and harder for a person to read and test.
+- **Most of the value sits in mixed sections**, which would stay in each library anyway, or be forced apart awkwardly.
+- **Every shared line ties two libraries' testing together.** A fix tested for students would change a reflective library that nobody tested, the drift problem in reverse.
+- **The libraries are tested and fingerprinted as whole texts.** Keeping each library's text whole keeps that testing meaningful.
+
+**Revised recommendation: share the machinery, not the prompt text.**
+
+| Share (one copy, used by every library) | Keep specific (each library owns its own) |
+| --- | --- |
+| The generator and its checks; fingerprints and archives; the labels (`LIBRARY ONLY`, `TOOL MODE`, `DELIVERY`) and how they are handled; packs, custom packs and single-tool packs; Draft Desk app-pack building and Draft Desk loading any library; the level grid format (section 4); site and release tooling | The header, global rules, help system, launcher and router text, and every tool block, in that library's own words for its own users |
+
+### 11.4 How a new library would start
+
+1. **Copy, then own.** A new library (Reflective Writer, or a later specialist one) starts with a copy of this repository's global rules and help system, then rewrites them for its users. From then on it owns them. Nothing is inherited automatically.
+2. **A drift report, not a dependency.** An optional script lists where sections with the same job (help, "I'm stuck", tool modes, Markdown output, returning to the menu) differ between libraries. A maintainer can then copy a fix across on purpose, re-test, and release. It reports and never changes text.
+3. **Machinery changes reach everyone.** A better generator check, a new label or a Draft Desk improvement helps every library at once, because these are code, not prompt text.
+
+This changes sections 6 and 7: the "middle step" (split the global rules) is withdrawn, and option C becomes "one repository and one generator for several libraries, each with its own prompt text". Option C stays the lean for Reflective Writer. It is mainly about one generator and Draft Desk being able to load reflective tools, not about sharing words.
+
+### 11.5 New open question
+
+14. **Drift report.** Worth building when a second library arrives (a small read-only script), or is comparing by hand enough?
