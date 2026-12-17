@@ -10,3 +10,4 @@ Current plans:
 - `draft-desk-tool-formats.md` — each tool in Draft Desk by usefulness, with the reply format (JSON Lines or none) and paragraph or sentence numbering that would help, and the risks for the AI (discussion only).
 - `draft-desk-and-chat-libraries.md` — Draft Desk compared with using a library in a chat, from a student's point of view: what each can do, how they could work together, estimated API costs, and Word, Google Docs, LibreOffice and Office Online options (discussion only).
 - `draft-desk-app-only-rules.md` — inventory of Draft Desk app-only prompt text that changes tutor behaviour, for Mark to keep, cut or move into the libraries.
+- `audiences-and-specialist-libraries.md` — which tools each level (GCSE to Writer) should see as an editable grid, how far the tutor may model wording for work and writer users, and whether Reflective Writer and other specialist libraries should share this repository's engine and Draft Desk (discussion only).

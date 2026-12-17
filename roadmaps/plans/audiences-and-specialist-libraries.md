@@ -1,0 +1,225 @@
+# Audiences, tool sets and specialist libraries: the way forward
+
+Status: **discussion only** (asked for by Mark, 17 December 2026). Nothing here is built and nothing here changes the prompt libraries or Draft Desk. Reviewed against `main` of this repository (toolkit 4.5.0, Draft Desk 0.16.0) and `markbeachill/reflectivewriter` at v1.3 (4 July 2026). The current truth for the libraries is `src/` and `project-docs/`; for Draft Desk, `project-docs/draft-desk.md`.
+
+## In short
+
+- **Your three points are really one idea seen from three sides: who is writing decides which tools they see and how far the tutor may go.** A GCSE student, a nurse writing a revalidation account and a novelist need different tools and different amounts of modelling, but the same tutor underneath.
+- **Treat "who" as two separate things.** *Level* (GCSE, A level, University, Postgraduate, Work, Writer) decides which tools are shown and how the feedback is pitched. *Domain* (general academic writing, reflective practice, healthcare, and so on) decides which library, or "collection", the tools come from. Mixing the two in one list makes the grid explode.
+- **The grid is cheap and worth doing first.** One editable table (tools down the side, levels across the top) can drive four things this project already has: the website's "where to start" advice, custom packs for a chat, Draft Desk's Ask tutor list for each level, and the parent or teacher lock planned for the simple view. No prompt text changes. A first-cut grid is in section 4 for you to edit.
+- **For work and writer users, relax the *wording* rule, never the *content* rule.** The tutor could show two or three alternative wordings of the writer's own sentence and explain the difference, but still never invent facts, sources, quotations or experiences, and still leave the choice and the typing to the writer. That is a change to teaching behaviour, so under your 16 December rule it belongs in the libraries (with labels), not in Draft Desk only.
+- **Reflective Writer is a fork that has fallen five months behind.** It copies this repository's structure from mid-2026 (its generator is 617 lines against this one's 1,935) and has none of the Draft Desk machinery. Keeping two copies of the engine in step is the real long-term cost, not the content.
+- **Recommendation: no new "framework" yet.** Do it in three steps, each useful on its own: (1) the audience grid in this repository; (2) a decision on the modelling rule for Work and Writer, piloted on a few tools as a normal library change; (3) bring Reflective Writer's *source* into this repository as a second collection built by the same generator, so Draft Desk can offer reflective tools without a second engine. Decide step 3 only after steps 1 and 2.
+
+## 1. Your points and questions, restated
+
+1. **Different users need different tools.** A school student will not use referencing (WT7), a research proposal checker (RP1 to RP3) or a viva practice (RP4). Showing them everything makes the menu longer, the choice harder and the wrong tool more likely. You want a **grid of which tools or tool categories are available for which educational background**, and you want it to be **user-editable**, not fixed in code.
+   - *Expanded:* "user" here can mean three people. The maintainer (you) sets the defaults. A teacher or parent may narrow them for a class or child (this is the simple view lock already planned). A student or writer may want to see more than their default ("show all tools"). A good design lets each of these edit their own layer without touching the others.
+2. **Specialist libraries, not only general ones.** The toolkit is a general academic writing set. There is room for libraries built for one field or task, as Reflective Writer is for reflective practice, and **these should be usable in editing software like Draft Desk**, not only as a file uploaded to a chat.
+   - *Expanded:* the question underneath is whether Draft Desk is "the Tutor Prompts app" or "an app that can host any of your libraries".
+3. **Professionals and writers.** For an adult writing for work or publication, there is no assessment to protect, so the "never copy, never rewrite" rules may be looser: the tutor could **show more models**. The tools should still be **educational** (the writer learns the move) **but also practical** (the writing gets better today). Editing software would suit them too.
+   - *Expanded:* the hard question is what the boundary protects when there is no marker. Section 5 argues it still protects the writer's facts, voice and skill, even if it no longer protects a grade.
+4. **You have worked on this before in Reflective Writer and are revisiting it now.** What did that work get right, and what should change?
+5. **The way forward.** Set out use cases. Look at the existing structure and ask whether a **framework** or **some other kind of reuse** applies, **without things getting too complicated**, or whether things should simply be **kept separate**.
+
+## 2. What already exists
+
+### In this repository
+
+- **32 tools in five families** (WT, ST, AT, RP, SW), each with a mode (`tool_mode`) and metadata in `src/prompt-library/tool-metadata.json`.
+- **Packs**: a master library, five family mini-libraries, single-tool packs, and **custom packs** (`src/prompt-library/custom-packs/*.yml`, a list of tool codes). A custom pack is already, in effect, one column of an audience grid; there is just no grid that produces them.
+- **Shared rules** (`shared/01-global-rules.md`, `05-help-system.md`) with a three-sentence "Level, discipline and task calibration" section and no per-level guidance.
+- **Labels inside shared text** that let one source build different outputs while the libraries stay byte-identical: `<!-- LIBRARY ONLY -->` and `<!-- TOOL MODE: x -->`. This pattern is the cheapest way to add audience-specific text later (section 6).
+- **Draft Desk**: app packs (`app-packs/draft-desk.yml`, 19 tools plus three app variants), chat and direct deliveries, a **level list** (School 14 to 16 GCSE, School 16 to 18 A level, University (default), Postgraduate, Work, Writer) with a one-line pitch sent to the AI, and an **empty simple view** (`js/features.js`) meant for a parent or teacher to hide and lock features.
+- **A rule from 16 December**: text written only for Draft Desk is delivery and format only. Anything that changes what the tutor teaches, allows or refuses needs your sign-off. The current level line is one of the items already flagged as "drift" in `plans/draft-desk-app-only-rules.md` (#4), because it gives per-level guidance that no library has.
+
+### In Reflective Writer (`markbeachill/reflectivewriter`, v1.3)
+
+- **33 tools in five families**: Reflective Foundations (RF1 to RF9, anyone), Reflective Frameworks (FW1 to FW6: Gibbs, What? So What? Now What?, Kolb, Brookfield, Choose a Model, Anti-Box-Ticking), NHS and Healthcare (NH1 to NH6, NMC), Medical (MD1 to MD6, GMC and royal colleges) and US and Academic (US1 to US6, DEAL, service learning, ePortfolio).
+- **Built the same way as this repository was in mid-2026**: header, shared rules, help system, tool modes, family-first master routing, single-tool packs, an audit pack, source material, examples. `REFLECTIVE_WRITER_UPDATE_GUIDE.md` records a deliberate port of this repository's patterns ("inherit maturity, not bulk").
+- **Its own global rules** (about 17 KB), rewritten around reflection. The authorship rule is *stronger* than this repository's: the tutor must never invent what happened, how the writer felt, what they realised or what they will change. Privacy is central (rolling anonymisation checks), and there is a wellbeing section for difficult events.
+- **Its specialist libraries already serve professionals** (registered nurses, doctors). It shows that "professional" does not automatically mean "looser rules": a revalidation account has to be the nurse's own experience for professional, not academic, reasons.
+- **Specialist libraries ask fewer setup questions**: choosing the NHS library implies the NMC context. That is the same idea as Draft Desk's level setting, done by choosing a library.
+- **What it lacks** compared with this repository today: Draft Desk and app packs, `LIBRARY ONLY` and `TOOL MODE` labels, library fingerprints, the newer help system and tool-mode wording, and five months of fixes. Its generator is a separate, older copy.
+
+## 3. Use cases
+
+Each is a person, the job they bring, where they would work, and what the tutor may and may not do. The "modelling" column uses the scale in section 5.
+
+| Who | Typical job | Where | Tools that matter most | Modelling |
+| --- | --- | --- | --- | --- |
+| **GCSE student (14 to 16)** | English or history essay, coursework paragraph | Chat on a school laptop or phone; Draft Desk with a parent | WT2, WT3, WT4 (fewer items), WT10, AT3, SW1 | 1: one made-up model on request |
+| **A level student (16 to 18)** | Essay, NEA or EPQ, personal statement | Chat; Draft Desk | As GCSE plus WT6, WT9, ST2, AT2, AT4, AT8; WT7 and RP1 for an EPQ | 1 |
+| **University student** (the default) | Assignment, report, dissertation chapter | Draft Desk on a laptop; chat for planning | All writing, structure and thinking tools; WT7, WT8 | 1 |
+| **Postgraduate** | Thesis, research proposal, article draft | Draft Desk; chat for viva practice | ST3, AT6, AT9, RP1 to RP4 | 1 |
+| **Professional writing at work** | Report, briefing, proposal, policy, email to a client | Draft Desk (desktop), Word | WT2, WT6, ST2, ST4, AT2, AT4, SW2; future work tools | 2: alternatives of their own wording |
+| **Writer** (adult, any reader) | Article, blog, non-fiction chapter, newsletter | Draft Desk | WT2, WT6, WT9, ST2, ST4 | 2 |
+| **Reflective practice, student** (nursing, medicine, teaching, social work placement) | Placement reflection with Gibbs or Kolb | Chat; Draft Desk | RF, FW, NH2, MD1 | 1 for wording, 0 for content |
+| **Reflective practice, professional** (registered nurse, doctor) | NMC revalidation account, portfolio entry, significant event | Draft Desk with anonymisation check | NH1, NH3 to NH5, MD2 to MD6 | 1 for wording, 0 for content |
+| **Teacher or parent** (not a writer) | Choose the tools a class or child sees | Website, Draft Desk simple view | The grid itself | n/a |
+
+Two things stand out. First, the reflective rows show that the content boundary (never invent experience or feeling) is the same for a student and a professional; only the wording boundary moves. Second, Work and Writer are the only rows with a different teaching rule, so they are the only place a new library rule is needed.
+
+## 4. The grid
+
+### What it is
+
+One table, kept in the repository, with a row for each tool and a column for each level. Each cell says one of three things:
+
+- **●** shown by default for that level;
+- **○** available, but under "more tools" (not in the first list);
+- **–** not offered for that level (still reachable by code in a chat library, because the master library contains every tool).
+
+Families give a default for every tool in them, and a tool row can override its family. That keeps the grid short to read and still lets you make exceptions (WT7 off for GCSE while the rest of WT is on).
+
+### How it would be used
+
+| Where | What the grid does | Changes prompt text? |
+| --- | --- | --- |
+| Website "where to start" and download pages | "I am a GCSE student" shows the ● tools and a ready-made pack | No |
+| Audience packs for a chat | The generator builds one custom pack per column (for example "GCSE writing pack") from the ● and ○ tools, using the existing custom-pack mechanism | No (custom packs already exist) |
+| Draft Desk Ask tutor list | Shows the ● tools for the draft's level, with "more tools" for ○ | No |
+| Draft Desk simple view (parent or teacher) | Starts from the level's column; the adult can turn tools off and lock the choice, and export it as a file a class can import | No |
+
+### Who edits it
+
+- **You**, in the repository: the defaults. Suggest a CSV file (`src/audiences/tool-audiences.csv`) because it opens in Excel or Google Sheets, with the generator checking every tool code and symbol. A YAML file would also work but is harder to edit as a table.
+- **A teacher or parent**, in Draft Desk (Settings, simple view): a copy of one column, ticked and locked, saved as a small file to share.
+- **The student or writer**: "Show all tools" in Draft Desk, unless an adult has locked it.
+
+### First-cut grid (Claude's guess, for you to correct)
+
+Draft Desk's level names, shortened. Tools not yet in Draft Desk still appear, because the grid also drives chat packs.
+
+| Tool | GCSE | A level | Univ. | Postgrad | Work | Writer |
+| --- | --- | --- | --- | --- | --- | --- |
+| WT1 Which writing tool | ● | ● | ● | ● | ● | ● |
+| WT2 Clarity Clinic | ● | ● | ● | ● | ● | ● |
+| WT3 Single paragraph | ● | ● | ● | ● | ● | ● |
+| WT4 Find my mistakes | ● | ● | ● | ● | ● | ● |
+| WT5 Teach me this mistake | ● | ● | ● | ○ | ○ | ○ |
+| WT6 Style and clarity | ○ | ● | ● | ● | ● | ● |
+| WT7 Referencing helper | – | ○ | ● | ● | ○ | – |
+| WT8 Paraphrase and quotation | ○ | ● | ● | ● | ○ | – |
+| WT9 Flow and coherence | ○ | ● | ● | ● | ● | ● |
+| WT10 Parsing your own sentences | ● | ● | ○ | ○ | ○ | ○ |
+| ST1 Paragraph structure across a draft | ● | ● | ● | ● | ● | ○ |
+| ST2 Whole-work structure | ● | ● | ● | ● | ● | ● |
+| ST3 Expert meaning review | – | ○ | ● | ● | ● | ○ |
+| ST4 Reverse outline | ○ | ● | ● | ● | ● | ● |
+| AT1 Assignment brief checker | ○ | ● | ● | ● | ○ | – |
+| AT2 Argument map | ○ | ● | ● | ● | ● | ○ |
+| AT3 Descriptive vs analytical | ● | ● | ● | ● | ○ | – |
+| AT4 Evidence gap | ○ | ● | ● | ● | ● | ○ |
+| AT5 Concept clarity | ○ | ● | ● | ● | ○ | – |
+| AT6 Literature use | – | ○ | ● | ● | – | – |
+| AT7 Counterargument and limitations | ○ | ● | ● | ● | ● | ○ |
+| AT8 Source reliability | ● | ● | ● | ● | ● | ○ |
+| AT9 Critical opponent | – | ○ | ● | ● | ● | ○ |
+| AT10 Socratic tutor | ● | ● | ● | ● | ○ | ○ |
+| RP1 Research question | – | ○ | ● | ● | – | – |
+| RP2 Methodology fit | – | ○ | ● | ● | ○ | – |
+| RP3 Research supervisor review | – | – | ○ | ● | – | – |
+| RP4 Viva or supervisor practice | – | ○ | ○ | ● | – | – |
+| RP5 Topic brainstorming | ○ | ● | ● | ● | – | ○ |
+| SW1 Revision plan | ● | ● | ● | ○ | – | – |
+| SW2 Tutor feedback to action plan | ● | ● | ● | ● | ● | ○ |
+| SW3 AI-use record | ● | ● | ● | ● | ● | ○ |
+
+Notes on the guesses: A level ○ on WT7, RP1 and RP2 is for the EPQ; Work ○ on WT7 is for reports that cite sources; Writer is light on academic tools on purpose, because its useful tools mostly do not exist yet (section 5).
+
+### Domains are a second axis, not more columns
+
+Reflective tools should not become columns 7 to 12 of this grid. A domain collection (Reflective Writer) would have its **own grid** with its own audiences (for example: student on placement, registered professional, any reflective writer, US higher education). Draft Desk would ask "which collection?" once (or a teacher would set it), then use that collection's grid for the level. This keeps each grid small enough to read on one screen.
+
+## 5. Work and writer users: what may relax
+
+### The modelling scale
+
+| Level | What the tutor may show | Today |
+| --- | --- | --- |
+| **0. Content never** | Never the writer's facts, figures, quotations, sources, events, feelings or conclusions. | All libraries, all levels. Should stay for everyone. |
+| **1. One made-up model** | A short model on different content, or one labelled model where the tool allows, on request or when stuck. | This toolkit and Reflective Writer. Draft Desk was aligned to it in December. |
+| **2. Alternatives of the writer's own wording** | Two or three short alternative versions of a sentence the writer wrote, each with a one-line reason ("shorter", "puts the actor first", "less formal"), for the writer to choose from, adapt or ignore. | Nowhere. |
+| **3. Edited passage** | A tightened version of a short passage, with the changes explained. | Nowhere. |
+| **4. Ghost-writing** | Drafting from notes, or rewriting the whole piece. | Out of scope for every audience: plenty of other tools do this, and it teaches nothing. |
+
+**Suggestion:** Work and Writer get level 2 by default, and level 3 only for a passage of a few sentences, only on request, and only in tools that are about wording (WT2, WT6, WT9). Students stay at level 1. Nobody gets level 4.
+
+### Why the content rule still holds for adults
+
+- **Facts and sources**: an invented figure in a client report or an invented quotation in an article does more harm than in an essay.
+- **Voice**: writers come for help sounding like themselves, more clearly. Wholesale rewrites flatten voice, which is the opposite of what the Writer level's pitch line already promises ("Respect their voice").
+- **Reflective professionals**: a revalidation account or portfolio entry has to be the professional's own experience. Reflective Writer's stricter rule applies to them whatever their seniority.
+- **Learning**: the tools stay educational because each alternative comes with a reason. The writer learns the move ("put the actor first") as well as getting a better sentence.
+
+### Practical tools a writer would want (ideas, not proposals yet)
+
+Most of these are existing tools with a different pitch; a few would be new. If you want them, they could be a small "Work and writing" collection or extra tools in the existing families.
+
+- **Plain English edit**: WT6 at level 2, aimed at a named reader.
+- **Cut by a third**: find what can go, show the move on one paragraph, the writer does the rest.
+- **Purpose and reader check**: who is this for, what should they do after reading, does the first paragraph say so (close to AT1 for a brief at work).
+- **Summary first**: check that an executive summary or opening says the conclusion (ST2 or ST4 pitch).
+- **Tone for the reader**: firm but polite, formal or informal, with alternatives of the writer's own sentences.
+- **Headline and opening** for articles.
+
+### Draft Desk for work and writers
+
+- Draft Desk's rule "never a button that puts AI text into the draft" should stay, even at level 2. Alternatives appear beside the draft and the writer types or pastes their choice. This keeps the authorship record honest and keeps Draft Desk one product with one promise. (Open question 5.)
+- The Writer and Work levels already exist. They would need the grid (fewer academic tools), the level 2 rule in the prompt, and perhaps an Ask tutor list that leads with WT2 and WT6.
+
+## 6. Reuse: a framework, something lighter, or separate?
+
+### What is genuinely shared, and what is not
+
+**Shared by any tutor collection** (the "engine"): the build script and its checks; the header, manifest, launcher and router mechanics and placeholders; tool modes and their wording; the help system and EAL mode; output discipline, layout and phone-readability rules; Markdown output rules; the distress and privacy sections (with domain wording); single-tool and custom packs; app packs, deliveries and the Draft Desk session block; fingerprints and archives.
+
+**Specific to a collection** (the "content"): the identity sentence; the integrity rule's wording (academic work versus the writer's own experience); the domain's teaching-loop focus; tools; families; audiences and grid; examples, source material and audit cards; the website.
+
+Roughly, two thirds of `01-global-rules.md` is engine and one third is content. The tool blocks are all content.
+
+### The options
+
+| Option | What it means | Good | Bad | Complexity |
+| --- | --- | --- | --- | --- |
+| **A. Keep separate** (today) | Two repositories, two generators, two sites | Nothing to build. Each can move freely. | Every engine fix is done twice or not at all (Reflective Writer has already missed five months). No reflective tools in Draft Desk without copying Draft Desk machinery into it. | Low now, rising every month |
+| **B. Separate engine package** | Extract the generator and shared mechanics into its own repository or package; each collection repository uses it | Clean in theory | A third repository to version and release; every change needs two pull requests; overkill for one maintainer | High |
+| **C. One repository, several collections** | Reflective Writer's `src/` moves into this repository as a second collection (for example `collections/reflective/`); one generator builds both; Draft Desk can offer either | One engine, one set of checks, one Draft Desk. Fixes reach both. | The generator needs a "collection root" option. Reflective Writer's global rules must be brought up to this repository's structure (a library change for it, with a version bump). Its website needs a decision (stay in its own repository, built from here, or move under this site). | Medium, once |
+| **D. Port only the app builder** | Copy this repository's app-pack code into Reflective Writer and point a second Draft Desk build at it | Reflective tools in Draft Desk soonest | A third copy of the app-pack code; drift guaranteed | Low now, high later |
+
+### A middle step that helps whichever option you choose
+
+Split this repository's `01-global-rules.md` into an engine part and a content part, as two source files that concatenate to exactly the same text, so every library stays byte-identical and the fingerprints do not change. Then a second collection only has to write its own content part. This is the same trick as the `LIBRARY ONLY` labels and needs no prompt change.
+
+Audience-specific behaviour (the level pitch, the level 2 modelling rule for Work and Writer) would use a label in the shared rules, in the same style as `TOOL MODE`:
+
+```text
+<!-- AUDIENCE: work, writer -->
+...the level 2 rule...
+<!-- END AUDIENCE -->
+```
+
+Audience packs and Draft Desk prompts for those levels keep it; other builds drop it. The general libraries would carry the text for all levels with a "use only the section for the writer's stated level" line, or leave it out until tested. This moves the level guide out of Draft Desk-only text (fixing drift item #4) and into the libraries, where it can be tested.
+
+## 7. Recommendation
+
+1. **Now: the grid, in this repository only.** Agree the first-cut grid (section 4), store it as an editable CSV, and use it for Draft Desk's Ask tutor list (● first, ○ under "more tools") and the website's "where to start". Generating one chat pack per level comes free from custom packs. No prompt text changes, no library release. This also gives the simple view its first real content.
+2. **Next: decide the modelling rule for Work and Writer.** If you agree with level 2, pilot it on WT2 and WT6 as an ordinary library change (labelled block, version bump, test cards, real-chat tests on the food-waste practice draft and a work email), with the HTML prompt diffs for your sign-off. Move the per-level pitch into the libraries at the same time.
+3. **Then: decide Reflective Writer's home.** Lean: option C (one repository, two collections), done in stages: split the global rules (no byte change), give the generator a collection root, move Reflective Writer's source in, rebuild its libraries with this engine (its own version bump), then add a reflective app pack to Draft Desk with a collection picker. Keep its website where it is until the build works, so its users see nothing change. If you would rather keep the two projects fully apart, choose option A and accept that reflective tools stay chat-only.
+4. **Not now:** a separate engine package (B), new Work or Writer tools before step 2 has been tested, any Draft Desk button that puts AI text into a draft, or columns for domains in the level grid.
+
+Each step stands alone. If you stop after step 1, the toolkit is simpler for school students and the simple view has a purpose. If you stop after step 2, work and writer users have a genuinely different, tested tutor. Step 3 only makes sense once you know you want more than one collection in Draft Desk.
+
+## 8. Open questions for you
+
+1. **Grid symbols.** Is three states (shown, more tools, not offered) right, or is on and off enough? And should "not offered" hide a tool from the master chat library too, or only from audience packs and Draft Desk? (Suggestion: never remove it from the master library.)
+2. **The first-cut grid.** Which cells are wrong? The ones most worth a second look: GCSE and WT8 (quotation in English literature), A level and the RP tools (EPQ), Work and WT7, Writer and anything academic.
+3. **Who may edit what in Draft Desk.** Can a student widen their own list ("show all tools") unless a parent locks it, or should the default be locked for the GCSE level?
+4. **Modelling for Work and Writer.** Level 2 by default, level 3 for a short passage on request? Or keep everyone at level 1 for now?
+5. **Draft Desk's "no AI text in the draft" rule for Work and Writer.** Keep it for everyone (suggested), or allow "use this wording" for adult levels only?
+6. **Professional reflective writers.** Agree that they keep the strict content rule (no invented experience, feelings or learning) whatever their level?
+7. **Reflective Writer's future.** Bring it into this repository as a second collection (C), keep it separate (A), or pause it? And if it moves, should its website stay at its own address?
+8. **Practical writer tools.** Do any of the ideas in section 5 appeal enough to plan, and as a separate collection or inside the existing families?
+9. **Other specialist collections.** Is reflective writing the only one in mind, or are there others (for example lab reports, law problem questions, business reports) that should shape the design?
+10. **Naming.** "Collection" for a library family such as Reflective Writer, "level" for the audience, "tool set" for one column of the grid: do these names work for you and for teachers?
