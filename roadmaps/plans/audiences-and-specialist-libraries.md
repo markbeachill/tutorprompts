@@ -337,8 +337,48 @@ Mark asked whether anybody else does something similar: specialist or profession
 - **Treat process records as context, not proof**, as Turnitin presents Clarity. Draft Desk already frames its history this way.
 - **"Reader reactions"** (how a named reader may take the piece) is worth considering as a professional tool idea.
 
+### A closer look: Revise (revise.io), 17 December 2026
+
+Mark asked how Revise works compared with TutorPrompts. This is based on Revise's own pages (home, pricing, essay checker, incorporate feedback, about, and a student post on its blog), not on hands-on use.
+
+**What it is.** A free word processor in the browser, made by Migraine, Inc. (Boston, US). It opens and saves Word (`.docx`) files with formatting, comments and tracked changes kept, as well as ODT, RTF, Markdown and PDF (PDFs are converted with a vision model). It has live collaboration, templates, APA 7 formatting, translation, "reconcile drafts" (merge several drafts and flag conflicts), and a developer kit for putting the editor in other apps.
+
+**How the AI sits in the editor.** You give its agent an instruction. It reads the document, can do research, and **writes its suggested edits into the document as tracked changes**, which you accept or reject one by one. It can also leave comments in the margin that you reply to. You can switch models (it lists Grok, GPT, Gemini, Claude and its own). Its "tools" pages are mostly entry points to the same agent: essay checker, AI rewriter, proofreader, contract review, document review, incorporate feedback. You can also drive Revise from your own ChatGPT or Claude subscription through a plugin or connector (MCP), which costs nothing extra on Revise's side.
+
+**Rewrite or teach?** It edits. The essay checker "reads the way a writing tutor would" but answers with proposed changes, not explanations. "Incorporate feedback" applies reviewer comments to the draft as edits. One good rule stands out: it says it will not invent facts, citations or evidence to satisfy a comment, and flags the gap instead. There is no academic integrity statement. "Ownership" is defined as approving each change ("get help without giving up ownership of the work", in the student post).
+
+**Audience and price.** Everyone: students (essays, APA papers), professionals (contracts, proposals), writers, technical users. Free with a daily AI allowance; Plus $8 a month (no daily limit); Pro $20 a month (more usage, stronger models).
+
+**Compared with TutorPrompts and Draft Desk**
+
+| | Revise | Draft Desk | A library in a chat |
+| --- | --- | --- | --- |
+| Editor | Full Word-compatible editor, tracked changes, collaboration | Markdown underneath, plain or Word-like writing area, `.docx` open and download, tables and footnotes | None (the chat) |
+| Where AI text goes | Into the document, as tracked changes | Never into the draft; feedback beside it | In the chat |
+| Who changes the words | The AI proposes, the writer accepts | The writer | The writer |
+| Teaching | Not stated; edits without explanation | Core: diagnose, explain, model on other content, the writer tries | Same as Draft Desk |
+| Choosing a kind of help | Free-text instruction, a few preset tools | 19 named tools plus variants, with levels and options | 32 named tools |
+| AI access | Its own models; or your ChatGPT or Claude subscription via plugin or MCP | Copy and paste (free), sign in, or API key | Any chat |
+| Record | Edit history shows what the AI changed | Versions, comparisons, AI-use record, analysis report | None unless SW3 is run |
+| Integrity stance | None stated | Built in | Built in |
+| Cost and openness | Freemium, closed | Free, open (MIT) | Free, open |
+
+**What this means.** Revise is level 3 to 4 of the modelling scale (section 5) built into a very good editor: the "accept or reject" model of ownership. It shows where the market for adults is going, and it confirms the gap in section 10: nobody pairs an editor like this with teaching. Draft Desk should not try to beat Revise as an editor; its reason to exist is the tutor and the rule that the writer makes the change.
+
+**Worth borrowing**
+
+1. **Use the writer's own AI subscription through a connector.** Revise's ChatGPT and Claude plugins give unlimited use with no API key. A Draft Desk connector (MCP) or the existing sign-in route, extended, would let a student or writer use a subscription they already pay for. Worth a separate look.
+2. **Comments anchored to the text.** Revise puts comments in the margin next to the words they are about. Draft Desk's feedback sits beside the draft but is not anchored; with paragraph numbers (R3) it could point each feedback item to its paragraph, without changing the draft.
+3. **"Map the tutor's feedback onto my draft" (without applying it).** Revise's "incorporate feedback" applies comments. A teaching version would place each comment from a teacher or editor next to the passage it is about and say what kind of change it asks for, leaving the change to the writer. This is SW2 (Tutor Feedback to Action Plan) inside Draft Desk.
+4. **"Never invent facts to satisfy a comment; flag the gap instead."** The same as our rule, phrased well for the claims check (section 9.2).
+5. **A Word file with the writer's own changes as tracked changes.** Draft Desk could download a `.docx` that shows the changes between two versions as tracked changes, all made by the writer, so a teacher sees the revision in Word.
+6. **Templates.** Report, briefing and Gibbs-cycle headings as starting drafts.
+
+**Not to borrow:** AI edits written into the draft as tracked changes, even for Work and Writer. Level 2 alternatives belong beside the draft, as comments, where the writer chooses and types.
+
 ### Sources
 
+- Revise, [home page](https://revise.io/), [pricing](https://revise.io/pricing), [essay checker](https://revise.io/essay-checker), [incorporate feedback](https://revise.io/incorporate-feedback), [about](https://revise.io/about), [a student's post](https://revise.io/blog/how-revise-changed-the-way-i-write-papers)
 - Khan Academy, [Meet Khan Academy Writing Coach](https://blog.khanacademy.org/meet-khanmigo-writing-coach-helping-learners-become-better-writers)
 - Wisconsin Watch, [Could the right AI tool teach students to write better?](https://wisconsinwatch.org/2026/11/wisconsin-high-school-brookfield-teen-ai-tool-tutor-copilot-teach-students-better-writing/) (November 2026)
 - Queen Mary University of London, [Exploring Turnitin Clarity](https://www.qmul.ac.uk/technology-enhanced-learning-team/telt-magazine/items/exploring-turnitin-clarity-rethinking-academic-writing-in-the-age-of-ai.html)
