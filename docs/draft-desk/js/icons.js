@@ -47,6 +47,7 @@
     pause: "M7 4h4v16H7zM15 4h4v16h-4z",
     stop: "M6 6h12v12H6z",
     practice: "M5 4h11l3 3v13H5zM8 9h8M8 13h5M14 15l2 2 4-4",
+    send: "M4 12l16-8-6 16-3-7zM11 13l9-9",
     paste2: "M8 4h8v3H8zM6 5H5v16h14V5h-1M12 10v7M9 14l3 3 3-3",
   };
 

@@ -9,6 +9,19 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.18.0", tag: "v0.18.0", date: "17 December 2026",
+    headline: "Much more room for your drafts, safer saving and one-file drafts",
+    changes: [
+      "Draft Desk now keeps your drafts in your browser's (or the app's) larger storage, so long drafts with many versions no longer fill it up. Your work moves across by itself the first time you open this version.",
+      "Saving writes only the draft you changed, so it stays quick however many drafts you have.",
+      "Settings, Storage and backup shows how much room your drafts take and whether your browser has agreed to keep them.",
+      "Back up all drafts now gives one .zip file that also holds a readable copy of each draft, its versions and its AI-use record. Restore a backup still opens older backups.",
+      "Draft file (File tab) saves one draft's text, without versions or feedback, to send to a teacher or open on another computer with Open a file.",
+      "Earlier copies (Versions tab): Draft Desk keeps a copy of your text every few minutes, the last 20, so you can get back writing lost between versions.",
+      "The desktop app's automatic backup is written more safely when OneDrive or antivirus is using the file."
+    ]
+  },
+  {
     version: "0.16.0", tag: "v0.16.0", date: "16 December 2026",
     headline: "An analysis report of your draft, and extras that help the tutor remember",
     changes: [

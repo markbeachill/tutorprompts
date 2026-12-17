@@ -139,7 +139,7 @@ async function smokeCheck(win) {
   while (Date.now() < deadline) {
     try {
       result = await win.webContents.executeJavaScript(
-        `(() => { const m = document.getElementById("dd-main"); return m && m.dataset.view && document.querySelector(".cm-editor") && document.getElementById("dd-tool-WT9") ? "ok " + m.dataset.view + " " + document.documentElement.dataset.theme : ""; })()`
+        `(() => { const m = document.getElementById("dd-main"); return m && m.dataset.view && document.querySelector(".cm-editor") && document.getElementById("dd-tool-WT9") && document.documentElement.dataset.storage ? "ok " + m.dataset.view + " " + document.documentElement.dataset.theme + " " + document.documentElement.dataset.storage : ""; })()`
       );
     } catch (e) {
       result = "";
@@ -165,8 +165,11 @@ ipcMain.on("dd-theme:set", (_e, choice) => {
 
 // ---------------------------------------------------------------- automatic backup to a folder
 // Only to the folder the student chose in the system's own folder box (kept in
-// backup-folder.json here, never taken from the page): draft-desk-backup.json, plus one copy
-// a day, the last 14 days kept.
+// backup-folder.json here, never taken from the page): draft-desk-backup.json (or .zip, when
+// the page sends bytes), plus one copy a day, the last 14 days kept. Written with ChordMusic's
+// safe write (safe-write.js): a temporary file swapped in, retried while OneDrive or
+// antivirus holds the file.
+const { writeFileSafe, explain } = require("./safe-write");
 const BACKUP_NAME = "draft-desk-backup";
 const KEEP_DAYS = 14;
 const folderFile = () => path.join(app.getPath("userData"), "backup-folder.json");
@@ -176,17 +179,26 @@ function backupFolder() {
 function writeBackup(data) {
   const folder = backupFolder();
   if (!folder) throw new Error("Choose a folder in Settings first.");
-  if (typeof data !== "string" || data.length > 200 * 1024 * 1024) throw new Error("The backup is too large.");
-  const write = (name) => {
-    const file = path.join(folder, name), temp = file + ".tmp";
-    fs.writeFileSync(temp, data, "utf8");
-    fs.renameSync(temp, file);
-  };
+  const text = typeof data === "string";
+  if (!text && !(data instanceof Uint8Array)) throw new Error("The backup could not be written.");
+  if (data.length > 500 * 1024 * 1024) throw new Error("The backup is too large.");
+  const ext = text ? ".json" : ".zip";
   const day = new Date().toISOString().slice(0, 10);
-  write(BACKUP_NAME + ".json");
-  write(`${BACKUP_NAME}-${day}.json`);
-  const daily = fs.readdirSync(folder).filter((n) => /^draft-desk-backup-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
-  for (const old of daily.slice(0, Math.max(0, daily.length - KEEP_DAYS))) fs.rmSync(path.join(folder, old), { force: true });
+  try {
+    writeFileSafe(path.join(folder, BACKUP_NAME + ext), data);
+    writeFileSafe(path.join(folder, `${BACKUP_NAME}-${day}${ext}`), data);
+  } catch (err) {
+    throw new Error(explain(err, "The backup file"));
+  }
+  // Daily copies of either kind, oldest first by date; the newest KEEP_DAYS days are kept.
+  const daily = fs.readdirSync(folder).filter((n) => /^draft-desk-backup-\d{4}-\d{2}-\d{2}\.(json|zip)$/.test(n));
+  const days = [...new Set(daily.map((n) => n.slice(BACKUP_NAME.length + 1, BACKUP_NAME.length + 11)))].sort();
+  const keep = new Set(days.slice(-KEEP_DAYS));
+  for (const n of daily) if (!keep.has(n.slice(BACKUP_NAME.length + 1, BACKUP_NAME.length + 11))) fs.rmSync(path.join(folder, n), { force: true });
+  // Today's copy of the other kind is out of date once this one is written.
+  const other = text ? ".zip" : ".json";
+  fs.rmSync(path.join(folder, `${BACKUP_NAME}-${day}${other}`), { force: true });
+  fs.rmSync(path.join(folder, BACKUP_NAME + other), { force: true });
   return { folder, time: new Date().toISOString() };
 }
 ipcMain.handle("dd-backup:choose", async (e) => {

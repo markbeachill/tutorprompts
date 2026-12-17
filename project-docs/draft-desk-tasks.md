@@ -21,6 +21,7 @@ How to run every job that keeps Draft Desk working: the tests, the UI review, th
 | `npm run check` (in `desktop/`) | Copies the web files into `desktop/web/` and checks nothing is missing | seconds | `desktop/web OK` |
 | `cd src/draft-desk/editor`, then `npm install`, then `npm run build` | Rebuilds the vendored CodeMirror editor (Plain text) | a minute | `docs/draft-desk/vendor/codemirror-editor.js` |
 | `cd src/draft-desk/milkdown`, then `npm install`, then `npm run build` | Rebuilds the vendored Milkdown editor (Word-like) | a minute | `docs/draft-desk/vendor/milkdown-editor.js` |
+| `node src/draft-desk/test-storage-browser.mjs` | Checks saving in a real browser: the one-time move into IndexedDB, saving and reloading, earlier copies, the storage line in Settings, unconfirmed writes added at the next start, unreadable work kept to one side, the zip backup and Restore, and the draft file (needs Playwright; not in CI) | under a minute | `NN Draft Desk storage tests passed.` |
 | `node src/draft-desk/milkdown/test-browser.mjs` | Checks the Word-like writing area in a real browser: drafts open unchanged, positions map exactly, changes give the right Markdown, and Word files and Word paste keep tables and footnotes (needs Playwright; not in CI) | seconds | `NN Word-like editor tests passed.` |
 
 ## Which task, when
@@ -28,6 +29,7 @@ How to run every job that keeps Draft Desk working: the tests, the UI review, th
 | You've… | Run |
 |---|---|
 | changed any Draft Desk code | `test-core.mjs`, `test-ui.mjs`, and `library_fingerprint.py` before and after |
+| changed saving, backups or the draft file (`js/store.js`, `js/zip.js`) | `test-core.mjs` and `node src/draft-desk/test-storage-browser.mjs` |
 | changed how replies are read (`core.js`, `sentences.js`, `review.js`) or got a real reply from a new chat or model | `node tools/reply-test-kit/run.mjs` (register the reply first with `add`), then `--compare` |
 | changed what a screen looks like | the UI review for that screen (`node tools/ui-review/run.mjs laptop D4`, and `dark D4`), then look at it and at the Steadiness view |
 | added a screen | a `catalog.json` entry (next free id in its group), then the review for it |
