@@ -516,6 +516,17 @@ test("Word download: real tables and footnotes",()=>{
   const bytes=Buffer.from(X.markdownToDocx(md,"T")).toString("latin1");
   for(const part of ["word/footnotes.xml","word/settings.xml","footnotes+xml",'Target="footnotes.xml"',"Second line."]) assert.ok(bytes.includes(part),part);
 });
+test("superscript, subscript and pictures: sentences, word counts, Word download",()=>{
+  const t="Water is H<sub>2</sub>O. Energy is E=mc<sup>2</sup>.\n\n[picture: A graph]\n\n[picture]\n\nThe end.";
+  assert.deepEqual(S.splitDraftSentences(t).map(s=>s.text),["Water is H<sub>2</sub>O.","Energy is E=mc<sup>2</sup>.","The end."]);
+  assert.equal(C.countWords(t),8);
+  const vmd="E=mc<sup>2</sup> and H<sub>2</sub>O, **x<sup>3</sup>**";
+  const body=X.documentXml(vmd,X.footnotes(vmd));
+  assert.ok(body.includes('<w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:t xml:space="preserve">2</w:t>'));
+  assert.ok(body.includes('<w:rPr><w:vertAlign w:val="subscript"/></w:rPr><w:t xml:space="preserve">2</w:t>'));
+  assert.ok(body.includes('<w:rPr><w:b/><w:vertAlign w:val="superscript"/></w:rPr><w:t xml:space="preserve">3</w:t>'));
+  assert.ok(!body.includes("&lt;sup"),"no tags left in the text");
+});
 test("review exclusions and inline citations preserve draft offsets",()=>{
   const raw="Question?\n\nOne claim. (Source, 2015). Next.\n\n# Title\n\nEnd.\n\n**References**\nHidden.";
   const {text,offset}=R.scope(raw,{first:true,headings:true,refs:true});

@@ -1,0 +1,12 @@
+{
+  "name": "draft-desk-mammoth",
+  "private": true,
+  "description": "Copies the vendored mammoth.js browser build (reads .docx files when a Word document is opened) into docs/draft-desk/vendor/, with its licences. Not needed to build the prompt libraries.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "mammoth": "1.13.1"
+  }
+}

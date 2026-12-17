@@ -22,6 +22,15 @@ window.DraftDeskReleases = [
     ]
   },
   {
+    version: "0.17.0", tag: "v0.17.0", date: "17 December 2026",
+    headline: "Word files open more reliably, with superscript, subscript and pictures",
+    changes: [
+      "Word files open more reliably, including lists inside lists, footnotes, endnotes and tables.",
+      "Superscript and subscript (such as x² or H₂O) stay when you open a Word file or paste from Word or Google Docs, show raised and lowered in the Word-like writing area, and come back in Download for Word.",
+      "A picture in a Word file or a paste shows in your draft as [picture], with its description when it has one. Pictures are not sent to the tutor."
+    ]
+  },
+  {
     version: "0.16.0", tag: "v0.16.0", date: "16 December 2026",
     headline: "An analysis report of your draft, and extras that help the tutor remember",
     changes: [

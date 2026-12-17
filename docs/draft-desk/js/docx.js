@@ -14,24 +14,30 @@
   /* Inline **bold**, __bold__, *italic*, _italic_ into Word runs, and [^label] into a
      footnote reference when ctx (from bodyXml) knows the note. A backslash before a mark
      (\* \[ \|, as Markdown writers add) is dropped. */
-  function runs(text, ctx) {
-    const out = [];
-    const re = /(\*\*|__)(.+?)\1|(\*|_)(?!\s)(.+?)(?<!\s)\3|\[\^([^\]\s]+)\]/g;
+  /* Inline Markdown to Word runs: bold, italics, <sup>/<sub> (superscript and subscript, also
+     inside each other) and footnote marks [^label] when the draft has that note. */
+  const INLINE = /(\*\*|__)(.+?)\1|(\*|_)(?!\s)(.+?)(?<!\s)\3|\[\^([^\]\s]+)\]|<(sup|sub)>(.+?)<\/\6>/gi;
+  function pieces(text, ctx, fmt, out) {
+    const re = new RegExp(INLINE.source, "gi");
     let last = 0;
     let m;
     while ((m = re.exec(text))) {
       if (m[5] !== undefined && !(ctx && ctx.notes.has(m[5]))) continue;
-      if (m.index > last) out.push({ t: text.slice(last, m.index) });
+      if (m.index > last) out.push(Object.assign({ t: text.slice(last, m.index) }, fmt));
       if (m[5] !== undefined) out.push({ note: ctx.ref(m[5]) });
-      else if (m[2] !== undefined) out.push({ t: m[2], b: true });
-      else out.push({ t: m[4], i: true });
+      else if (m[2] !== undefined) pieces(m[2], ctx, Object.assign({}, fmt, { b: true }), out);
+      else if (m[4] !== undefined) pieces(m[4], ctx, Object.assign({}, fmt, { i: true }), out);
+      else pieces(m[7], ctx, Object.assign({}, fmt, { va: m[6].toLowerCase() === "sup" ? "superscript" : "subscript" }), out);
       last = re.lastIndex;
     }
-    if (last < text.length) out.push({ t: text.slice(last) });
-    return out
+    if (last < text.length) out.push(Object.assign({ t: text.slice(last) }, fmt));
+    return out;
+  }
+  function runs(text, ctx) {
+    return pieces(text, ctx, {}, [])
       .map((r) => {
         if (r.note) return `<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="${r.note}"/></w:r>`;
-        const pr = (r.b ? "<w:b/>" : "") + (r.i ? "<w:i/>" : "");
+        const pr = (r.b ? "<w:b/>" : "") + (r.i ? "<w:i/>" : "") + (r.va ? `<w:vertAlign w:val="${r.va}"/>` : "");
         const t = r.t.replace(/\\([\\`*_{}[\]()#+\-.!|<>~^])/g, "$1");
         return `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<w:t xml:space="preserve">${xmlEsc(t)}</w:t></w:r>`;
       })
