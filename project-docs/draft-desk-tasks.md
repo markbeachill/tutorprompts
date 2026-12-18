@@ -23,7 +23,8 @@ The core tests simulate failed and overlapping writes, including retrying unchan
 | `node src/draft-desk/test-release.mjs` | The version, the changelog rules and the installer links | a second | `Draft Desk X.Y.Z release … passed` |
 | `node tools/reply-test-kit/run.mjs` | Reads every registered AI reply with Draft Desk's readers, saves the run and compares it with the last (`--check` in CI; `add <file> …` registers a reply) | seconds | a table, and `Reply test kit/runs/…json` |
 | `python scripts/library_fingerprint.py` | Checks the prompt libraries are byte-for-byte unchanged | seconds | `Library outputs unchanged (300 files).` |
-| `node tools/ui-review/run.mjs` | Pictures of every screen at desktop, laptop, iPad and dark sizes, the Steadiness check, and the review page | about 3–5 min | `UI review/index.html` |
+| `node tools/ui-review/run.mjs` | 29 screens and 15 working checkpoints at four sizes, Steadiness and the offline gallery | varies by browser | `UI review/index.html` |
+| `node tools/ui-review/run.mjs laptop W` | Restore six fictional assignments and check the working journeys, including W6–W10 for Corrections | varies by browser | the Working review view and `UI review/fictional-student.zip` |
 | `node tools/ui-review/run.mjs laptop D` | Just one size and group (or one screen: `laptop D4`) | under a minute | the same page, those pictures retaken |
 | `node tools/ui-review/run.mjs steady` | Just the Steadiness check, at each size | under a minute | the review page's Steadiness view |
 | `node tools/ui-review/run.mjs --check` | Checks the review's scenes and files without a browser (CI runs it) | seconds | `Checked NN scenes …` |

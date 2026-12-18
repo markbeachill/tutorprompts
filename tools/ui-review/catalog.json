@@ -149,5 +149,20 @@
     "About Draft Desk",
     "draft",
     "dd-about-open"
-  ]
+  ],
+  "W1": ["Working review", "Restored projects", "working", 1, "Can you tell a new assignment from a draft with feedback? The first blank draft belongs to the fresh browser profile."],
+  "W2": ["Working review", "Starting an assignment", "working", 2, "Is it clear where to start typing and which project this belongs to?"],
+  "W3": ["Working review", "First reply on a short essay", "working", 3, "Does the first reply make the next edit clear?"],
+  "W4": ["Working review", "Eight replies on a long report", "working", 4, "Can you pick out the sentence review among the eight replies?"],
+  "W5": ["Working review", "Larger text in Feedback only", "working", 5, "Can you read a whole reply comfortably and get back to the draft?"],
+  "W6": ["Working review", "Find the paragraph halfway through", "working", 6, "Is the selected text at the top of the draft beside the right feedback?"],
+  "W7": ["Working review", "Edit the first sentence", "working", 7, "Can you see the original, your edit and both completion buttons together?"],
+  "W8": ["Working review", "Update the draft and move on", "working", 8, "Is it clear what changed and which sentence comes next?"],
+  "W9": ["Working review", "Return to the same reply", "working", 9, "Compare with W6. Has the same reply stayed in view with its progress updated?"],
+  "W10": ["Working review", "Read the change in Write", "working", 10, "Does Write show the updated paragraph in the same place?"],
+  "W11": ["Working review", "Resume a saved correction", "working", 11, "Has the unfinished edit survived, with the first sentence already complete?"],
+  "W12": ["Working review", "Complete the last correction", "working", 12, "Can you tell what changed and how to get back to Feedback?"],
+  "W13": ["Working review", "Find words that have changed", "working", 13, "Is the original wording shown alongside an explanation of why it cannot be found?"],
+  "W14": ["Working review", "Shorten a copy in Edit in focus", "working", 14, "Can you compare both copies and see how many words you saved?"],
+  "W15": ["Working review", "Check the finished AI-use record", "working", 15, "Does the record distinguish what was sent from the student's own changes?"]
 }

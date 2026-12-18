@@ -6,10 +6,10 @@
 header,nav,button{background:white}header,footer{display:flex;align-items:center;gap:9px;padding:12px 20px;flex-wrap:wrap}
 header{position:sticky;top:0;border-bottom:1px solid #d7e0ed;z-index:1}strong{margin-right:auto}
 button{font:inherit;cursor:pointer;color:inherit;padding:6px 11px;border:1px solid #ccd7e7;border-radius:8px}
-button:hover{border-color:#204fa6}button[aria-pressed=true]{background:#204fa6;color:white}
+header .views{display:flex;gap:6px;flex-wrap:wrap;width:100%}section{scroll-margin-top:var(--bar)}button:hover{border-color:#204fa6}button[aria-pressed=true]{background:#204fa6;color:white}
 nav{position:fixed;width:220px;bottom:0;top:68px;overflow:auto;padding:12px}
 a{display:block;text-decoration:none;color:#204fa6;padding:4px}a:hover{text-decoration:underline}
-main{margin-left:220px;padding:0 22px 30px}section{scroll-margin-top:90px}h2{font-size:18px}
+main{margin-left:220px;padding:0 22px 30px}h2{font-size:18px}
 .grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
 figure{margin:0}.failed{border:2px solid #cb6500;border-radius:10px;padding:10px;background:#fff6ea;color:#7d3900;overflow-wrap:anywhere}.failed code{display:block;margin:8px 0;font-size:13px}figcaption{margin-bottom:6px;color:#4d607b}img{display:block}
 figure button{display:block;padding:0;overflow:hidden;width:100%;cursor:zoom-in}figure img{width:100%}
@@ -26,7 +26,7 @@ table.steady{border-collapse:collapse;background:white}table.steady td,table.ste
 <header><strong id="title"></strong></header><nav></nav><main></main>
 <dialog><footer><strong id="caption"></strong><button id="prev">← Previous</button><button id="next">Next →</button><button id="zoom">Actual size (Z)</button><button id="close">Close (Esc)</button></footer><div id="canvas"><img id="large" alt=""></div></dialog>
 <script>
-const {catalog,sizes,images,version,failures,steadiness}=/*DATA*/;
+const {catalog,sizes,images,version,failures,steadiness,guide,hasBackup}=/*DATA*/;
 // Review notes: typed under each screen, kept in this browser only (localStorage), all under Review notes.
 const NOTES_KEY="draftDeskReviewNotes";
 let notes={};
@@ -45,13 +45,35 @@ function show(i){
   if(!dialog.open)dialog.showModal();
   $("#canvas").scrollTo(0,0);
 }
+const firstSize=devices.find(d=>Object.keys(images[d]).length)||"desktop";
+const initial=Object.keys(images[firstSize]);
+let view=initial.length && initial.every(id=>id.startsWith("W")) ? "working" : "screens";
+let lastSize=firstSize;
+const views=add($("header"),"div");
+views.className="views";
+for(const [key,name] of [["screens","Screen review"],["working","Working review"],["guide","Guide images"]]){
+  const b=add(views,"button",name);
+  b.dataset.view=key;
+  b.onclick=()=>{view=key;render(lastSize)};
+}
 function render(mode){
+  lastSize=mode;
+  const curated=view==="guide";
   const nav=$("nav"),main=$("main");
   nav.replaceChildren();main.replaceChildren();slides=[];
-  const chosen=mode==="compare"?devices:[mode];
-  for(const button of document.querySelectorAll("header button"))button.setAttribute("aria-pressed",button.dataset.mode===mode);
+  for(const b of document.querySelectorAll("header [data-mode]")) b.hidden=curated;
+  $("nav").scrollTop=0;
+  if(curated)add(main,"p","The eleven pictures used in the student guide, each at its published size.").className="intro";
+  if(view==="working"){
+    add(main,"p","Each scene starts by restoring six fictional assignments. Follow W4 to W10 to check whether the same passage stays in view.").className="intro";
+    if(hasBackup)add(main,"a","Download fictional-student.zip").href="fictional-student.zip";
+  }
+  for(const button of document.querySelectorAll("header button"))button.setAttribute("aria-pressed",button.dataset.view===view || (!curated && button.dataset.mode===mode));
   let group="";
-  for(const [id,[category,label]] of Object.entries(catalog)){
+  for(const [id,[category,label,,,question]] of Object.entries(catalog)){
+    const selected=guide.filter(key=>key.endsWith("-"+id)).map(key=>key.split("-")[0]);
+    if(curated ? !selected.length : id.startsWith("W") !== (view==="working"))continue;
+    const chosen=curated?selected:mode==="compare"?devices:[mode];
     if(group!==category){group=category;add(nav,"h3",group)}
     const count=chosen.filter(d=>images[d][id] && !failures[d+"-"+id]).length;
     const link=add(nav,"a",id+" "+label+" · "+count+"/"+chosen.length);
@@ -59,9 +81,10 @@ function render(mode){
     if(chosen.some(d=>failures[d+"-"+id])) link.style.color="#a14200";
     const section=add(main,"section");section.id=id;
     add(section,"h2",id+" · "+label);
+    if(question)add(section,"p",question).className="intro";
     const row=add(section,"div");row.className="grid";
     const box=add(section,"div");box.className="notes";
-    const label=add(box,"label","Review notes for "+id+" "+label);label.htmlFor="note-"+id;
+    const noteLabel=add(box,"label","Review notes for "+id+" "+label);noteLabel.htmlFor="note-"+id;
     const area=add(box,"textarea");area.id="note-"+id;area.value=notes[id]||"";area.placeholder="What works, what doesn't, what to change… (kept in this browser; all notes are under Review notes)";
     area.oninput=()=>{if(area.value.trim())notes[id]=area.value;else delete notes[id];saveNotes()};
     for(const device of chosen){
@@ -87,7 +110,7 @@ function render(mode){
   window.scrollTo(0,0);
 }
 function renderNotes(){
-  for(const button of document.querySelectorAll("header button"))button.setAttribute("aria-pressed",button.dataset.mode==="notes");
+  for(const button of document.querySelectorAll("header button"))button.setAttribute("aria-pressed",button.dataset.view==="notes");
   const nav=$("nav"),main=$("main");nav.replaceChildren();main.replaceChildren();
   const box=add(main,"div");box.className="notes-all";
   add(box,"h2","Review notes");
@@ -100,7 +123,7 @@ function renderNotes(){
   add(box,"pre",text);
 }
 function renderSteady(){
-  for(const button of document.querySelectorAll("header button"))button.setAttribute("aria-pressed",button.dataset.mode==="steady");
+  for(const button of document.querySelectorAll("header button"))button.setAttribute("aria-pressed",button.dataset.view==="steady");
   const nav=$("nav"),main=$("main");nav.replaceChildren();main.replaceChildren();
   add(main,"h2","Steadiness");
   add(main,"p","At each size Draft Desk goes through every tab, the four Ask steps, the Drafts page and Settings, and notes anything that moves or spills over: tabs that move or wrap, a ribbon of more than two rows or a group that wraps inside itself, the draft starting lower on one tab than another, Back and Next moving between steps, and pages wider than the window. Don't add to this list. To measure again: node tools/ui-review/run.mjs steady").className="intro";
@@ -123,8 +146,9 @@ if(Object.keys(failures).length){
 }
 const names={desktop:"Desktop",laptop:"Laptop",ipad:"iPad size",dark:"Dark",compare:"Compare",notes:"Review notes",steady:"Steadiness"};
 for(const mode of [...devices,"compare","notes","steady"]){
-  const button=add($("header"),"button",names[mode]||mode);
-  button.dataset.mode=mode;button.onclick=()=>mode==="notes"?renderNotes():mode==="steady"?renderSteady():render(mode);
+  const utility=mode==="notes"||mode==="steady";
+  const button=add(utility?views:$("header"),"button",names[mode]||mode);
+  if(utility)button.dataset.view=mode;else button.dataset.mode=mode;button.onclick=()=>mode==="notes"?renderNotes():mode==="steady"?renderSteady():render(mode);
 }
 $("#prev").onclick=()=>show(index-1);$("#next").onclick=()=>show(index+1);
 $("#close").onclick=()=>dialog.close();
@@ -133,5 +157,10 @@ dialog.onkeydown=e=>{
   const action={ArrowLeft:"#prev",ArrowRight:"#next",z:"#zoom"}[e.key.toLowerCase()==="z"?"z":e.key];
   if(action){e.preventDefault();$(action).click()}
 };
-render(devices.find(d=>Object.keys(images[d]).length)||"desktop");
+new ResizeObserver(()=>{
+  const height=$("header").offsetHeight+"px";
+  $("nav").style.top=height;
+  document.documentElement.style.setProperty("--bar",height);
+}).observe($("header"));
+render(firstSize);
 </script></html>
