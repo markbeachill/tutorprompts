@@ -76,12 +76,15 @@ try {
   const pg = await ctx.newPage();
   const errors = [];
   pg.on("pageerror", (e) => errors.push(e.message));
+  await pg.addInitScript(data => {
+    if (!sessionStorage.getItem("seeded")) {
+      localStorage.setItem("draftDesk.v1", JSON.stringify(data));
+      sessionStorage.setItem("seeded", "yes");
+    }
+  }, old);
   await pg.goto(url);
-  await pg.evaluate((s) => { localStorage.clear(); localStorage.setItem("draftDesk.v1", JSON.stringify(s)); }, old);
-  await pg.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase("draft-desk"); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
-  await pg.reload();
   await pg.waitForSelector("#dd-editor .cm-content", { state: "attached" });
-  await pg.waitForTimeout(500);
+  await pg.waitForFunction(() => localStorage.getItem("draftDesk.moved"));
 
   await test("old work is copied into IndexedDB, the old copy kept", async () => {
     const recs = await readIdb(pg);
@@ -164,12 +167,11 @@ try {
 
   await test("saved work that cannot be read is kept to one side", async () => {
     const pg2 = await (await browser.newContext()).newPage();
+    // Seed the clean context before startup so the first page cannot autosave over the fixture.
+    await pg2.addInitScript(() => localStorage.setItem("draftDesk.v1", "{not json"));
     await pg2.goto(url);
-    await pg2.evaluate(() => { localStorage.clear(); localStorage.setItem("draftDesk.v1", "{not json"); });
-    await pg2.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase("draft-desk"); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
-    await pg2.reload();
     await pg2.waitForSelector("#dd-editor .cm-content", { state: "attached" });
-    await pg2.waitForTimeout(300);
+    await pg2.waitForFunction(() => document.getElementById("dd-saved").textContent.includes("could not be read"));
     const kept = JSON.parse(await pg2.evaluate(() => localStorage.getItem("draftDesk.unreadable")));
     assert.equal(kept.text, "{not json");
     assert.match(await pg2.textContent("#dd-saved"), /could not be read/);
@@ -269,9 +271,19 @@ try {
         assert.doesNotMatch(await writing.innerText(), /New wording/);
 
         // Write should edit only the selected word, even when the paragraph is repeated.
-        await writing.click();
-        await page.keyboard.press("Control+Home");
+        // Ctrl+Home can leave the caret in the second block in the Word-like editor.
+        const firstLine = writing.locator(kind === "word" ? "p" : ".cm-line").first();
+        await firstLine.click({position: {x: 3, y: 10}});
+        await page.keyboard.press("Home");
+        await page.waitForFunction(line => {
+          const selection = window.getSelection();
+          return line.contains(selection.anchorNode) && selection.anchorOffset === 0 && selection.isCollapsed;
+        }, await firstLine.elementHandle());
         for (let i = 0; i < 5; i++) await page.keyboard.press("Shift+ArrowRight");
+        assert.ok(await firstLine.evaluate(line => {
+          const selection = window.getSelection();
+          return line.contains(selection.anchorNode) && line.contains(selection.focusNode) && selection.toString() === "First";
+        }), "Select the first occurrence before testing Edit in focus");
         const edit = page.locator("#dd-edit-focus");
         assert.equal((await edit.boundingBox()).height, (await page.locator("#dd-focus-write").boundingBox()).height);
         await edit.click();
