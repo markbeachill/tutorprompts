@@ -6,3 +6,6 @@ desktop/dist/
 /Reply test kit/
 /dist/prompt-diffs/
 ~$*
+
+# Personal Draft Desk backups: kept on this computer only, never in this public repo
+/mb/
