@@ -36,19 +36,9 @@
 </header>
 
 <dialog class="dd-pop" id="dd-display" aria-labelledby="dd-display-title">
-  <h2 id="dd-display-title">Display</h2>
-  <h3>Feedback</h3>
+  <h2 id="dd-display-title">Feedback display</h2>
+  <p>Changes here save a custom style for this draft’s feedback. Adjust your writing on the Write tab.</p>
   <div class="dd-layout" data-layout-host="feedback"></div>
-  <h3>Draft</h3>
-        <div class="dd-layout" data-layout-host="piece"></div>
-        <button type="button" class="dd-linkbtn" data-act="layoutDefault" title="Use this font, size, spacing and width for every new draft">Use for new drafts</button>
-  <hr>
-        <span class="dd-small">Text style:</span>
-        <div class="dd-seg" role="group" aria-label="Match the text style of the draft and the feedback">
-          <button class="dd-btn dd-btn-quiet dd-btn-small" data-match="default" type="button" aria-pressed="true" title="Each keeps its own style">Default</button>
-          <button class="dd-btn dd-btn-quiet dd-btn-small" data-match="draft" type="button" aria-pressed="false" title="The feedback uses your draft's font, size and spacing">Like my draft</button>
-          <button class="dd-btn dd-btn-quiet dd-btn-small" data-match="feedback" type="button" aria-pressed="false" title="Your draft uses the feedback's font, size and spacing">Like the feedback</button>
-        </div>
   <form method="dialog"><button class="dd-btn dd-btn-primary">Done</button></form>
 </dialog>
 <!-- Tabs, Word style. File, Draft and Versions have a ribbon of buttons under them. -->
@@ -314,16 +304,19 @@
     </div>
 
     <div class="dd-panel" role="tabpanel" id="dd-panel-feedback" aria-labelledby="dd-tab-feedback" hidden>
-      <div class="dd-feedback-top">
-        <div class="dd-head dd-head-ai"><strong>Feedback</strong>
-          <button type="button" class="dd-btn dd-btn-small" id="dd-read-feedback" aria-controls="dd-draft-pane" aria-pressed="false">Focus on feedback</button>
+      <div class="dd-feedback-top" role="group" aria-label="Feedback controls">
+        <div class="dd-fb-tools">
+          <button type="button" class="dd-btn dd-btn-small" id="dd-read-feedback" aria-controls="dd-draft-pane" aria-pressed="false">Feedback only</button>
+          <button type="button" class="dd-btn dd-btn-small" data-display aria-haspopup="dialog">Display</button>
+        </div>
+        <div class="dd-seg" role="group" aria-label="Feedback text style">
+          <button type="button" class="dd-btn dd-btn-small" data-match="default" title="Use the standard feedback style">Default</button>
+          <button type="button" class="dd-btn dd-btn-small" data-match="draft" title="Match the display settings on Write">Like draft</button>
+          <button type="button" class="dd-btn dd-btn-small" data-match="custom" title="Use your saved feedback style">Custom</button>
         </div>
         <div class="dd-fb-tools">
-          <button type="button" class="dd-btn dd-btn-small" id="dd-expand-feedback" aria-controls="dd-feedback-list">Expand all</button>
-          <button type="button" class="dd-btn dd-btn-small" id="dd-collapse-feedback" aria-controls="dd-feedback-list">Collapse all</button>
-          <span class="dd-bar-gap"></span>
-          <button type="button" class="dd-btn dd-btn-small" data-display>Display</button>
-          <button type="button" class="dd-btn dd-btn-small" id="dd-paste-shortcut">Paste reply</button>
+          <button type="button" class="dd-btn dd-btn-small" id="dd-expand-feedback" title="Expand all replies" aria-label="Expand all replies" aria-controls="dd-feedback-list">Expand</button>
+          <button type="button" class="dd-btn dd-btn-small" id="dd-collapse-feedback" title="Collapse all replies" aria-label="Collapse all replies" aria-controls="dd-feedback-list">Collapse</button>
         </div>
       </div>
       <p class="dd-status" id="dd-fb-status" role="status" aria-live="polite"></p>
@@ -363,12 +356,15 @@
   <!-- Paste reply: a full-width page, because the draft is not needed while pasting. -->
   <section class="dd-page" id="dd-paste-page" aria-labelledby="dd-paste-heading" hidden>
     <div class="dd-page-inner">
-      <h1 id="dd-paste-heading">Paste the AI's reply</h1>
-      <p class="dd-small" id="dd-paste-note">Copy the tutor's reply in your AI chat (or type <code>summary</code> there and copy the summary), then paste it here.</p>
-      <textarea id="dd-paste-text" rows="16" placeholder="Paste the tutor's feedback, or the Draft Desk summary, here."></textarea>
+      <h1 id="dd-paste-heading">Paste feedback</h1>
+      <p id="dd-paste-note">Choose the prompt you used, or select <strong>No linked prompt</strong> for feedback from elsewhere.</p>
       <div class="dd-paste-row">
-        <label for="dd-paste-for" class="dd-small">This is the reply to</label>
+        <label for="dd-paste-for">Link to</label>
         <select id="dd-paste-for"></select>
+        <label id="dd-paste-title-row" hidden>Title (optional) <input id="dd-paste-title" maxlength="100" placeholder="e.g. Seminar notes"/></label>
+      </div>
+      <textarea id="dd-paste-text" rows="16" aria-label="Feedback to save" placeholder="Paste feedback or a Draft Desk summary here."></textarea>
+      <div class="dd-paste-row">
         <button class="dd-btn dd-btn-quiet" id="dd-paste-clear" type="button" title="Empty the box and start again">Clear</button>
         <button class="dd-btn dd-btn-primary" id="dd-paste-save" type="button">Save feedback</button>
       </div>

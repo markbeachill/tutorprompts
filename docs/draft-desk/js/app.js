@@ -126,10 +126,6 @@
   const TABS = ["file", "draft", "ask", "paste", "feedback", "review", "history", "options"];
   const PAGES = ["drafts"];
   const shownTabs = () => TABS.filter(n => !$("dd-tab-" + n).hidden && $("dd-tab-" + n).getClientRects().length);
-  function syncPasteTab() {
-    const ai = AIC.status();
-    $("dd-tab-paste").hidden = state.ui.tab !== "paste" && ai.ready && ai.mode !== "paste";
-  }
   // What each tab shows: the draft alone, the draft with a panel beside it, or a full page.
   const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "page", paste: "page", options: "page", drafts: "page", review: "review" };
   const RIBBONS = { file: "dd-rb-file", draft: "dd-rb-draft", history: "dd-rb-history" };
@@ -228,7 +224,7 @@
   const AIC = CN.create({
     getSettings: () => state.settings.ai || (state.settings.ai = CN.defaults()),
     save: saveSoon,
-    onChange: () => { renderSendOptions(); syncPasteTab(); },
+    onChange: () => renderSendOptions(),
   });
 
   // ---------------------------------------------------------------- editor
@@ -1577,13 +1573,25 @@
     return L.effective(state.settings.layout, piece().options.layout);
   }
 
+  // Older drafts could make the editor adopt the feedback style. Write now owns its layout.
+  function feedbackStyle() {
+    return piece().feedbackStyle || (piece().options.fbMatch === "draft" ? "draft" :
+      piece().feedbackLayout ? "custom" : "default");
+  }
+
+  function feedbackLayout() {
+    const mode = feedbackStyle();
+    return mode === "draft" ? pieceLayout() :
+      L.effective(L.FEEDBACK_STYLE, mode === "custom" ? piece().feedbackLayout : {});
+  }
+
   /* Font, size, spacing and width controls. Shared by Write, Edit in focus, Display,
      Options (this draft) and Settings (the default for all drafts). */
   function renderLayoutControls() {
     document.querySelectorAll("[data-layout-host]").forEach((host) => {
       const key = host.dataset.layoutHost;
       const layout = () => key === "default" ? L.effective(state.settings.layout, {}) :
-        key === "feedback" ? L.effective(L.FEEDBACK_STYLE, piece().feedbackLayout) : pieceLayout();
+        key === "feedback" ? feedbackLayout() : pieceLayout();
       const l = layout();
       host.innerHTML =
         `<label class="dd-lay">Font <select data-lay="font">${L.FONTS.map((f) => `<option value="${f.id}"${f.id === l.font ? " selected" : ""}>${C.escapeHtml(f.label)}</option>`).join("")}</select></label>` +
@@ -1591,8 +1599,13 @@
         `<output aria-live="polite">${l.size}%</output><button type="button" class="dd-tb" data-lay-size="1" aria-label="Bigger text">A+</button></span></span>` +
         `<label class="dd-lay">Line spacing <select data-lay="spacing">${L.SPACINGS.map((x) => `<option value="${x.id}"${x.id === l.spacing ? " selected" : ""}>${x.label}</option>`).join("")}</select></label>` +
         `<label class="dd-lay">Width <select data-lay="width">${L.WIDTHS.map((x) => `<option value="${x.id}"${x.id === l.width ? " selected" : ""}>${x.label}</option>`).join("")}</select></label>`;
-      const target = () => key === "default" ? state.settings.layout :
-        key === "feedback" ? (piece().feedbackLayout ||= {}) : piece().options.layout;
+      const target = () => {
+        if (key === "default") return state.settings.layout;
+        if (key !== "feedback") return piece().options.layout;
+        piece().feedbackLayout = feedbackLayout();
+        piece().feedbackStyle = "custom";
+        return piece().feedbackLayout;
+      };
       host.querySelectorAll("select[data-lay]").forEach((sel) =>
         sel.addEventListener("change", () => {
           const v = sel.dataset.lay === "spacing" ? Number(sel.value) : sel.value;
@@ -1611,9 +1624,6 @@
   }
 
   function layoutChanged(from) {
-    const o = piece().options;
-    if ((from === "feedback" && o.fbMatch === "draft") ||
-        (from === "piece" && o.fbMatch === "feedback")) o.fbMatch = "default";
     applyLayout();
     saveSoon();
     // Redraw the other controls; keep focus where the student is.
@@ -1629,13 +1639,11 @@
 
   function applyLayout() {
     const vars = L.cssVars(pieceLayout());
-    const fb = L.cssVars(L.effective(L.FEEDBACK_STYLE, piece().feedbackLayout));
+    const fb = L.cssVars(feedbackLayout());
     const main = $("dd-main");
     for (const [k, v] of Object.entries(vars)) main.style.setProperty(k, v);
     for (const [k, v] of Object.entries(fb)) main.style.setProperty(k.replace("--dd-", "--dd-fb-"), v);
-    const m = piece().options.fbMatch || "default";
-    main.classList.toggle("dd-match-draft", m === "draft");
-    main.classList.toggle("dd-match-feedback", m === "feedback");
+    const m = feedbackStyle();
     document.querySelectorAll("[data-match]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.match === m)));
   }
 
@@ -2552,29 +2560,41 @@
     return piece().steps.filter((s) => s.type === "sent");
   }
 
+  function updatePasteTitle() {
+    $("dd-paste-title-row").hidden = !!$("dd-paste-for").value;
+  }
+
+  // Unsubmitted text stays in memory with its draft and never goes into the AI-use record.
+  const pendingPastes = new WeakMap();
+  let pasteOwner;
   function renderPasteFor() {
     const sel = $("dd-paste-for");
-    sel.innerHTML = "";
-    const sent = sentSteps().slice().reverse();
-    if (!sent.length) {
-      const o = document.createElement("option");
-      o.value = "";
-      o.textContent = "a prompt not sent from here";
-      sel.appendChild(o);
-      return;
+    const sent = sentSteps().slice().reverse().filter(s => s.scope !== "mistake");
+    let previous = sel.value;
+    if (pasteOwner !== piece()) {
+      const text = $("dd-paste-text"), title = $("dd-paste-title");
+      if (pasteOwner) pendingPastes.set(pasteOwner, {
+        text: text.value, title: title.value, chosen: sel.dataset.chosen, prompt: previous
+      });
+      pasteOwner = piece();
+      const pending = pendingPastes.get(pasteOwner);
+      pendingPastes.delete(pasteOwner);
+      text.value = pending?.text || "";
+      title.value = pending?.title || "";
+      previous = pending?.prompt || "";
+      sel.dataset.chosen = pending?.chosen || "";
+      pasteStatus("");
     }
+    sel.replaceChildren(new Option("No linked prompt", ""));
     for (const s of sent) {
-      const o = document.createElement("option");
-      o.value = s.id;
-      o.textContent = `${s.toolCode} at ${C.fmtDate(s.time)} (${C.formatNumber(s.words)} words)${hasReply(s) ? ", already has a reply" : ""}`;
-      sel.appendChild(o);
+      sel.add(new Option(`${s.toolCode} at ${C.fmtDate(s.time)} (${C.formatNumber(s.words)} words)${hasReply(s) ? ", already has a reply" : ""}`, s.id));
     }
-    const o = document.createElement("option");
-    o.value = "";
-    o.textContent = "a prompt not sent from here";
-    sel.appendChild(o);
-    sel.value = pastePick(sent, $("dd-paste-text").value) || sent[0].id;
-    delete sel.dataset.chosen;
+    if (sel.dataset.chosen === "yes") sel.value = sent.some(s => s.id === previous) ? previous : "";
+    else {
+      delete sel.dataset.chosen;
+      sel.value = pastePick(sent, $("dd-paste-text").value);
+    }
+    updatePasteTitle();
   }
 
   const hasReply = (s) => piece().steps.some((x) => x.type === "feedback" && x.forSentId === s.id);
@@ -2588,7 +2608,7 @@
       const rv = open.find((s) => (toolByCodeAny(s.toolCode) || {}).review_screen === "sentences");
       if (rv) return rv.id;
     }
-    return (open[0] || sent.find((s) => s.scope !== "mistake") || sent[0] || {}).id || "";
+    return open[0]?.id || "";
   }
 
   /* The tool a reply names on its "Tool:" line (the sentence review and both summaries have
@@ -2598,10 +2618,16 @@
     return m ? m[1] : "";
   }
 
+  function clearPastedFeedback() {
+    $("dd-paste-text").value = "";
+    $("dd-paste-title").value = "";
+    delete $("dd-paste-for").dataset.chosen;
+  }
+
   async function savePastedFeedback() {
     const raw = $("dd-paste-text").value;
     if (!raw.trim()) {
-      pasteStatus("Paste the AI's reply first.", true);
+      pasteStatus("Paste some feedback first.", true);
       return;
     }
     const forId = $("dd-paste-for").value;
@@ -2612,12 +2638,12 @@
       const other = sentSteps().slice().reverse().find((s) => s.toolCode === named && !hasReply(s)) || sentSteps().slice().reverse().find((s) => s.toolCode === named);
       if (other && (await askFirst(
         `Save this as the reply to your ${named} prompt?`,
-        `The reply says it is from ${named}, but "This is the reply to" is your ${sent.toolCode} prompt. Draft Desk will save it as the reply to your ${named} prompt of ${C.fmtDate(other.time)} instead. Choose Cancel to keep it with ${sent.toolCode}.`,
+        `The reply says it is from ${named}, but you selected your ${sent.toolCode} prompt. Draft Desk will save it as the reply to your ${named} prompt of ${C.fmtDate(other.time)} instead. Choose Cancel to keep it with ${sent.toolCode}.`,
         `Save with ${named}`
       ))) sent = other;
     }
-    const step = saveFeedbackText(raw, sent, {});
-    $("dd-paste-text").value = "";
+    const step = saveFeedbackText(raw, sent, { title: $("dd-paste-title").value.trim() });
+    clearPastedFeedback();
     afterFeedbackSaved(step, "paste");
   }
 
@@ -2637,7 +2663,7 @@
       kind: parsed.kind,
       forSentId: sent ? sent.id : "",
       toolCode: sent ? sent.toolCode : "",
-      toolTitle: sent ? sent.toolTitle : "",
+      toolTitle: sent ? sent.toolTitle : extra.title || "Pasted feedback",
       text: parsed.kind === "summary" ? parsed.body : raw.trim(),
       rewriteFlag: check.flagged ? check.matches.length : 0,
     };
@@ -2710,7 +2736,7 @@
     const top = anchor?.getBoundingClientRect().top;
     main.classList.toggle("dd-reading-feedback", on);
     if (anchor) panel.scrollTop += anchor.getBoundingClientRect().top - top;
-    toggle.textContent = on ? "Show draft" : "Focus on feedback";
+    toggle.textContent = on ? "Show draft" : "Feedback only";
     toggle.setAttribute("aria-pressed", String(on));
   }
 
@@ -2724,6 +2750,37 @@
     if (from < 0 && Number.isInteger(pos) && source === text &&
         text.slice(pos, pos + sent.text.length) === sent.text) from = pos;
     return from < 0 ? null : { from, to: from + sent.text.length };
+  }
+
+  // Explain failed matches on the relevant reply. Only the writer chooses between duplicates.
+  function showPassage(sent, panel) {
+    const loc = passage(sent);
+    focusFeedback(false);
+    panel.replaceChildren();
+    panel.hidden = !!loc;
+    if (loc) return selectWriting(loc.from, loc.to);
+    const text = editorText(), original = sent.text;
+    const first = text.indexOf(original);
+    const repeated = first >= 0 && first !== text.lastIndexOf(original);
+    const why = first < 0 ? "Your draft no longer contains these exact words. Compare the original below with your draft to find the revised passage." :
+      repeated ? "These words appear more than once in your draft. Check each match before choosing where to edit." :
+      "These words appeared more than once when you sent them. Check whether the remaining match is the one you meant.";
+    panel.append(el("p", "", why), el("strong", "", "Text you sent"), el("blockquote", "", C.escapeHtml(original)));
+    if (first >= 0) {
+      let at = first;
+      const show = advance => {
+        if (editorText() !== text) return showPassage(sent, panel);
+        at = advance ? text.indexOf(original, at + 1) : first;
+        if (at < 0) at = first;
+        focusFeedback(false);
+        selectWriting(at, at + original.length);
+      };
+      button(panel, repeated ? "Show first match" : "Show remaining match", () => show(false));
+      if (repeated) button(panel, "Next match", () => show(true));
+    }
+    if (versionByNumber(sent.version)) button(panel, "Compare versions", () => openCompare(sent.version, "now"));
+    button(panel, "Close", () => { panel.hidden = true; });
+    panel.scrollIntoView({block:"nearest"});
   }
 
   function selectWriting(from, to) {
@@ -2864,37 +2921,31 @@
         });
       const actions = document.createElement("div");
       actions.className = "dd-fb-actions";
+      const more = el("details", "dd-fb-more", "<summary>More</summary>");
+      const source = el("div", "dd-fb-source");
+      source.hidden = true;
+      source.setAttribute("aria-live", "polite");
+      if (sentFor?.text && sentFor.scope !== "mistake") {
+        if (sentFor.scope !== "whole") button(actions, "Find passage", () => showPassage(sentFor, source));
+        button(more, "Show text I sent", () => tell("Text sent to the tutor", sentFor.text));
+      }
       if (openBtn) actions.append(openBtn);
-      if (!f.setAside) button(actions, "Rewrite paragraph", () => {
+      if (!f.setAside) button(openBtn ? more : actions, "Rewrite paragraph", () => {
         state.ui.paraReview = f.id;
         state.ui.paraView = "notes";
         const range = passage(sentFor);
         const at = range && sentFor.scope !== "whole" ? range.from : editor.getSelection().from;
         openReview("paragraphs", { at });
-        if (sentFor && !range) updateMsg("The passage has changed. Choose the matching paragraph from the list.", true);
+        if (sentFor && sentFor.scope !== "whole" && !range) updateMsg("Check the paragraph before editing. Use Find passage in Feedback to see the original words.", true);
       });
-      if (sentFor?.text && sentFor.scope !== "mistake") {
-        if (sentFor.scope !== "whole") button(actions, "Find passage", () => {
-          const loc = passage(sentFor);
-          if (loc) { focusFeedback(false); selectWriting(loc.from, loc.to); }
-          else pasteStatus("The passage changed or appears more than once. See the text you sent.", true);
-        });
-        button(actions, "Show text I sent", () => tell("Text sent to the tutor", sentFor.text));
-      }
-      const more = el("details", "dd-fb-more", "<summary>More</summary>");
       if (f.kind === "sentence_review" && !f.setAside) button(more, "Set review aside", () => setReviewAside(f, true));
-      if (aboutV !== null && versionByNumber(aboutV)) {
-        const cmp = document.createElement("button");
-        cmp.type = "button";
-        cmp.className = "dd-btn dd-btn-quiet dd-btn-small";
-        cmp.textContent = "Compare versions";
-        cmp.addEventListener("click", () => openCompare(aboutV, "now"));
-        actions.appendChild(cmp);
-      }
+      if (aboutV !== null && versionByNumber(aboutV)) button(more, "Compare versions", () => openCompare(aboutV, "now"));
+      if (!f.via && sentFor) button(more, "How to follow up", () =>
+        tell("How to follow up", "Ask your question in the same AI chat, then bring the answer back on the Paste reply tab."));
       const del = document.createElement("button");
       del.type = "button";
       del.className = "dd-btn dd-btn-quiet dd-btn-small";
-      del.textContent = "Remove…";
+      del.textContent = "Remove feedback";
       del.addEventListener("click", async () => {
         if (!(await askFirst("Remove this feedback?", "It will be removed from Draft Desk and from your AI-use record. This cannot be undone.", "Remove feedback"))) return;
         piece().steps = piece().steps.filter((s) => s.id !== f.id);
@@ -2905,13 +2956,11 @@
       });
       more.appendChild(del);
       actions.appendChild(more);
-      card.appendChild(actions);
+      card.append(actions, source);
       const short = shortSummaryBox(f);
       if (short) card.insertBefore(short, actions);
       const followUp = followUpBox(f, sentFor);
       if (followUp) card.appendChild(followUp);
-      else if (!f.via) button(actions, "Ask a follow-up", () =>
-        tell("Ask a follow-up", "In the same AI chat, ask about the part you want explained. Bring the answer back with Paste reply."));
       host.appendChild(card);
     });
   }
@@ -4619,7 +4668,6 @@
     // Read aloud lives in the draft pane: stop it on a page that hides the draft.
     if (reader.on && TAB_VIEW[tab] !== "alone" && TAB_VIEW[tab] !== "side") stopReading(false);
     state.ui.tab = tab;
-    syncPasteTab();
     const main = $("dd-main");
     if (tab !== "feedback") focusFeedback(false);
     main.dataset.tab = tab;
@@ -4850,24 +4898,34 @@
     document.querySelectorAll("#dd-stepper button").forEach((b) => b.addEventListener("click", () => setAskStep(b.dataset.step)));
     $("dd-wiz-back").addEventListener("click", () => setAskStep(state.ui.askStep - 1));
     $("dd-wiz-next").addEventListener("click", () => setAskStep(state.ui.askStep + 1));
-    // Until the student chooses in "This is the reply to", follow what the pasted reply looks like.
-    $("dd-paste-for").addEventListener("change", (e) => (e.target.dataset.chosen = "yes"));
+    $("dd-paste-title").addEventListener("input", () => { $("dd-paste-for").dataset.chosen = "yes"; });
+    $("dd-paste-for").addEventListener("change", (e) => {
+      e.target.dataset.chosen = "yes";
+      updatePasteTitle();
+    });
     $("dd-paste-text").addEventListener("input", () => {
       const sel = $("dd-paste-for");
       if (sel.dataset.chosen === "yes") return;
       const sent = sentSteps().slice().reverse();
-      if (sent.length) sel.value = pastePick(sent, $("dd-paste-text").value) || sel.value;
+      sel.value = pastePick(sent, $("dd-paste-text").value);
+      updatePasteTitle();
     });
     $("dd-paste-clear").addEventListener("click", () => {
-      $("dd-paste-text").value = "";
+      clearPastedFeedback();
+      renderPasteFor();
       pasteStatus("");
       $("dd-paste-text").focus();
     });
     document.querySelectorAll("[data-match]").forEach((b) =>
       b.addEventListener("click", () => {
-        piece().options.fbMatch = b.dataset.match;
-        saveSoon();
+        if (b.dataset.match === "custom" && !piece().feedbackLayout) {
+          $("dd-display").showModal();
+          return;
+        }
+        piece().feedbackStyle = b.dataset.match;
         applyLayout();
+        renderLayoutControls();
+        saveSoon();
       })
     );
     $("dd-ribbon-toggle").addEventListener("click", () => setBar(state.ui.bar === "tabs" ? "full" : "tabs"));
@@ -4913,7 +4971,6 @@
     $("dd-collapse-feedback").onclick = () => setAllFeedbackOpen(false);
     $("dd-read-feedback").onclick = () => focusFeedback(!$("dd-main").classList.contains("dd-reading-feedback"));
     $("dd-focus-write").onclick = () => setBar("hidden");
-    $("dd-paste-shortcut").onclick = () => setTab("paste");
     document.querySelectorAll("[data-display]").forEach(b => b.onclick = () => $("dd-display").showModal());
     // Alt+Left and Alt+Right: the previous or next sentence or paragraph on the Revise tab.
     document.addEventListener("keydown", (e) => {

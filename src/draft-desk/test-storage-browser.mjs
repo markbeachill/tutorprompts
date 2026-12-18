@@ -233,6 +233,14 @@ try {
       const panel = page.locator("#dd-panel-feedback");
       const draft = page.locator("#dd-draft-pane");
       assert.ok((await panel.boundingBox()).width > (await draft.boundingBox()).width);
+      const toolbar = page.locator(".dd-feedback-top");
+      const row = await toolbar.locator("button").evaluateAll(buttons => buttons.map(b => b.getBoundingClientRect().top));
+      assert.ok(Math.max(...row) - Math.min(...row) < 3, "Feedback controls fit one row at laptop width");
+      await toolbar.getByRole("button", {name:"Display"}).click();
+      assert.equal(await page.locator("#dd-display [data-layout-host]").count(), 1);
+      await page.locator("#dd-display [data-lay-size='1']").click();
+      await page.locator("#dd-display").getByText("Done").click();
+      assert.equal(await toolbar.locator('[data-match="custom"]').getAttribute("aria-pressed"), "true");
       await cards.last().locator("summary.dd-fb-head").click();
       await page.click("#dd-read-feedback");
       assert.ok(await draft.isHidden());
