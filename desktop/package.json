@@ -1,7 +1,7 @@
 {
   "name": "draft-desk",
   "productName": "Draft Desk",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "description": "Draft Desk from the AI Personal Tutor Toolkit: write, ask your own AI chat for tutor feedback, and revise with the feedback beside your draft.",
   "author": "AI Personal Tutor Toolkit",
   "license": "UNLICENSED",

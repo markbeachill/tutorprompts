@@ -141,6 +141,7 @@
   let state = defaultState();
   let store = null;
   let saveTimer = null;
+  let saveSequence = 0;
   const SAVE_FAILED = IS_DESKTOP
     ? "Could not save on this computer (the disk may be full). Download a backup now."
     : "Could not save in this browser (storage may be full or blocked). Download a backup now.";
@@ -152,15 +153,23 @@
     clearTimeout(saveTimer);
     saveTimer = null;
     if (!store) return null;
+    const sequence = ++saveSequence;
     const r = ST.save(store, state, opts || {});
     if (r.ok) {
-      storageProblem = "";
-      if (store.kind === "local" && ST.recordBytes(store.written) > 4 * 1024 * 1024) showSaved("Storage in this browser is nearly full. Download a backup now.", true);
-      else showSaved(SAVED_LABEL);
-      if (r.done) r.done.catch(() => {
-        storageProblem = SAVE_FAILED;
-        showSaved(storageProblem, true);
-      });
+      const confirmed = () => {
+        if (sequence !== saveSequence) return;
+        storageProblem = "";
+        if (store.kind === "local" && ST.recordBytes(store.written) > 4 * 1024 * 1024) showSaved("Storage in this browser is nearly full. Download a backup now.", true);
+        else showSaved(SAVED_LABEL);
+      };
+      if (store.kind === "indexeddb" && r.wrote) {
+        showSaved("Saving…");
+        r.done.then(confirmed, () => {
+          if (sequence !== saveSequence) return;
+          storageProblem = SAVE_FAILED;
+          showSaved(storageProblem, true);
+        });
+      } else confirmed();
       const p = piece();
       if (p) ST.maybeCopy(store, p.id, p.text).then((added) => { if (added && state.ui.tab === "history") renderCopies(); });
     } else if (r.refused) {
@@ -174,6 +183,7 @@
   }
 
   function saveSoon() {
+    ++saveSequence; // An earlier completion cannot acknowledge newly typed text.
     showSaved("Saving…");
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveNow, 600);
@@ -4676,7 +4686,7 @@
     }
     ST.keep().then(() => renderStorageUse());
     if (storageProblem) showSaved(storageProblem, true);
-    else showSaved(SAVED_LABEL);
+    else if (!saveSequence) showSaved(SAVED_LABEL);
     let signedIn = null;
     try {
       signedIn = await AIC.start();

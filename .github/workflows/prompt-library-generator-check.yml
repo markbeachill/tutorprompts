@@ -64,3 +64,18 @@ jobs:
         run: |
           node desktop/scripts/copy-web.mjs
           node desktop/scripts/check-web.mjs
+
+  draft-desk-storage:
+    name: Draft Desk storage in Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run storage and recovery tests in a fresh browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node src/draft-desk/test-storage-browser.mjs
