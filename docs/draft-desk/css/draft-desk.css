@@ -476,13 +476,6 @@ summary.dd-fb-head::before { content: "▶"; font-size: 1rem; }
 .dd-review-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0 18px; margin: 0 -18px 0 -18px; }
 .dd-review-rail { overflow: auto; background: var(--panel); border-right: 1px solid var(--line-strong); padding: 10px 8px 24px; }
 .dd-review-content { overflow: auto; min-width: 0; padding: 0 18px 30px 0; }
-.dd-rail-view {
-  font: inherit; font-weight: 750; font-size: 0.95rem; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  text-align: left; cursor: pointer; border: 0; border-radius: 8px; padding: 9px 10px; margin-top: 4px; background: none; color: var(--ink);
-}
-.dd-rail-view:hover { background: var(--hover-panel); }
-.dd-rail-view[aria-current="true"] { background: var(--band); color: var(--head-ink); }
-.dd-rail-count { font-size: 0.78rem; font-weight: 700; border-radius: 999px; padding: 0 7px; background: var(--soft); color: var(--accent); }
 .dd-rail-list { list-style: none; margin: 2px 0 6px; padding: 0 0 0 6px; display: grid; gap: 2px; }
 .dd-rail-item {
   font: inherit; font-size: 0.84rem; width: 100%; display: flex; gap: 8px; align-items: baseline; text-align: left; cursor: pointer;
@@ -504,46 +497,13 @@ summary.dd-fb-head::before { content: "▶"; font-size: 1rem; }
 .dd-step-nav .dd-btn-big { min-width: 130px; justify-content: center; }
 .dd-step-nav .dd-step-next { flex-direction: row-reverse; }
 .dd-step-nav-end { margin-top: 4px; }
-/* Overview */
-.dd-rv-using { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 0.92rem; }
-.dd-rv-using select { font-size: 0.9rem; max-width: 420px; }
-.dd-ov-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.dd-ov-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.dd-ov-item {
-  font: inherit; width: 100%; text-align: left; cursor: pointer; display: grid; grid-template-columns: 3em minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline;
-  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-left: 5px solid var(--line-strong); border-radius: var(--radius); padding: 9px 14px;
-}
-.dd-ov-item:hover { border-color: var(--accent); background: var(--hover-panel); }
-.dd-ov-item[data-status="fixed"] { border-left-color: var(--ok); }
-.dd-ov-item[data-status="unsure"] { border-left-color: var(--unsure); }
-.dd-ov-item[data-status="skipped"] { border-left-color: var(--grey); }
-.dd-ov-n { font-weight: 750; }
-.dd-ov-text { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; line-height: 1.55; }
-.dd-ov-text mark { background: var(--mark-bg); border-bottom: 2px solid var(--accent2); padding: 0 1px; border-radius: 2px; }
-.dd-ov-text mark sup { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.68em; font-weight: 700; color: var(--accent2); }
-.dd-ov-meta { font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
-@media (max-width: 1000px) { .dd-ov-item { grid-template-columns: 3em minmax(0, 1fr); } .dd-ov-meta { grid-column: 2; } }
-/* Paragraphs: one at a time, a big box with the original and the notes below */
-.dd-pw-card { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--line-strong); border-radius: var(--radius); padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
-.dd-pw-card[data-status="rewritten"] { border-left-color: var(--ok); }
-.dd-pw-card[data-status="unsure"] { border-left-color: var(--unsure); }
-.dd-pw-card[data-status="kept"] { border-left-color: var(--grey); }
-.dd-pw-card h2 { font-size: 1rem; margin: 0; display: flex; gap: 8px; align-items: center; }
-.dd-pw-box { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-size: 1.1rem; line-height: 1.7; padding: 12px 14px; min-height: 10em; width: 100%; }
-.dd-pw-notes { background: var(--ai); border: 1px solid var(--ai-line); border-left: 5px solid var(--ai-mark); border-radius: var(--radius); padding: 8px 14px; }
-.dd-pw-notes h3 { font-size: 0.92rem; margin: 0 0 4px; }
-.dd-pw-notes .dd-rv-mistakes { background: none; padding-left: 22px; }
 .dd-review-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.dd-update-row { margin-top: 8px; }
-#dd-update-draft { font-size: 1rem; padding: 7px 18px; }
+.dd-update-row { margin-top: 4px; }
 .dd-review-msg { margin: 6px 0 0; min-height: 0; color: var(--ok-ink); }
 .dd-review-msg:empty { display: none; }
 .dd-review-msg.dd-bad { color: var(--bad-ink); }
 .dd-review-lead { margin: 10px 0 10px; max-width: 90ch; }
 .dd-review-body { display: grid; gap: 12px; }
-.dd-rv-top { background: var(--ai); border: 1px solid var(--ai-line); border-left: 5px solid var(--ai-mark); border-radius: var(--radius); padding: 8px 14px; font-size: 0.93rem; }
-.dd-rv-top p { margin: 4px 0; }
-.dd-rv-top select { font-size: 0.85rem; }
 .dd-rv-card {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px;
   background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--line-strong); border-radius: var(--radius); padding: 10px 14px;
@@ -570,7 +530,6 @@ summary.dd-fb-head::before { content: "▶"; font-size: 1rem; }
 @media (max-width: 900px) { .dd-rv-card { grid-template-columns: minmax(0, 1fr); } }
 
 /* Sentence editor (Review and correct, sentence by sentence) */
-.dd-rv-top > summary { cursor: pointer; }
 .dd-ed-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dd-ed-pos { white-space: nowrap; }
 .dd-ed-chips { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
@@ -1012,9 +971,9 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 [data-theme="dark"] .dd-editor .cm-editor .cm-activeLine { background: transparent; }
 [data-theme="dark"] .dd-overlay { background: rgba(0, 0, 0, 0.6); }
 [data-theme="dark"] img { opacity: 0.92; }
-.dd-tab.dd-tab-review:not([aria-selected="true"]) { box-shadow: inset 0 -3px 0 var(--accent2); }
+
 .dd-review-rail { overflow-x: hidden; }
-.dd-rail-view, .dd-rail-item { box-sizing: border-box; min-width: 0; }
+.dd-rail-item { box-sizing: border-box; min-width: 0; }
 .dd-rail-text { flex: 1; min-width: 0; }
 .dd-followup-wrap { margin-top: 10px; }
 .dd-rail-list { grid-template-columns: minmax(0, 1fr); }
@@ -1086,7 +1045,15 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 
 /* Write, Feedback and Revise */
 #dd-display .dd-layout, #dd-display form { margin: 1em 0; }
-#dd-modes, .dd-pw-card .dd-seg { flex-wrap: wrap; }
+#dd-feedback-edit { margin-left:auto; }
+.dd-main:not([data-tab="feedback"]) #dd-feedback-edit { display:none; }
+#dd-old-copies { align-self:center; }
+.dd-correction-start { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0; }
+.dd-correction-done { padding:18px; background:var(--ok-bg); color:var(--ok-ink); border-radius:var(--radius); }
+.dd-correction-done h2 { margin:0; font-size:1.15rem; }
+.dd-correction-done button { margin:6px 8px 0 0; }
+.dd-recovered textarea { width:100%; min-height:8em; }
+.dd-recovered blockquote { white-space:pre-wrap; overflow-wrap:anywhere; }
 #dd-display form { text-align: right; }
 /* Both passages use the same measure and type so line breaks are comparable. */
 .dd-pop.dd-edit-focus { width: 96vw; max-width: var(--dd-box); max-height: 96vh; padding: clamp(12px, 2vw, 26px); }
@@ -1103,22 +1070,13 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-edit-focus footer { justify-content: flex-end; }
 .dd-edit-focus [role="alert"]:empty { display: none; }
 .dd-review-wrap:has(.dd-review-rail[hidden]) { grid-template-columns: minmax(0,1fr); padding-left: 18px; }
-.dd-review-lead:empty, .dd-update-row:has(#dd-pending:empty):has(#dd-review-progress:empty) { display:none; }
 .dd-review-body { padding-top: 12px; grid-template-columns: minmax(0,1fr); }
 .dd-review-head .dd-review-row { gap: 6px 10px; }
 .dd-review-row label { display: inline-flex; gap: 5px; align-items: center; }
-.dd-rewrite-pair { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; align-items: start; }
-.dd-rewrite-pair > * { min-width: 0; overflow-wrap: anywhere; }
-.dd-original-col, .dd-rewrite-pair .dd-diff { padding: 12px 16px; background: var(--bg); border-radius: var(--radius); }
-.dd-original-col h2, .dd-work-col label { display:block; font-size: .9rem; color:var(--muted); margin:0 0 10px; }
-.dd-original-col .dd-rv-original, .dd-work-col textarea { font-family: var(--dd-font); font-size: var(--dd-fs); line-height: var(--dd-lh); }
-.dd-work-col textarea { resize:vertical; min-height: 12em; }
 .dd-lesson, .dd-recovered { border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); padding:10px 14px; }
 .dd-lesson summary,.dd-recovered summary,.dd-fb-more summary { cursor:pointer; font-weight:600; }
 .dd-lesson[open] > summary, .dd-recovered[open] > summary { margin-bottom: 12px; }
 .dd-recovered { border-left: 4px solid var(--unsure); }
-.dd-change-row { display:block; padding:12px 0; border-top:1px solid var(--line); }
-.dd-change-row input { margin-right:8px; }
 .dd-fb-actions { flex-wrap:wrap; justify-content:flex-start; align-items:center; }
 .dd-fb-actions { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; }
 .dd-fb-actions .dd-btn { font-size:.85rem; }
@@ -1164,14 +1122,13 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
   .dd-review-rail { max-height:7em; padding:4px; }
   .dd-review-rail .dd-rail-list { display:flex; flex-wrap:wrap; }
   .dd-review-content { padding-left:10px; padding-right:10px; }
-  .dd-ed-main, .dd-pw-card { padding:10px; }
+  .dd-ed-main { padding:10px; }
 }
 
 /* Review fixes (0.19.0): changed since the review, a rewrite's changes, earlier rewrites. */
 .dd-rv-pill.dd-pill-changed { background: var(--warn); color: var(--warn-ink); }
 .dd-rv-pill.dd-pill-cleared { background: var(--ok-bg); color: var(--ok-ink); }
 .dd-rail-item[data-status="later"] { border-left-color: var(--grey); color: var(--muted); }
-.dd-ov-item[data-status="later"] { border-left-color: var(--grey); }
 .dd-pop .dd-near-now { margin: 6px 0; padding: 8px 10px; border-left: 4px solid var(--warn); }
 .dd-pop .dd-near-diff { margin: 6px 0; }
 .dd-rail-item.dd-changed .dd-rail-n::after { content: " ~"; color: var(--warn-ink); }

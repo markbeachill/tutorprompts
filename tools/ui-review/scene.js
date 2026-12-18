@@ -45,7 +45,11 @@
         review:{3:{status:"fixed", original:sentences[2].text, revised:sentences[2].text.replace("stay", "stays").replace("leave at", "leaves at"), applied:true, time}, 4:{draft:sentences[3].text.replace("makes", "make")}}}
     );
     piece.text = piece.text.replace("The library stay", "The library stays").replace("leave at six", "leaves at six");
-    if (reviewMode) Object.assign(ui, {reviewOpen:true, reviewMode, reviewId:"f2", reviewN:4, reviewP:2, returnTab:"feedback"});
+    if (reviewMode) {
+      ui.tab = "feedback";
+      ui.reviewContext = reviewMode === "context";
+      piece.steps.find(s => s.id === "f2").correctionN = 4;
+    }
   }
   // Start the focused edit in prose rather than the document heading.
   if (action === "dd-edit-focus") piece.text = text.slice(text.indexOf("Students"));
@@ -71,6 +75,7 @@
     if (word) while (!document.querySelector(".dd-milkdown table") && performance.now() < deadline) await wait(50);
     if (!document.querySelector(word ? ".dd-milkdown table" : ".cm-editor") || !get("dd-tool-WT9")) throw Error("Editor or app prompts failed to load");
     if (action === "steady") return steady();
+    if (reviewMode && tab === "review") document.querySelector("[data-open-review]").click();
     if (action === "better-voices") {
       // Read aloud, then Better voices… (the last entry of the Voice list).
       get("dd-read-aloud").click();
@@ -111,9 +116,7 @@
     if (action === "dd-fold" && Math.abs(get("dd-unfold").offsetTop - get("dd-save").offsetTop) > 5) throw Error("Focus header wrapped");
     if (action === "dd-edit-focus" && !get("dd-focus-copy")?.offsetWidth) throw Error("Missing focused copy");
     if (get("dd-main").dataset.tab !== tab) throw Error("Wrong tab");
-    if (reviewMode === "overview" && !document.querySelector(".dd-lesson[open]")) throw Error("Missing review summary");
-    if (reviewMode && reviewMode !== "overview" && !document.querySelector(`#dd-review-rail [data-review-mode="${reviewMode}"][aria-current="true"]`)) throw Error("Wrong review view");
-    if (reviewMode === "sentences" && !document.querySelector(".dd-ed-info .dd-mi")) throw Error("Missing the tutor's information");
+    if (reviewMode && tab === "review" && !document.querySelector(".dd-ed-info .dd-mi")) throw Error("Missing corrections");
     if (tab === "drafts" && document.body.dataset.home !== "yes") throw Error("The Drafts page shows a draft's top bar");
     const tabs = document.querySelector(".dd-tabs");
     if (tabs.scrollHeight > tabs.clientHeight || tabs.scrollWidth > tabs.clientWidth) throw Error("Tab strip overflow");

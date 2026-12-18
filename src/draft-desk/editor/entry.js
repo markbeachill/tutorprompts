@@ -131,6 +131,16 @@ export function createCodeMirrorEditor(parent, options = {}) {
       const { from, to } = view.state.selection.main;
       return { from, to, text: view.state.sliceDoc(from, to) };
     },
+    readingPosition: () => {
+      if (!view.scrollDOM.clientHeight) return null;
+      const y = view.scrollDOM.scrollTop;
+      const block = view.lineBlockAtHeight(y);
+      const pos = block.to === block.from ? Math.min(block.to + 1, view.state.doc.length) : block.from;
+      return {pos, gap: Math.max(12, view.lineBlockAt(pos).top - y)};
+    },
+    restorePosition: ({pos, gap}) => {
+      view.dispatch({effects: EditorView.scrollIntoView(Math.min(pos, view.state.doc.length), {y:"start", yMargin:gap})});
+    },
     select: (from, to, paragraphStart) => {
       view.dispatch({
         selection: { anchor: from, head: to },

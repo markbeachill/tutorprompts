@@ -27,7 +27,7 @@
     { id: "tab-feedback", where: "Tabs", name: "Feedback tab" },
     { id: "tab-history", where: "Tabs", name: "Versions tab" },
     { id: "tab-options", where: "Tabs", name: "Options tab" },
-    { id: "tab-review", where: "Tabs", name: "Revise tab" },
+
     // ── File ──
     { id: "file-drafts", where: "File", name: "Draft: close this draft, repair paragraph breaks", keep: true },
     { id: "file-edit", where: "File", name: "Edit: cut, copy, paste, select all" },
@@ -35,7 +35,7 @@
     { id: "file-record", where: "File", name: "Record: AI-use record, analysis report, delete this draft" },
     // ── Draft ──
     { id: "draft-format", where: "Write", name: "Format: bold, italic, headings, lists" },
-    { id: "draft-redraft", where: "Write", name: "Revise: edit in focus, read aloud" },
+    { id: "draft-redraft", where: "Write", name: "Edit: edit in focus, read aloud" },
     // ── Ask tutor ──
     { id: "ask-extras", where: "Ask tutor", name: "Extras for a request: short summary, earlier summary, paragraph numbers" },
     // ── Drafts page ──

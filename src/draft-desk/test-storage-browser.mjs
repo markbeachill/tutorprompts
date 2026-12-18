@@ -236,7 +236,7 @@ try {
       const toolbar = page.locator(".dd-feedback-top");
       const row = await toolbar.locator("button").evaluateAll(buttons => buttons.map(b => b.getBoundingClientRect().top));
       assert.ok(Math.max(...row) - Math.min(...row) < 3, "Feedback controls fit one row at laptop width");
-      await toolbar.getByRole("button", {name:"Display"}).click();
+      await toolbar.getByRole("button", {name:"Customise"}).click();
       assert.equal(await page.locator("#dd-display [data-layout-host]").count(), 1);
       await page.locator("#dd-display [data-lay-size='1']").click();
       await page.locator("#dd-display").getByText("Done").click();
@@ -266,7 +266,7 @@ try {
         fixture.ui.tab = "feedback";
         const p = fixture.pieces[0];
         const target = "A distinct passage.";
-        const paragraphs = Array.from({length: 100}, (_, i) => "Paragraph " + i + " has some context.");
+        const paragraphs = Array.from({length: 100}, (_, i) => "Paragraph " + i + " has some context." + " This line wraps on a narrow display.".repeat(2));
         paragraphs[55] += " " + target;
         p.text = p.steps[0].text = paragraphs.join("\n\n");
         p.steps.push({type:"sent", id:"s", scope:"selection", version:0, time:p.created, text:target},
@@ -283,9 +283,18 @@ try {
           const distance = line.getBoundingClientRect().top - pane.getBoundingClientRect().top;
           return distance >= -1 && distance < 30;
         }, target, {timeout: 4000});
-        await page.getByRole("button", {name:"Rewrite paragraph"}).click();
-        assert.equal(await page.locator(".dd-work-col textarea").inputValue(), paragraphs[55]);
-        assert.equal(await page.locator("#dd-para-review").inputValue(), "f");
+        for (const tab of ["draft", "feedback"]) {
+          await page.click("#dd-tab-" + tab);
+          await page.waitForFunction(() => {
+            const line = [...document.querySelectorAll(".cm-line, .ProseMirror p")].find(n => n.textContent.startsWith("Paragraph 55 "));
+            const pane = line?.closest(".cm-scroller, .dd-milkdown");
+            if (!pane) return false;
+            const y = line.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+            return y >= -2 && y < 35;
+          }, null, {timeout:4000});
+        }
+        await page.click("#dd-feedback-edit");
+        assert.equal(await page.inputValue("#dd-focus-copy"),target);
       } finally { await context.close(); }
     });
 
@@ -298,17 +307,32 @@ try {
         fixture.settings.editor = kind;
         fixture.pieces[0].text = "First paragraph.\n\nFirst paragraph.";
         fixture.pieces[0].steps[0].text = fixture.pieces[0].text;
+        const p = fixture.pieces[0];
+        p.steps.push({type:"sent",id:"s",scope:"whole",time:p.created,version:0,text:p.text,
+          sentences:[{n:1,start:0,end:16,text:"First paragraph."},{n:2,start:18,end:34,text:"First paragraph."}]},
+          {type:"feedback",id:"r",forSentId:"s",time:p.created,kind:"sentence_review",review:{},
+            text:"=== DRAFT DESK SENTENCE REVIEW ===\nS1\nSentence: First paragraph.\nWords: First\nType: grammar\nCorrection: First\nExplanation: Check this.\nS2\nSentence: First paragraph.\nWords: paragraph\nType: grammar\nCorrection: paragraph\nExplanation: Check this too.\n=== END DRAFT DESK SENTENCE REVIEW ==="});
         await page.addInitScript(data => localStorage.setItem("draftDesk.v1", JSON.stringify(data)), fixture);
         await page.goto(url);
         const writing = page.locator(kind === "word" ? "#dd-editor .ProseMirror" : "#dd-editor .cm-content");
         await writing.waitFor();
-        await page.click("#dd-tab-review");
-        await page.fill(".dd-work-col textarea", "New wording.");
+        await page.click("#dd-tab-feedback");
+        await page.click("[data-open-review]");
+        await page.fill(".dd-ed-box", "New wording.");
+        await page.getByRole("button",{name:"Next",exact:true}).click();
+        await page.click("#dd-review-finish");
+        await page.getByRole("button",{name:"Continue corrections"}).click();
+        assert.equal(await page.locator(".dd-ed-box").getAttribute("id"), "dd-ed-box-2");
+        await page.getByRole("button",{name:"Mark as complete"}).click();
+        assert.equal(await page.inputValue(".dd-ed-box"), "New wording.");
         await page.click("[data-apply-next]");
         await page.waitForFunction(() => document.querySelector("#dd-saved").textContent === "Saved in this browser");
         assert.equal(JSON.parse((await readIdb(page))["p:pold1"]).text.trim(), "New wording.\n\nFirst paragraph.");
+        assert.ok(await page.locator(".dd-correction-done").isVisible());
         await page.click("#dd-undo-edit");
         await page.click("#dd-review-finish");
+        assert.equal(await page.locator("#dd-main").getAttribute("data-tab"),"feedback");
+        await page.click("#dd-tab-draft");
         assert.doesNotMatch(await writing.innerText(), /New wording/);
 
         // Write should edit only the selected word, even when the paragraph is repeated.

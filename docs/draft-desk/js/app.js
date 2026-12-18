@@ -80,7 +80,7 @@
       trash: [],
       ui: {
         tool: "", scope: "selection", tab: "draft", returnTab: "feedback", bar: "full", split: 55, askStep: 1, draftsView: "tiles",
-        reviewMode: "sentences", reviewId: "", reviewN: 0, reviewContext: false, reviewTopOpen: true, cmpA: "", cmpB: "now",
+        reviewId: "", reviewN: 0, reviewContext: false, cmpA: "", cmpB: "now",
       },
     };
   }
@@ -104,9 +104,13 @@
       delete s.ui.folded;
       if (s.ui.tab === "write") s.ui.tab = "draft";
       if (!s.pieces.some((p) => p.id === s.currentPieceId)) s.currentPieceId = s.pieces[0].id;
-      if (s.ui.tab === "rewrite") Object.assign(s.ui, {tab:"review", reviewMode:"paragraphs"});
-      delete s.ui.rewriteOpen;
-      delete s.ui.reviewOpen; // Revise is always available.
+      if (s.ui.tab === "rewrite" || s.ui.tab === "review") {
+        const draft = s.pieces.find(p => p.id === s.currentPieceId);
+        const reply = draft.steps.find(f => f.id === s.ui.reviewId && f.kind === "sentence_review");
+        if (reply && !reply.correctionN && s.ui.reviewMode === "sentences") reply.correctionN = s.ui.reviewN;
+        s.ui.tab = "feedback";
+      }
+      for (const key of ["reviewOpen","rewriteOpen","batch","reviewMode","reviewP","paraReview","paraView"]) delete s.ui[key];
       if (!TABS.includes(s.ui.tab) && !PAGES.includes(s.ui.tab)) s.ui.tab = "draft";
       for (const p of s.pieces) migratePiece(p, s.settings);
       for (const t of s.trash) migratePiece(t.piece, s.settings);
@@ -123,8 +127,8 @@
 
   // The tabs, in order. "drafts" (the home page) and "review" are pages without a tab.
   const RV = window.DraftDeskRevisions;
-  const TABS = ["file", "draft", "ask", "paste", "feedback", "review", "history", "options"];
-  const PAGES = ["drafts"];
+  const TABS = ["file", "draft", "ask", "paste", "feedback", "history", "options"];
+  const PAGES = ["drafts", "review"];
   const shownTabs = () => TABS.filter(n => !$("dd-tab-" + n).hidden && $("dd-tab-" + n).getClientRects().length);
   // What each tab shows: the draft alone, the draft with a panel beside it, or a full page.
   const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "page", paste: "page", options: "page", drafts: "page", review: "review" };
@@ -614,7 +618,7 @@
     if (state.ui.tab === "review") endRevision();
     focusFeedback(false);
     $("dd-panel-feedback").scrollTop = 0;
-    Object.assign(state.ui, {reviewN:0, reviewP:1, reviewId:"", paraReview:"", paraView:"original", reviewMode:"sentences"});
+    Object.assign(state.ui, {reviewN:0, reviewId:""});
     state.currentPieceId = id;
     saveNow();
     renderPieceTitle();
@@ -2696,11 +2700,6 @@
   function afterFeedbackSaved(step, how) {
     openFeedbackStep(step);
     $("dd-panel-feedback").scrollTop = 0;
-    if (step.kind === "sentence_review") {
-      state.ui.reviewId = step.id;
-      state.ui.reviewMode = "sentences";
-      state.ui.reviewN = 0;
-    }
     pasteStatus(step.reviewUnread ? "Saved as notes. The sentence review could not be read." :
       (how === "paste" ? "Reply saved." : "Reply received."), !!step.reviewUnread);
     renderAll();
@@ -2857,15 +2856,10 @@
       if (f.kind === "summary") {
         notes += '<p class="dd-note">This is the AI\'s own account of your conversation. It may leave things out or sound more certain than it should.</p>';
       }
-      if (f.kind === "sentence_review") {
-        const t = reviewTally(f);
-        const newer = f.setAside ? null : replacedBy(f);
-        notes +=
-          `<p class="dd-note">${t.cards} sentence${t.cards === 1 ? "" : "s"} with mistakes: ${t.fixed || 0} revised, ${t.unsure || 0} not sure, ${t.skipped || 0} skipped. ` +
-          (f.setAside
-            ? `You set this review aside. <button type="button" class="dd-btn dd-btn-small" data-bring-back>Bring it back</button></p>`
-            : (newer ? `Replaced by your ${C.escapeHtml(reviewLabel(newer))}. ` : "") +
-              `<button type="button" class="dd-btn dd-btn-small" data-open-review>Work through sentences</button></p>`);
+      if (model) {
+        const newer = replacedBy(f);
+        if (f.setAside) notes += '<p class="dd-note">You set this review aside. <button type="button" class="dd-btn dd-btn-small" data-bring-back>Bring it back</button></p>';
+        else if (newer) notes += `<p class="dd-note">A newer review is available in Feedback. You are reading ${C.escapeHtml(reviewLabel(f))}.</p>`;
       }
       if (f.reviewUnread) {
         notes +=
@@ -2918,13 +2912,16 @@
       }
       const backBtn = card.querySelector("[data-bring-back]");
       if (backBtn) backBtn.addEventListener("click", () => setReviewAside(f, false));
-      const openBtn = card.querySelector("[data-open-review]");
-      if (openBtn)
-        openBtn.addEventListener("click", () => {
-          state.ui.reviewId = f.id;
-          state.ui.reviewN = 0;
-          openReview("sentences");
-        });
+      if (model?.cards.length && !f.setAside) {
+        const progress = correctionProgress(f);
+        const row = el("div", "dd-correction-start");
+        const label = progress.all ? "Review corrections" :
+          f.correctionN || progress.done || Object.keys(f.review || {}).length ? "Continue corrections" : "Work through corrections";
+        const open = button(row, label, () => openCorrections(f, open), true);
+        open.dataset.openReview = "";
+        row.append(el("span", "dd-small", progress.text));
+        card.querySelector("summary").after(row);
+      }
       const actions = document.createElement("div");
       actions.className = "dd-fb-actions";
       const more = el("details", "dd-fb-more", "<summary>More</summary>");
@@ -2935,15 +2932,6 @@
         if (sentFor.scope !== "whole") button(actions, "Find passage", () => showPassage(sentFor, source));
         button(more, "Show text I sent", () => tell("Text sent to the tutor", sentFor.text));
       }
-      if (openBtn) actions.append(openBtn);
-      if (!f.setAside) button(openBtn ? more : actions, "Rewrite paragraph", () => {
-        state.ui.paraReview = f.id;
-        state.ui.paraView = "notes";
-        const range = passage(sentFor);
-        const at = range && sentFor.scope !== "whole" ? range.from : editor.getSelection().from;
-        openReview("paragraphs", { at });
-        if (sentFor && sentFor.scope !== "whole" && !range) updateMsg("Check the paragraph before editing. Use Find passage in Feedback to see the original words.", true);
-      });
       if (f.kind === "sentence_review" && !f.setAside) button(more, "Set review aside", () => setReviewAside(f, true));
       if (aboutV !== null && versionByNumber(aboutV)) button(more, "Compare versions", () => openCompare(aboutV, "now"));
       if (!f.via && sentFor) button(more, "How to follow up", () =>
@@ -3027,7 +3015,7 @@
     if (!f.via || !sent || !Array.isArray(sent.turns) || (sent.job && sent.job.phase!=="complete")) return null;
     const latest = piece().steps.filter((x) => x.type === "feedback" && x.forSentId === sent.id).pop();
     if (!latest || latest.id !== f.id) return null;
-    // A sentence review is worked through on the Revise tab, not by replying.
+    // Sentence corrections stay attached to their original feedback.
     if (f.kind === "sentence_review") return null;
     // Closed until the student chooses to reply, so a reply does not end with an empty box.
     const wrap = el("div", "dd-followup-wrap");
@@ -3116,8 +3104,7 @@
         if (s.studentTurn) title += " (after your reply)";
         detail = s.toolCode ? `From ${s.toolCode}.` : "";
         if (s.kind === "sentence_review") {
-          const t = reviewTally(s);
-          detail += ` ${t.fixed || 0} of ${t.cards} sentences revised by the student, ${t.unsure || 0} not sure, ${t.skipped || 0} skipped.`;
+          detail += " " + correctionProgress(s).text;
         }
         if (s.setAside) detail += " Review set aside.";
         if (s.rewriteFlag) detail += " Rewrite note shown.";
@@ -3165,16 +3152,8 @@
     }
   }
 
-  // ---------------------------------------------------------------- review and correct
-  // Two ways to correct the draft on one full-width screen. Only the student's own typing
-  // goes into the draft: the AI's words are shown beside it and never inserted.
-  //  - Sentence by sentence: for a sentence review reply (WT4-S), one card per sentence with
-  //    its mistakes and a box for the student's corrected sentence.
-  //  - Rewrite paragraphs: the original paragraph, read-only, above an
-  //    editable copy. Works without AI feedback; shows the tutor's notes when a review is loaded.
-
-  const REVIEW_MODES = ["overview", "sentences", "paragraphs"];
-  const STATUS_LABEL = { fixed: "Applied", skipped: "Skipped", unsure: "For later", open: "To do", rewritten: "Applied", kept: "Original kept" };
+  // Corrections belong to one feedback step. Historical skipped and held edits remain open.
+  const STATUS_LABEL = { fixed: "Updated", kept: "Complete", skipped: "To do", unsure: "To do", open: "To do" };
 
   function reviewSteps() {
     return piece().steps.filter((s) => s.type === "feedback" && s.kind === "sentence_review");
@@ -3187,7 +3166,7 @@
 
   function currentReviewStep() {
     const live = liveReviews();
-    return live.find((s) => s.id === state.ui.reviewId) || live[live.length - 1] || null;
+    return live.find((s) => s.id === state.ui.reviewId) || null;
   }
 
   /* Parse a saved sentence review and match it to the sentences that were sent. Kept while
@@ -3236,14 +3215,19 @@
     return null;
   }
 
-  /* Still to do: open, and not cleared or marked again by a newer review. */
-  function stillToDo(f, card, doc) {
-    const e = (f.review || {})[card.n] || {};
-    return (!e.status || e.status === "open") && !laterVerdict(f, card, e, doc);
+  function complete(entry) {
+    return entry?.status === "fixed" || entry?.status === "kept";
   }
 
-  /* Set a review aside (it leaves the Revise tab and its menus, and stays under Feedback, in
-     the AI-use record and in the analysis report), or bring it back. */
+  function correctionProgress(f) {
+    const cards = reviewModel(f).cards;
+    const done = cards.filter(c => complete(f.review?.[c.n])).length;
+    const changed = cards.filter(c => f.review?.[c.n]?.applied).length;
+    const total = cards.length;
+    return {done, total, changed, all: done === total && total > 0,
+      text: `${done} of ${total} complete · ${changed} ${changed === 1 ? "change" : "changes"} made`};
+  }
+
   async function setReviewAside(f, aside) {
     if (aside) {
       const model = reviewModel(f);
@@ -3251,7 +3235,7 @@
       const waiting = model.cards.filter((c) => hasUnsaved(f.review[c.n] || {}, c)).length;
       const ok = await askFirst(
         "Set this review aside?",
-        "It leaves the Revise tab and its menus. It stays under Feedback, in your AI-use record and in the analysis report, and you can bring it back from its card there." +
+        "This hides its Corrections button. Your feedback, edits and AI-use record are kept. You can bring it back here." +
           (waiting ? ` ${waiting === 1 ? "One change" : waiting + " changes"} will be kept separately until you bring the review back.` : ""),
         "Set aside"
       );
@@ -3259,19 +3243,12 @@
       lastEdit = null;
       f.setAside = true;
       if (state.ui.reviewId === f.id) state.ui.reviewId = "";
-      if (state.ui.paraReview === f.id) state.ui.paraReview = "";
+
     } else delete f.setAside;
     touch();
     saveNow();
-    if (aside && !liveReviews().length) state.ui.reviewMode = "paragraphs";
-    renderAll();
-  }
 
-  function reviewTally(f) {
-    const model = reviewModel(f);
-    const t = S.tally(model.cards.map((c) => ((f.review || {})[c.n] || {}).status));
-    t.cards = model.cards.length;
-    return t;
+    renderAll();
   }
 
   /* Which version a review (or any reply) was about, from the prompt it answers. */
@@ -3307,84 +3284,29 @@
   const norm = (t) => String(t || "").replace(/\s+/g, " ").trim();
   const recordsForDraft = () => Array.isArray(piece().revisions) ? piece().revisions :
     RV.initialise(piece(), S.splitParagraphs(editorText()));
-  function forParagraph(p) {
-    return recordsForDraft().find(e => e.start === p.start && e.text === p.text) || {};
-  }
-
-  function pendingChanges() {
-    const out = [];
-    const current = currentReviewStep();
-    for (const f of liveReviews()) {
-      if (!Object.values(f.review || {}).some(e => e?.draft !== undefined)) continue;
-      const model = reviewModel(f);
-      const text = editorText();
-      const source = model.sent && versionByNumber(model.sent.version)?.text;
-      for (const card of model.cards) {
-        const entry = f.review?.[card.n];
-        if (!entry || !hasUnsaved(entry, card)) continue;
-        const original = baseVersion(entry, card);
-        let from = RV.unique(text, original);
-        const expected = cardExpected(model, card);
-        if (!entry.applied && source && source.includes(original) && RV.unique(source, original) < 0) from = -1;
-        // Repeated sentences need a verified location in the sent version.
-        if (from < 0 && !entry.applied && source === text && card.start >= 0 &&
-            text.slice(expected, expected + original.length) === original) from = expected;
-        // A missing sentence can only be replaced after explicit confirmation.
-        // An ambiguous exact match is never silently redirected to another occurrence.
-        const near = from < 0 && !text.includes(original) ? S.findCurrent(text, [], original, expected) : null;
-        out.push({ key: "S" + card.n, f, card, entry, from, original, value: entry.draft.trim(),
-          other: f !== current, later: !!laterVerdict(f,card,entry,text),
-          near: near || (from >= 0 && original !== savedVersion(entry,card) ? { from, to: from+original.length, text: original } : null) });
-      }
-    }
-    for (const p of S.splitParagraphs(editorText())) {
-      const entry = forParagraph(p);
-      if (entry.copy !== undefined && entry.copy !== p.text) {
-        out.push({ key: "P" + p.n, entry, from: p.start, original: p.text, value: entry.copy.trim() });
-      }
-    }
-    return out.map(e => ({ ...e, to: e.from + e.original.length }));
+  function correctionEdit(f, card) {
+    const entry = f.review[card.n];
+    if (!entry || !hasUnsaved(entry, card) || !entry.draft.trim()) return null;
+    const model = reviewModel(f), text = editorText();
+    const source = model.sent && versionByNumber(model.sent.version)?.text;
+    const original = baseVersion(entry, card);
+    const expected = cardExpected(model, card);
+    let from = RV.unique(text, original);
+    if (!entry.applied && source && source.includes(original) && RV.unique(source, original) < 0) from = -1;
+    if (from < 0 && !entry.applied && source === text && card.start >= 0 &&
+        text.slice(expected, expected + original.length) === original) from = expected;
+    const to = from + original.length;
+    // A changed match needs confirmation. Never guess between duplicate occurrences.
+    const near = from < 0 && !text.includes(original) ? S.findCurrent(text, [], original, expected) :
+      from >= 0 && original !== savedVersion(entry,card) ? { from, to, text: original } : null;
+    return {key: "S" + card.n, f, card, entry, from, to, original, value: entry.draft.trim(), near};
   }
 
   let lastEdit = null;
-  function renderPending() {
-    const edits = pendingChanges();
-    const waiting = edits.filter(e => !RV.ready(e.entry) || e.later || e.near || e.from < 0).length;
-    const reviews = new Set(edits.filter(e => e.f).map(e => e.f.id)).size;
-    $("dd-pending").textContent = edits.length ? `${edits.length} outside your draft${reviews > 1 ? " across " + reviews + " reviews" : ""}${waiting ? ", " + waiting + " set aside" : ""}` : "";
-    $("dd-update-draft").hidden = !edits.length && !state.ui.batch;
-    $("dd-update-draft").disabled = !edits.length;
-    $("dd-undo-edit").hidden = !lastEdit || lastEdit.id !== piece().id;
-    $("dd-batch").checked = !!state.ui.batch;
-  }
-
   function updateMsg(text, bad) {
     const m = $("dd-update-msg");
     m.textContent = text;
     m.classList.toggle("dd-bad", !!bad);
-  }
-
-  function reviewChanges() {
-    const edits = pendingChanges();
-    if (!edits.length) return updateMsg("Edit a sentence or paragraph first.");
-    const d = popup("Review changes", '<p>Only ticked edits will go into your draft. Set-aside edits stay here until you choose them.</p>');
-    const checks = edits.map(e => {
-      const row = el("label", "dd-change-row");
-      const tick = el("input");
-      tick.type = "checkbox";
-      tick.checked = RV.ready(e.entry) && !e.later && !e.near && e.from >= 0 && !!e.value;
-      tick.disabled = (e.from < 0 && !e.near) || !e.value;
-      const label = e.near ? " · confirm match" : e.later ? " · reviewed again" : e.from < 0 ? " · passage changed or repeated" : !e.value ? " · empty" : !RV.ready(e.entry) ? " · set aside" : "";
-      row.append(tick, document.createTextNode(e.key + (e.f ? " · " + reviewLabel(e.f) : "") + label), el("div","dd-diff",D.diffHtml(D.diffWords(e.original,e.value))));
-      d.querySelector("footer").before(row);
-      return tick;
-    });
-    d.add("Cancel", () => d.close());
-    d.add("Apply selected", () => {
-      const chosen = edits.filter((_,i) => checks[i].checked);
-      d.close();
-      confirmEdits(chosen);
-    }, true);
   }
 
   function endRevision() {
@@ -3432,20 +3354,17 @@
     });
   }
 
-  async function confirmEdits(edits, next) {
+  async function updateSentence(f, model, card) {
     const draft = piece(), text = editorText();
-    const ranges = edits.map(e => e.near ? { ...e, from:e.near.from, to:e.near.to, original:e.near.text } : e);
-    if (RV.conflicts(ranges)) return updateMsg("Two edits cover the same words. Select one at a time.", true);
-    for (const e of ranges) {
-      if (e.near && !(await askReplace(e.key, e.original, e.value))) {
-        return updateMsg("Nothing applied. Your edits are still in their boxes.");
-      }
+    const edit = correctionEdit(f, card);
+    if (!edit) return;
+    if (edit.near) {
+      if (!(await askReplace(edit.key, edit.near.text, edit.value))) return updateMsg("Your draft is unchanged. Your edit is still here.");
+      Object.assign(edit, {from:edit.near.from, to:edit.near.to, original:edit.near.text});
     }
-    if (draft !== piece() || text !== editorText()) return updateMsg("The draft changed. Check your edits again.", true);
-    if (applyEdits(ranges) && next) {
-      next();
-      updateMsg("Change applied to your draft.");
-    }
+    if (draft !== piece() || f !== currentReviewStep() || text !== editorText()) return updateMsg("The draft changed. Check your edit again.", true);
+    if (edit.from < 0) return updateMsg("This sentence is missing or repeated. Your edit is saved here. Check the passage in Feedback before changing your draft.", true);
+    if (applyEdits([edit])) advanceCorrection(f, model, card);
   }
 
   function applyEdits(edits) {
@@ -3453,7 +3372,7 @@
     if (!edits.length) return updateMsg("Choose at least one change.", true);
     if (edits.some(e => e.from < 0 || before.slice(e.from,e.to) !== e.original || !e.value || e.value === e.original))
       return updateMsg("Check your edit. The box is empty, unchanged or the original cannot be matched safely. Your copy is still here.", true);
-    if (RV.conflicts(edits)) return updateMsg("Two edits cover the same words. Choose one in Review changes. Neither was applied.", true);
+
     const p = piece();
     if (p.revisionStart === undefined) p.revisionStart = saveVersion("before revising", true);
     const records = recordsForDraft();
@@ -3471,8 +3390,7 @@
       RV.shift(records, e.from, e.to, e.value.length);
       if (e.card) {
         undo.sentences.push({ f: e.f, n: e.card.n, old: { ...e.entry } });
-        const applied = e.value !== e.card.original;
-        e.f.review[e.card.n] = { status: applied ? "fixed" : "open", original: e.card.original, revised: e.value, applied, time };
+        e.f.review[e.card.n] = { status: "fixed", original: e.card.original, revised: e.value, applied: true, time };
       } else if (e.entry) {
         Object.assign(e.entry, { start: e.from, text: e.value, status: "rewritten", held: false });
         delete e.entry.copy;
@@ -3498,7 +3416,10 @@
     const p = piece();
     replaceWriting(u.before);
     p.revisions = u.records;
-    for (const e of u.sentences) e.f.review[e.n] = e.old;
+    for (const e of u.sentences) {
+      e.f.review[e.n] = e.old;
+      state.ui.reviewN = e.f.correctionN = e.n;
+    }
     p.steps = p.steps.filter(s => !u.steps.includes(s));
     lastEdit = null;
     touch();
@@ -3507,119 +3428,43 @@
     updateMsg("Undone. Your edit is back in its box.");
   }
 
-  function applyOne(key, next) {
-    const edit = pendingChanges().find(e => e.key === key && !e.other);
-    if (!edit) return updateMsg("Make a change first, or keep the original.", true);
-    if (state.ui.batch) {
-      edit.entry.held = false;
-      edit.entry.status = "open";
-      saveNow();
-      renderReview();
-      updateMsg("Ready for Review changes.");
-    } else return confirmEdits([edit], next);
-    if (next) {
-      next();
-      updateMsg(state.ui.batch ? "Ready for Review changes." : "Change applied to your draft.");
-    }
-  }
-
-  function editButtons(group, key, next) {
-    if (!state.ui.batch && next) button(group, "Apply", () => applyOne(key));
-    const label = state.ui.batch ? "Queue" : "Apply";
-    button(group, label + (next ? " and next" : ""), () => applyOne(key,next), true).dataset.applyNext = "";
-  }
-
   function renderReview() {
-    const hasReview = !!currentReviewStep();
-    const mode = !hasReview || state.ui.reviewMode === "paragraphs" ? "paragraphs" : "sentences";
-    const overview = state.ui.reviewMode === "overview";
-    state.ui.reviewMode = mode;
-    const scrollTop = $("dd-review-content").scrollTop;
-    $("dd-review-heading").textContent = hasReview ? "Revise" : "Rewrite paragraph";
-    $("dd-modes").hidden = !hasReview;
-    document.querySelectorAll("#dd-modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    const f = currentReviewStep();
+    if (!f) return;
+    const model = reviewModel(f);
+    f.review ||= {};
+    const progress = correctionProgress(f);
     $("dd-review-rail").hidden = !!state.ui.hideRevisionList;
     $("dd-list-toggle").textContent = state.ui.hideRevisionList ? "Show list" : "Hide list";
     $("dd-list-toggle").setAttribute("aria-expanded", String(!state.ui.hideRevisionList));
-    $("dd-review-lead").textContent = "";
-    if (mode === "sentences") renderSentenceReview(overview);
-    else renderParagraphRewrite();
-    const lost = recordsForDraft().filter(e => e.start < 0 && e.copy !== undefined);
-    if (lost.length) {
-      const box = el("details", "dd-recovered", `<summary>${lost.length} unmatched rewrite(s) · original changed or repeated</summary><p>Compare your copy with the draft, then choose where to continue editing. The draft stays unchanged.</p>`);
-      for (const e of lost) {
-        const original = el("p");
-        original.textContent = e.previous || e.text;
-        const copy = el("textarea", "dd-pw-box");
-        copy.readOnly = true;
-        copy.setAttribute("aria-label", "Unmatched rewrite");
-        copy.value = e.copy;
-        box.append(original, copy);
-        button(box, "Copy my rewrite", async () => {
-          const ok = await clipboardWrite(e.copy);
-          updateMsg(ok ? "Rewrite copied." : "Select your rewrite and copy it manually.", !ok);
-        });
-        const paras = S.splitParagraphs(editorText());
-        const suggested = S.matchParagraph(e.text, paras, new Set());
-        const available = paras.filter(p => forParagraph(p).copy === undefined);
-        if (available.length) {
-          const pick = el("select","dd-reply-picker");
-          pick.setAttribute("aria-label","Choose a paragraph for this rewrite");
-          pick.add(new Option("Compare with a paragraph…",""));
-          for (const p of available) pick.add(new Option(`P${p.n} · ${C.feedbackPreview(p.text,56)}`,String(p.n)));
-          const changes = el("div","dd-diff");
-          box.append(pick, changes);
-          const attach = button(box,"Continue editing this copy", () => {
-            const para = available.find(p => p.n === Number(pick.value));
-            if (!para || editorText().slice(para.start,para.end) !== para.text) return;
-            const existing = forParagraph(para);
-            if (existing.copy !== undefined) return;
-            piece().revisions = recordsForDraft().filter(r => r !== existing);
-            Object.assign(e,{text:para.text,start:para.start,held:true,status:"unsure"});
-            delete e.previous;
-            lastEdit = null;
-            state.ui.paraView = "diff";
-            goToParagraph(para.n);
-            saveNow();
-            updateMsg("Your copy is beside the current paragraph. Check the differences before applying.");
-          });
-          pick.onchange = () => {
-            const para = available.find(p => p.n === Number(pick.value));
-            changes.hidden = attach.hidden = !para;
-            changes.innerHTML = para ? "<strong>What changed in your draft</strong><br>" +
-              D.diffHtml(D.diffWords(e.previous || e.text,para.text)) : "";
-          };
-          if (suggested && available.includes(suggested)) pick.value = String(suggested.n);
-          pick.onchange();
-        }
-        button(box, "Remove this copy", async () => {
-          if (await askFirst("Remove this copy?", "This cannot be undone.", "Remove")) {
-            piece().revisions = recordsForDraft().filter(r => r !== e);
-            lastEdit = null;
-            saveNow();
-            renderReview();
-          }
-        });
-      }
-      $("dd-review-body").prepend(box);
+    $("dd-review-lead").textContent = reviewLabel(f);
+    $("dd-review-progress").textContent = progress.text;
+    $("dd-undo-edit").hidden = !lastEdit || lastEdit.id !== piece().id;
+    const body = $("dd-review-body");
+    body.replaceChildren();
+    const card = model.cards.find(c => c.n === state.ui.reviewN) || model.cards[0];
+    if (!card) return;
+    state.ui.reviewN = f.correctionN = card.n;
+    renderRail();
+    if (progress.all) {
+      const done = el("section", "dd-correction-done");
+      done.append(el("h2", "", "All corrections complete"),
+        el("p", "", `${progress.changed} updated in the draft · ${progress.total - progress.changed} completed without changes`));
+      button(done, "Back to feedback", finishReview, true);
+      const version = piece().revisionStart ?? aboutVersion(f);
+      if (version != null && versionByNumber(version)) button(done, "Compare versions", () => {
+        setTab("history");
+        openCompare(version, "now");
+      });
+      body.append(done);
     }
-    renderRail(mode);
-    renderPending();
-    $("dd-review-content").scrollTop = scrollTop;
+    body.append(stepNav("Corrections", model.cards.indexOf(card), model.cards.length, i => goToSentence(model.cards[i].n)));
+    body.append(sentenceEditor(f, model, card));
   }
 
-  /* Show only the list for the active revision mode. */
-  function renderRail(mode) {
+  function renderRail() {
     const rail = $("dd-review-rail");
-    rail.innerHTML = "";
-    const head = (m, label, count) => {
-      const b = el("button", "dd-rail-view", `${label}${count !== undefined ? ` <span class="dd-rail-count">${count}</span>` : ""}`);
-      b.type = "button";
-      b.dataset.reviewMode = m;
-      b.setAttribute("aria-current", String(m === mode));
-      b.addEventListener("click", () => setReviewMode(m));
-      rail.appendChild(b);
-    };
+    rail.replaceChildren();
     const list = (items) => {
       const ul = el("ul", "dd-rail-list");
       for (const it of items) {
@@ -3641,8 +3486,7 @@
 
     const f = currentReviewStep();
     const model = f ? reviewModel(f) : null;
-    if (model && mode === "sentences") head("sentences", "Sentences", model.cards.length);
-    if (mode === "sentences" && model && model.cards.length) {
+    if (model?.cards.length) {
       f.review = f.review || {};
       const doc = editorText();
       list(
@@ -3657,43 +3501,13 @@
             status: later ? "later" : status,
             unsaved: hasUnsaved(e, c),
             changed: !!changed,
-            current: mode === "sentences" && c.n === state.ui.reviewN,
+            current: c.n === state.ui.reviewN,
             title: `Sentence ${c.n}: ${later ? (later.kind === "cleared" ? "Cleared by a newer review" : "Marked again in a newer review") : STATUS_LABEL[status]}${changed ? `, ${changed}` : ""}${hasUnsaved(e, c) ? ", changed but not yet in your draft" : ""}`,
             go: () => goToSentence(c.n),
           };
         })
       );
     }
-    if (mode !== "paragraphs") return;
-    const paras = S.splitParagraphs(editorText());
-    head("paragraphs", "Paragraphs", paras.length);
-    if (paras.length) {
-      list(
-        paras.map((p) => {
-          const record = forParagraph(p);
-          const status = record.status || "open";
-          const copy = record.copy;
-          const unsaved = copy !== undefined && copy !== p.text;
-          return {
-            label: "P" + p.n,
-            text: C.feedbackPreview(p.text, 48),
-            status,
-            unsaved,
-            current: mode === "paragraphs" && p.n === state.ui.reviewP,
-            title: `Paragraph ${p.n}: ${STATUS_LABEL[status]}${unsaved ? ", changed but not yet in your draft" : ""}`,
-            go: () => goToParagraph(p.n),
-          };
-        })
-      );
-    }
-  }
-
-  function setReviewMode(mode) {
-    state.ui.reviewMode = mode;
-    updateMsg("");
-    saveSoon();
-    renderReview();
-    $("dd-review-content").scrollTop = 0;
   }
 
   /* Big Previous and Next buttons with the place between them, for sentences and paragraphs. */
@@ -3782,155 +3596,6 @@
     );
   }
 
-  /* The review picker and the tutor's overview (first focus, patterns), for the Overview tab. */
-  function reviewTop(model, f) {
-    const box = el("div", "dd-rv-top");
-    const r = model.parsed;
-    const list = reviewSteps().filter((x) => !x.setAside || x === f);
-    const p = el("p", "dd-rv-using");
-    if (list.length > 1) {
-      p.innerHTML = '<label>Review <select></select></label>';
-      const sel = p.querySelector("select");
-      const waiting = new Map();
-      for (const it of pendingChanges().filter(e => e.f)) waiting.set(it.f.id, (waiting.get(it.f.id) || 0) + 1);
-      for (const x of list.slice().reverse())
-        sel.add(new Option(`${reviewLabel(x)}${x.setAside ? " (set aside)" : replacedBy(x) ? " (replaced)" : ""}${waiting.get(x.id) ? ` (${waiting.get(x.id)} waiting)` : ""}`, x.id));
-      sel.value = f.id;
-      sel.addEventListener("change", () => {
-        state.ui.reviewId = sel.value;
-        state.ui.reviewN = 0;
-        saveSoon();
-        renderReview();
-      });
-    } else p.innerHTML = `<span>${C.escapeHtml(reviewLabel(f))}</span>`;
-    box.appendChild(p);
-    const moved = movedSince(aboutVersion(f));
-    if (moved) box.appendChild(el("p", "dd-small", C.escapeHtml(moved) + " Sentences marked “Changed” below show your draft as it is now."));
-    // An older review, once a newer one exists (O5).
-    const newer = replacedBy(f);
-    const row = el("div", "dd-h-actions");
-    if (f.setAside) {
-      box.appendChild(el("p", "dd-note dd-note-warn", "You set this review aside."));
-      button(row, "Bring it back", () => setReviewAside(f, false));
-    } else {
-      if (newer) {
-        box.appendChild(
-          el(
-            "p",
-            "dd-note",
-            `Replaced by your ${C.escapeHtml(reviewLabel(newer))}. Sentences that review checked again are shown as <strong>Cleared</strong> (no mistake found) or <strong>Marked again</strong> (work on them there).`
-          )
-        );
-        button(row, "Open the newer review", () => {
-          state.ui.reviewId = newer.id;
-          state.ui.reviewN = 0;
-          saveSoon();
-          renderReview();
-        });
-      }
-      button(row, "Set this review aside…", () => setReviewAside(f, true));
-    }
-    box.appendChild(row);
-    let html = "";
-    if (r.firstFocus) html += `<p><strong>First focus:</strong> ${C.escapeHtml(r.firstFocus)}</p>`;
-    if (r.patterns.length) html += `<p><strong>Patterns:</strong> ${r.patterns.map((x) => `${C.escapeHtml(x.type)} ${x.count}`).join(", ")}</p>`;
-    if (r.meaning) html += `<p><strong>Most affects meaning:</strong> ${C.escapeHtml(r.meaning)}</p>`;
-    if (!model.sent || !Array.isArray(model.sent.sentences))
-      html +=
-        '<p class="dd-small">This reply is not linked to a prompt sent from Draft Desk, so the sentences come from the tutor\'s own copies. Check each one against your draft.</p>';
-    box.insertAdjacentHTML("beforeend", html);
-    return box;
-  }
-
-  /* Overview: what the tutor found, and every sentence it marked; choose one to correct it. */
-  function renderOverview(body) {
-    body.innerHTML = "";
-    const f = currentReviewStep();
-
-    if (!f) {
-      $("dd-review-progress").textContent = "";
-      body.appendChild(
-        el(
-          "p",
-          "dd-empty",
-          "No sentence review yet. In <strong>Ask tutor</strong>, choose <strong>WT4-S Find My Mistakes, sentence by sentence</strong>, and bring the reply back in <strong>Paste reply</strong>. You can rewrite paragraphs without one: choose <strong>Paragraphs</strong> above."
-        )
-      );
-      return;
-    }
-    const model = reviewModel(f);
-    f.review = f.review || {};
-    $("dd-review-progress").textContent = sentenceProgress(f, model);
-    body.appendChild(reviewTop(model, f));
-    if (model.sent?.job?.groups) {
-      const records = Object.values(model.sent.job.records);
-      const mistakes = records.flatMap((r) => r.mistakes);
-      const summary = el("p", "dd-small");
-      summary.textContent = (records.length === model.sent.sentences.length ? "" : "Partial review / ") + records.length + " of " + model.sent.sentences.length + " checked / " + mistakes.length + " mistakes";
-      body.append(summary);
-      const row = el("div", "dd-h-actions");
-      button(row, "Full report", () => {
-        const d = popup("Sentence report", "<pre></pre>");
-        d.querySelector("pre").textContent = f.text;
-        d.add("Close", () => d.close());
-      });
-      for (const type of new Set(mistakes.map((m) => m.type))) {
-        button(row, type + " (" + mistakes.filter((m) => m.type === type).length + ")", () => {
-          const cards = model.cards.filter((c) => c.mistakes.some((m) => m.type === type));
-          if (cards.length) goToSentence((cards.find((c) => c.n > state.ui.reviewN) || cards[0]).n);
-        });
-      }
-      body.append(row);
-    }
-    if (!model.cards.length) {
-      body.appendChild(el("p", "dd-empty", model.parsed.noMistakes ? "The tutor found no mistakes in the sentences checked." : "The tutor's reply listed no sentences with mistakes."));
-    } else {
-      const start = el("div", "dd-ov-start");
-      const docNow = editorText();
-      const next = model.cards.find((c) => stillToDo(f, c, docNow));
-      const go = el("button", "dd-btn dd-btn-primary dd-btn-big", next ? (next === model.cards[0] ? "Start correcting" : `Carry on at sentence ${next.n}`) : "Look through the sentences again");
-      go.type = "button";
-      go.dataset.icon = "next";
-      go.addEventListener("click", () => goToSentence((next || model.cards[0]).n));
-      start.append(go, el("span", "dd-small", `${model.cards.length} sentence${model.cards.length === 1 ? "" : "s"} with mistakes. Choose one below to go straight to it.`));
-      body.appendChild(start);
-      const ol = el("ol", "dd-ov-list");
-      const doc = editorText();
-      for (const c of model.cards) {
-        const e = f.review[c.n] || {};
-        const status = e.status || "open";
-        const later = status === "open" ? laterVerdict(f, c, e, doc) : null;
-        const moved = status === "open" && !later ? sentenceMoved(model, c, e, doc) : "";
-        const li = el("li");
-        const b = el("button", "dd-ov-item");
-        b.type = "button";
-        b.dataset.status = status;
-        b.innerHTML =
-          `<span class="dd-ov-n">S${c.n}</span>` +
-          `<span class="dd-ov-text">${markedHtml(c.original, c.mistakes)}</span>` +
-          `<span class="dd-ov-meta">${later ? `<span class="dd-rv-pill ${later.kind === "cleared" ? "dd-pill-cleared" : "dd-pill-changed"}" title="Your ${C.escapeHtml(reviewLabel(later.f))} ${later.kind === "cleared" ? "found no mistake in it" : "marked it again"}">${later.kind === "cleared" ? "Cleared" : "Marked again"}</span> ` : ""}${moved ? `<span class="dd-rv-pill dd-pill-changed" title="This sentence is ${moved}">${moved.startsWith("no") ? "Not in draft" : "Changed"}</span> ` : ""}<span class="dd-rv-pill">${STATUS_LABEL[status]}</span> ${c.mistakes.length} mistake${c.mistakes.length === 1 ? "" : "s"}${hasUnsaved(e, c) ? ' <span class="dd-ed-unsaved">Not in your draft yet</span>' : ""}</span>`;
-        b.addEventListener("click", () => goToSentence(c.n));
-        li.appendChild(b);
-        ol.appendChild(li);
-      }
-      body.appendChild(ol);
-    }
-    if (model.unmatched.length) {
-      const box = el("div", "dd-rv-top");
-      box.innerHTML =
-        "<p><strong>Notes Draft Desk could not match to one of your sentences</strong></p>" +
-        model.unmatched.map((it) => `<p class="dd-small">S${it.n}${it.sentence ? `: “${C.escapeHtml(it.sentence)}”` : ""}</p>` + mistakesHtml(it.mistakes)).join("");
-      body.appendChild(box);
-    }
-    if (window.DraftDeskIcons && window.DraftDeskIcons.apply) window.DraftDeskIcons.apply(body);
-  }
-
-  function sentenceProgress(f, model) {
-    const t = S.tally(model.cards.map((c) => (f.review[c.n] || {}).status));
-    const done = (t.fixed || 0) + (t.kept || 0);
-    return model.cards.length ? `${done} of ${model.cards.length} completed · ${t.unsure || 0} for later · ${t.skipped || 0} skipped` : "";
-  }
-
   // ---- the sentence editor: one sentence at a time.
   // entry = f.review[n] = { status, draft, revised, applied, original, time }
   //   draft: unsaved edit (kept between visits); revised: the version saved into the draft.
@@ -3956,45 +3621,18 @@
     return card.start >= 0 ? (model.sent ? model.sent.offset || 0 : 0) + card.start : 0;
   }
 
-  function renderSentenceReview(overview) {
-    const body = $("dd-review-body");
-    body.innerHTML = "";
-    const f = currentReviewStep();
-    const model = reviewModel(f);
-    f.review = f.review || {};
-    const summary = el("details", "dd-lesson", "<summary>Review summary</summary>");
-    if (liveReviews().length > 1) summary.querySelector("summary").textContent += " and earlier reviews";
-    const changed = movedSince(aboutVersion(f));
-    if (changed) body.append(el("p", "dd-small dd-fb-moved", C.escapeHtml(changed)));
-    summary.open = overview || !model.cards.length;
-    const content = el("div");
-    summary.append(content);
-    renderOverview(content);
-    body.append(summary);
-    if (!model.cards.length) return;
-    let card = model.cards.find((c) => c.n === state.ui.reviewN);
-    if (!card) {
-      card = model.cards.find(c => stillToDo(f, c, editorText())) || model.cards[0];
-      state.ui.reviewN = card.n;
-    }
-    const i = model.cards.indexOf(card);
-    const go = (j) => goToSentence(model.cards[j].n);
-    body.appendChild(stepNav("Sentences", i, model.cards.length, go));
-    body.appendChild(sentenceEditor(f, model, card));
-
+  function goToSentence(n) {
+    state.ui.reviewN = currentReviewStep().correctionN = n;
+    updateMsg("");
+    renderReview();
+    $("dd-review-content").scrollTop = 0;
+    saveSoon();
   }
 
-  function goToSentence(n) {
-    state.ui.reviewN = n;
-    $("dd-review-content").scrollTop = 0;
-    if (state.ui.reviewMode !== "sentences") {
-      state.ui.reviewMode = "sentences";
-      $("dd-review-content").scrollTop = 0;
-    }
-    saveSoon();
-    renderReview();
-    const box = document.querySelector(".dd-ed-box");
-    if (box) box.focus();
+  function advanceCorrection(f, model, card) {
+    const i = model.cards.indexOf(card);
+    const next = [...model.cards.slice(i+1), ...model.cards.slice(0,i)].find(c => !complete(f.review[c.n]));
+    goToSentence(next?.n ?? card.n);
   }
 
   function sentenceEditor(f, model, card) {
@@ -4040,13 +3678,6 @@
     if (later) {
       const note = el("div", "dd-note");
       note.innerHTML = `<p>Your ${C.escapeHtml(reviewLabel(later.f))} ${later.kind === "cleared" ? "checked this sentence again and found no mistake in it." : `marked this sentence again, as S${later.n}. Work on it there.`}</p>`;
-      button(note, "Open the newer review", () => {
-        state.ui.reviewId = later.f.id;
-        state.ui.reviewN = later.kind === "again" ? later.n : 0;
-        state.ui.reviewMode = later.kind === "again" ? "sentences" : "overview";
-        saveSoon();
-        renderReview();
-      });
       main.appendChild(note);
     } else if (moved && status === "open") {
       const note = el("div", "dd-note dd-note-warn");
@@ -4056,14 +3687,7 @@
           "<p>This sentence has changed in your draft since the review. " + (entry.draft === undefined ? "The box shows it as it is now" : "The box keeps your unfinished edit") +
           (left.length ? "." : ", and the highlighted words are no longer in it.") +
           "</p>";
-        if (!left.length && entry.draft === undefined) {
-          const b = el("button", "dd-btn dd-btn-small", "Mark as fixed");
-          b.type = "button";
-          b.title = "Record this sentence as corrected, with your draft's sentence as it is now";
-          b.addEventListener("click", () => sentenceAction(f, model, card, "fixed-by-hand", () => now.text));
-          note.appendChild(b);
-        }
-      } else note.innerHTML = "<p>Draft Desk cannot find this sentence in your draft any more. If you rewrote or removed it, choose Skip.</p>";
+      } else note.innerHTML = "<p>Draft Desk cannot find this sentence in your draft any more. If you rewrote or removed it, choose Mark as complete.</p>";
       main.appendChild(note);
     }
     const label = el("p", "dd-ed-label");
@@ -4109,38 +3733,42 @@
       if (chip) chip.classList.toggle("dd-unsaved", !unsavedTag.hidden);
     };
     box.addEventListener("input", () => {
-      lastEdit = null;
       updateMsg("");
       const prev = f.review[card.n] || {};
-      f.review[card.n] = { ...prev, draft: readBox(), base: prev.draft === undefined ? value : baseVersion(prev, card), status: "open", held: false };
-      main.querySelector(".dd-rv-pill").textContent = "Editing";
+      const base = prev.draft === undefined ? value : baseVersion(prev, card);
+      const dirty = norm(readBox()) !== norm(base);
+      f.review[card.n] = { ...prev, draft: readBox(), base, status: dirty ? "open" : entry.status || "open", held: false };
+      main.querySelector(".dd-rv-pill").textContent = dirty ? "Editing" : STATUS_LABEL[entry.status || "open"];
       saveSoon();
       refreshUnsaved();
-      renderPending();
+      refreshActions();
+      renderRail();
+      $("dd-review-progress").textContent = correctionProgress(f).text;
+      const summary = $("dd-review-body").querySelector(".dd-correction-done");
+      if (summary) summary.hidden = !correctionProgress(f).all;
     });
 
     const actions = el("div", "dd-rv-actions dd-ed-actions");
-    actions.innerHTML =
-      '<button type="button" class="dd-btn" data-act="undo">Reset</button>' +
-      (entry.applied ? '<button type="button" class="dd-btn" data-act="original">Revert to my original sentence</button>' : "") +
-      '<span class="dd-ed-gap"></span>' +
-      '<button type="button" class="dd-btn dd-btn-quiet" data-act="unsure">Come back later</button>' +
-      '<button type="button" class="dd-btn dd-btn-quiet" data-act="skipped">Skip</button>';
-    const msg = el("p", "dd-rv-msg");
-    msg.setAttribute("role", "status");
-    msg.setAttribute("aria-live", "polite");
-    if (status === "fixed" && entry.applied === false) {
-      msg.textContent = "Draft Desk could not find this sentence in your draft, so it did not change it. Copy your sentence and put it in yourself.";
-      msg.classList.add("dd-bad");
-    }
-    actions.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-act]");
-      if (b) sentenceAction(f, model, card, b.dataset.act);
+    const update = button(actions, "Update draft", () => updateSentence(f, model, card), true);
+    update.dataset.applyNext = "";
+    const mark = button(actions, "Mark as complete", async () => {
+      const e = f.review[card.n] || {};
+      if (hasUnsaved(e,card) && !await askFirst("Complete without updating the draft?",
+          "Your draft will stay as it is. This will discard the edit in this box.", "Discard edit and complete")) return;
+      const applied = !!e.applied;
+      f.review[card.n] = { status: applied ? "fixed" : "kept", original: card.original,
+        ...(applied ? {applied:true, revised:e.revised, byHand:e.byHand} : {}), time:new Date().toISOString() };
+      touch();
+      saveNow();
+      advanceCorrection(f, model, card);
     });
-    const next = model.cards.slice(model.cards.indexOf(card)+1).find(c => stillToDo(f,c,editorText()));
-    button(actions, entry.applied ? "Keep current" : "Keep original", () => sentenceAction(f, model, card, "kept"));
-    editButtons(actions, "S" + card.n, next ? () => goToSentence(next.n) : null);
-    main.append(actions, msg);
+    function refreshActions() {
+      const e = f.review[card.n] || {};
+      update.disabled = !hasUnsaved(e,card) || !readBox().trim();
+      mark.disabled = complete(e);
+    }
+    refreshActions();
+    main.append(actions);
 
     // ---- right: the tutor's information on each mistake
     const info = el("aside", "dd-ed-info");
@@ -4170,7 +3798,7 @@
     );
 
     wrap.append(main, info);
-    setTimeout(refreshUnsaved, 0);
+    unsavedTag.hidden = !hasUnsaved(entry, card);
     return wrap;
   }
 
@@ -4190,33 +3818,6 @@
     if (!inContext || !model.sent || card.start < 0) return { before: "", after: "" };
     const p = S.paragraphAround(model.sent.text, card.start, card.end);
     return { before: p.before, after: p.after };
-  }
-
-  function sentenceAction(f, model, card, act, readBox) {
-    const entry = { ...f.review[card.n] };
-    lastEdit = null;
-    if (act === "undo" || act === "kept") {
-      delete entry.draft;
-      delete entry.base;
-      entry.status = entry.applied ? "fixed" : act === "kept" ? "kept" : "open";
-    } else if (act === "original") {
-      entry.base = entry.revised;
-      entry.draft = card.original;
-      entry.status = "open";
-    } else if (act === "fixed-by-hand") {
-      Object.assign(entry, { status: "fixed", original: card.original, revised: readBox(), applied: true, byHand: true });
-      delete entry.base;
-      delete entry.draft;
-    } else entry.status = act;
-    entry.held = act === "unsure" || act === "skipped";
-    entry.time = new Date().toISOString();
-    f.review[card.n] = entry;
-    touch();
-    saveNow();
-    renderAll();
-    updateMsg(entry.held ? "Set aside. Your draft is unchanged." : "Your draft is unchanged.");
-    const next = model.cards.slice(model.cards.indexOf(card)+1).find(c => stillToDo(f,c,editorText()));
-    if (next && (entry.held || act === "kept")) goToSentence(next.n);
   }
 
   /* "Explain this mistake more": fill the WT5-E app prompt with this one mistake, copy it,
@@ -4311,150 +3912,6 @@
       download(`explain-mistake-s${card.n}.md`, prompt);
       statusEl.textContent = "Your browser blocked copying, so the prompt was saved as a file. Attach it to your AI chat.";
     }
-  }
-
-  function goToParagraph(n) {
-    state.ui.reviewP = n;
-    setReviewMode("paragraphs");
-    $("dd-review-body").querySelector("textarea:not([readonly])")?.focus();
-  }
-
-  function renderParagraphRewrite() {
-    const body = $("dd-review-body");
-    body.innerHTML = "";
-    const paras = S.splitParagraphs(editorText());
-    const para = paras.find(p => p.n === state.ui.reviewP) || paras[0];
-    $("dd-review-progress").textContent = "";
-    if (!para) {
-      body.append(el("p","dd-empty","Start in Write. Leave a blank line between paragraphs."));
-      button(body,"Go to Write",finishReview,true);
-      return;
-    }
-    state.ui.reviewP = para.n;
-    const completed = paras.filter(p => ["kept","rewritten"].includes(forParagraph(p).status)).length;
-    if (completed) $("dd-review-progress").textContent = `${completed} of ${paras.length} paragraphs completed`;
-    const entry = forParagraph(para);
-    function trackCopy() {
-      if (entry.start !== undefined) return;
-      Object.assign(entry, { start: para.start, text: para.text });
-      recordsForDraft().push(entry);
-    }
-    const related = relatedTo(para);
-    const replies = piece().steps.filter(f => f.type === "feedback" && !f.setAside).reverse();
-    const chosen = replies.find(f => f.id === state.ui.paraReview);
-    const f = state.ui.paraReview === "none" ? null : chosen || related[0] ||
-      replies.find(x => x.kind === "sentence_review" && reviewModel(x).cards.some(c => para.text.includes(c.original)));
-    const mistakes = f?.kind === "sentence_review" ? reviewModel(f).cards
-      .filter(c => para.text.includes(c.original) && !f.review?.[c.n]?.applied).flatMap(c => c.mistakes) : [];
-    const status = entry.status || "open";
-    const nav = stepNav("Paragraphs",para.n-1,paras.length,i => goToParagraph(paras[i].n));
-    body.append(nav);
-    const art = el("section","dd-pw-card");
-    art.dataset.status = status;
-    art.setAttribute("aria-label", "Paragraph " + para.n);
-    const tools = el("div","dd-review-row");
-    const pill = el("span","dd-rv-pill",STATUS_LABEL[status]);
-    tools.append(pill,el("span","dd-bar-gap"));
-    const views = el("div","dd-seg");
-    views.setAttribute("role","group");
-    views.setAttribute("aria-label","Compare your rewrite");
-    tools.append(views);
-    const pair = el("div","dd-rewrite-pair");
-    const original = el("section","dd-original-col",`<h2>Original · ${C.countWords(para.text)} words</h2><p class="dd-rv-original">${mistakes.length ? markedHtml(para.text,mistakes) : C.escapeHtml(para.text)}</p>`);
-    const work = el("div","dd-work-col");
-    const label = el("label","dd-ed-label");
-    const ta = el("textarea","dd-pw-box");
-    label.htmlFor = ta.id = "dd-rw-ta-" + para.n;
-    ta.spellcheck = true;
-    ta.rows = Math.min(18, Math.max(7, Math.ceil(para.text.length / 52)+2));
-    ta.value = entry.copy ?? para.text;
-    work.append(label,ta);
-    const diff = el("section","dd-diff");
-    const notes = el("section","dd-pw-notes");
-    const picker = el("select","dd-reply-picker");
-    picker.id = "dd-para-review";
-    picker.setAttribute("aria-label","Tutor feedback");
-    for (const x of replies) picker.add(new Option((related.includes(x) ? "Related · " : "") +
-      (x.toolTitle || x.toolCode || "Tutor feedback") + " · " + C.fmtDate(x.time), x.id));
-    picker.add(new Option("No feedback", "none"));
-    picker.value = f?.id || "none";
-    picker.onchange = () => {
-      state.ui.paraReview = picker.value;
-      state.ui.paraView = picker.value === "none" ? "original" : "notes";
-      saveSoon();
-      renderReview();
-    };
-    if (replies.length) tools.prepend(picker);
-    if (f) {
-      notes.append(el("h3", "", related.includes(f) ? "Tutor feedback" : "Earlier feedback · check it still applies"));
-      notes.append(el("div","dd-fb-body",f.kind === "sentence_review"
-        ? (mistakes.length ? mistakesHtml(mistakes) : "No matching sentence notes for this paragraph.")
-        : C.renderFeedbackHtml(C.stripShortSummary(f.text,P && P.markers))));
-    }
-    pair.append(original,notes,diff,work);
-    const view = state.ui.paraView === "notes" && !f ? "original" : state.ui.paraView || "original";
-    for (const [name,title] of [["original","Original"],["notes","With feedback"],["diff","Compare"]]) {
-      if (!f && name === "notes") continue;
-      button(views,title,() => { state.ui.paraView = name; saveSoon(); renderReview(); })
-        .setAttribute("aria-pressed",String(view === name));
-    }
-    original.hidden = view !== "original";
-    notes.hidden = view !== "notes";
-    diff.hidden = view !== "diff";
-    const liveDiff = el("details","dd-lesson","<summary>Changes as you type</summary><div class=dd-diff></div>");
-    liveDiff.ontoggle = () => { if (liveDiff.open) refresh(); };
-    const refresh = () => {
-      label.textContent = "Your rewrite · " + C.countWords(ta.value) + " words";
-      if (!diff.hidden || liveDiff.open) {
-        const html = D.diffHtml(D.diffWords(para.text,ta.value));
-        if (!diff.hidden) diff.innerHTML = html;
-        if (liveDiff.open) liveDiff.querySelector(".dd-diff").innerHTML = html;
-      }
-      if (ta.value !== para.text) pill.textContent = entry.held ? "For later" : "Outside draft";
-    };
-    ta.oninput = () => {
-      lastEdit = null;
-      trackCopy();
-      entry.copy = ta.value;
-      entry.status = "open";
-      entry.held = false;
-      pill.textContent = "Editing";
-      updateMsg("");
-      refresh();
-      renderPending();
-      renderRail("paragraphs");
-      saveSoon();
-    };
-    refresh();
-    const actions = el("div","dd-rv-actions dd-ed-actions");
-    const next = para.n < paras.length ? () => goToParagraph(para.n+1) : null;
-    const decide = status => {
-      lastEdit = null;
-      trackCopy();
-      entry.status = status;
-      entry.held = status === "unsure";
-      if (!entry.held) delete entry.copy;
-      if (status !== "open") piece().steps.push({type:"rewrite", id:"r"+Date.now(), time:new Date().toISOString(), status, original:para.text, revised:""});
-      touch();
-      saveNow();
-      renderAll();
-      if (next && status !== "open") next();
-      updateMsg(status === "unsure" ? "Set aside. Your draft is unchanged." : "Your original is unchanged.");
-    };
-    button(actions,"Reset",() => decide("open"));
-    button(actions,"Keep original",() => decide("kept"));
-    button(actions,"Come back later",() => decide("unsure"));
-    actions.append(el("span","dd-bar-gap"));
-    editButtons(actions,"P"+para.n,next);
-    art.append(tools,pair,actions);
-    if (view !== "diff") art.append(liveDiff);
-    if (f && view !== "notes") {
-      const show = el("details","dd-lesson","<summary>Tutor feedback</summary>");
-      notes.hidden = false;
-      show.append(notes);
-      art.append(show);
-    }
-    body.append(art);
   }
 
   // ---------------------------------------------------------------- export / backup
@@ -4668,9 +4125,12 @@
      Drafts). The review is a report in place of the draft. */
   function setTab(tab) {
     if (!TABS.includes(tab) && !PAGES.includes(tab)) tab = "draft";
+    if (tab === "review" && !currentReviewStep()) tab = "feedback";
     if (state.ui.tab === "review" && tab !== "review") endRevision();
 
     const prev = state.ui.tab;
+    const anchor = ((prev === "draft" && tab === "feedback") || (prev === "feedback" && tab === "draft"))
+      ? editor?.readingPosition?.() : null;
     // Read aloud lives in the draft pane: stop it on a page that hides the draft.
     if (reader.on && TAB_VIEW[tab] !== "alone" && TAB_VIEW[tab] !== "side") stopReading(false);
     state.ui.tab = tab;
@@ -4681,7 +4141,7 @@
     main.dataset.view = TAB_VIEW[tab];
     for (const name of TABS) {
       const t = $("dd-tab-" + name);
-      const on = name === tab;
+      const on = name === tab || (tab === "review" && name === "feedback");
       t.setAttribute("aria-selected", String(on));
       t.tabIndex = on || (!TABS.includes(tab) && name === "draft") ? 0 : -1;
     }
@@ -4698,7 +4158,11 @@
       updateMsg("");
       renderReview();
     }
-    if (tab === "feedback" && prev !== tab) renderFeedbackList();
+    if (tab === "feedback" && prev !== tab) {
+      renderFeedbackList();
+      if (prev === "review") restoreFeedback();
+    }
+    if (anchor != null) editor.restorePosition(anchor);
     if (tab === "history") {
       renderCompare();
       renderCopies();
@@ -4716,23 +4180,60 @@
     saveSoon();
   }
 
-  /* Open the Revise tab: "overview", "sentences" or "paragraphs" (opts.at: a place in the
-     draft, to start on the paragraph there). */
-  function openReview(mode, opts) {
-    state.ui.reviewMode = REVIEW_MODES.includes(mode) ? mode : "sentences";
-    if (opts && typeof opts.at === "number") {
-      state.ui.reviewP = 1;
-      const para = S.splitParagraphs(editorText()).find((p) => opts.at >= p.start && opts.at <= p.end + 1);
-      if (para) state.ui.reviewP = para.n;
-    }
-    if (state.ui.bar === "hidden") setBar("full");
-    updateMsg("");
+  let feedbackReturn = null;
+  function openCorrections(f, opener) {
+    const cards = reviewModel(f).cards;
+    if (f.setAside || !cards.length) return;
+    rememberFeedback();
+    feedbackReturn = {id:f.id, top:opener.getBoundingClientRect().top,
+      only:$("dd-main").classList.contains("dd-reading-feedback"), anchor:editor?.readingPosition?.()};
+    state.ui.reviewId = f.id;
+    state.ui.reviewN = f.correctionN || cards.find(c => !complete(f.review?.[c.n]))?.n || cards[0].n;
     setTab("review");
     $("dd-review-content").scrollTop = 0;
+    $("dd-review-finish").focus({preventScroll:true});
+  }
+
+  function restoreFeedback() {
+    const pos = feedbackReturn;
+    feedbackReturn = null;
+    const card = feedbackCards().find(c => c.dataset.reply === pos?.id);
+    if (!card) return;
+    card.open = true;
+    focusFeedback(pos.only);
+    if (!pos.only && pos.anchor != null) editor.restorePosition(pos.anchor);
+    const button = card.querySelector("[data-open-review]") || card.querySelector("summary");
+    $("dd-panel-feedback").scrollTop += button.getBoundingClientRect().top - pos.top;
+    button.focus({preventScroll:true});
+  }
+
+  function savedParagraphs() {
+    if (!piece().rewrite && !piece().revisions) return [];
+    return recordsForDraft().filter(e => e.copy !== undefined && e.copy !== e.text);
+  }
+
+  function showSavedParagraphs() {
+    const d = popup("Saved paragraph copies", "<p>In Write, select the text you want to replace or place your cursor in a paragraph. Open a copy here to compare it with that passage before updating your draft.</p>");
+    for (const entry of savedParagraphs()) {
+      const box = el("section","dd-recovered");
+      const original = el("blockquote");
+      original.textContent = entry.previous ?? entry.text;
+      const copy = el("textarea");
+      copy.readOnly = true;
+      copy.value = entry.copy;
+      copy.setAttribute("aria-label","Saved copy");
+      box.append(original,copy);
+      button(box,"Open in Edit in focus", () => {
+        d.close();
+        editInFocus(entry);
+      });
+      d.querySelector("footer").before(box);
+    }
+    d.add("Close", () => d.close());
   }
 
   // A temporary copy in Write. Keep the exact range, even when wording is repeated.
-  function editInFocus() {
+  function editInFocus(recovered = null) {
     if (!editor) return;
     const draft = piece(), before = editorText();
     const selection = editor.getSelection();
@@ -4756,10 +4257,11 @@
       '<p class="dd-bad" role="alert"></p>', $("dd-main"));
     d.classList.add("dd-edit-focus");
     const copy = d.querySelector("#dd-focus-copy");
-    d.querySelector("#dd-focus-original").value = copy.value = original;
+    d.querySelector("#dd-focus-original").value = original;
+    copy.value = recovered ? recovered.copy : original;
     renderLayoutControls();
     const cancel = async () => {
-      if (copy.value !== original && !await askFirst("Discard your edit?", "Your draft will stay as it was.", "Discard edit")) {
+      if (copy.value !== (recovered?.copy ?? original) && !await askFirst("Discard your edit?", "Your draft will stay as it was.", "Discard edit")) {
         copy.focus();
         return;
       }
@@ -4779,6 +4281,10 @@
         error.textContent = $("dd-update-msg").textContent;
         return;
       }
+      if (recovered) {
+        delete recovered.copy;
+        $("dd-old-copies").hidden = !savedParagraphs().length;
+      }
       endRevision();
       d.close();
       selectWriting(from, from + value.length);
@@ -4795,8 +4301,7 @@
   }
 
   function finishReview() {
-    setTab("draft");
-    if (editor) editor.focus();
+    setTab("feedback");
   }
 
   /* The tab bar: "full" (tabs and ribbon), "tabs" (ribbon collapsed) or "hidden" (just the draft). */
@@ -4824,6 +4329,7 @@
   }
 
   function renderAll() {
+    $("dd-old-copies").hidden = !savedParagraphs().length;
     if (state.ui.tab === "review") renderReview();
     renderFeedbackList();
     renderHistory();
@@ -4924,13 +4430,11 @@
     });
     document.querySelectorAll("[data-match]").forEach((b) =>
       b.addEventListener("click", () => {
-        if (b.dataset.match === "custom" && !piece().feedbackLayout) {
-          $("dd-display").showModal();
-          return;
-        }
+        if (b.dataset.match === "custom" && !piece().feedbackLayout) piece().feedbackLayout = feedbackLayout();
         piece().feedbackStyle = b.dataset.match;
         applyLayout();
         renderLayoutControls();
+        if (b.dataset.match === "custom") $("dd-display").showModal();
         saveSoon();
       })
     );
@@ -4961,24 +4465,24 @@
     });
     $("dd-fold").addEventListener("click", () => setBar("hidden"));
     $("dd-unfold").addEventListener("click", () => setBar("full"));
-    $("dd-edit-focus").addEventListener("mousedown", e => e.preventDefault());
-    $("dd-edit-focus").addEventListener("click", editInFocus);
+    for (const id of ["dd-edit-focus","dd-feedback-edit"]) {
+      $(id).addEventListener("mousedown", e => e.preventDefault());
+      $(id).addEventListener("click", () => editInFocus());
+    }
+    $("dd-old-copies").onclick = showSavedParagraphs;
     $("dd-review-finish").addEventListener("click", finishReview);
-    $("dd-update-draft").addEventListener("click", reviewChanges);
     $("dd-undo-edit").addEventListener("click", undoRevision);
     $("dd-list-toggle").onclick = () => {
       state.ui.hideRevisionList = !state.ui.hideRevisionList;
       renderReview();
       saveSoon();
     };
-    $("dd-batch").onchange = e => { state.ui.batch = e.target.checked; renderReview(); saveSoon(); };
-    document.querySelectorAll("#dd-modes button").forEach(b => b.onclick = () => setReviewMode(b.dataset.mode));
     $("dd-expand-feedback").onclick = () => setAllFeedbackOpen(true);
     $("dd-collapse-feedback").onclick = () => setAllFeedbackOpen(false);
     $("dd-read-feedback").onclick = () => focusFeedback(!$("dd-main").classList.contains("dd-reading-feedback"));
     $("dd-focus-write").onclick = () => setBar("hidden");
-    document.querySelectorAll("[data-display]").forEach(b => b.onclick = () => $("dd-display").showModal());
-    // Alt+Left and Alt+Right: the previous or next sentence or paragraph on the Revise tab.
+
+    // Alt+Left and Alt+Right: the previous or next sentence in this reply.
     document.addEventListener("keydown", (e) => {
       if (document.querySelector("dialog[open]") || state.ui.tab !== "review" || !e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
       const b = document.querySelector(`#dd-review-body .dd-step-nav .dd-step-${e.key === "ArrowLeft" ? "prev" : "next"}`);
@@ -5034,8 +4538,7 @@
       }
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && state.ui.tab === "review" && !open) {
         e.preventDefault();
-        if (state.ui.batch) reviewChanges();
-        else $("dd-review-body").querySelector("[data-apply-next]")?.click();
+        $("dd-review-body").querySelector("[data-apply-next]")?.click();
       }
     });
     document.querySelectorAll('input[name="dd-scope"]').forEach((r) =>

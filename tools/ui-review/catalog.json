@@ -56,24 +56,9 @@
     "draft",
     "better-voices"
   ],
-  "R1": [
-    "Review",
-    "Review overview",
-    "review",
-    "review-overview"
-  ],
-  "R2": [
-    "Review",
-    "Review one sentence",
-    "review",
-    "review-sentences"
-  ],
-  "R3": [
-    "Review",
-    "Revise a paragraph",
-    "review",
-    "review-paragraphs"
-  ],
+  "R1": ["Corrections", "Feedback with corrections", "feedback", "review-feedback"],
+  "R2": ["Corrections", "Correct one sentence", "review", "review-sentences"],
+  "R3": ["Corrections", "Corrections in context", "review", "review-context"],
   "T1": [
     "Tutor",
     "Choose a tool",
