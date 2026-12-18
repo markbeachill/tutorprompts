@@ -67,16 +67,19 @@ jobs:
 
   draft-desk-storage:
     name: Draft Desk storage in Chromium
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 supports Noble. Revisit the runner when upgrading Playwright.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run storage and recovery tests in a fresh browser
-        run: |
-          npm install --no-save --no-package-lock playwright@1.56.1 jsdom@26.1.0
-          node src/draft-desk/test-revisions.cjs
-          npx playwright install --with-deps chromium
-          node src/draft-desk/test-storage-browser.mjs
+      - name: Install test dependencies
+        run: npm install --no-save --no-package-lock playwright@1.56.1 jsdom@26.1.0
+      - name: Test revision workflows in jsdom
+        run: node src/draft-desk/test-revisions.cjs
+      - name: Install Chromium and its system dependencies
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Test storage and recovery in Chromium
+        run: node src/draft-desk/test-storage-browser.mjs
