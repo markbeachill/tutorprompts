@@ -9,6 +9,17 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.23.0", tag: "desktop-v0.23.0", date: "18 December 2026",
+    headline: "Work through sentence corrections directly from Feedback",
+    changes: [
+      "Open corrections from the tutor reply you want to work on. Each reply remembers your progress, so you can pick up where you left off.",
+      "Choose Update draft to use your edited sentence, or Mark as complete to keep the sentence already in your draft.",
+      "Choose Back to feedback to return to the same reply and reading position.",
+      "Find passage brings the paragraph to the top of the draft and keeps it in view when you switch to Write. If the words have changed or appear more than once, you can check the original text beside the reply.",
+      "Choose Feedback only to read replies at full width. Use Customise to adjust the feedback text without changing how your draft looks."
+    ]
+  },
+  {
     version: "0.22.0", tag: "desktop-v0.22.0", date: "18 December 2026",
     headline: "Edit a passage in focus and read several replies together",
     changes: [
