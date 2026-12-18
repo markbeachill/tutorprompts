@@ -2758,7 +2758,7 @@
     focusFeedback(false);
     panel.replaceChildren();
     panel.hidden = !!loc;
-    if (loc) return selectWriting(loc.from, loc.to);
+    if (loc) return revealPassage(loc.from, loc.to);
     const text = editorText(), original = sent.text;
     const first = text.indexOf(original);
     const repeated = first >= 0 && first !== text.lastIndexOf(original);
@@ -2773,7 +2773,7 @@
         at = advance ? text.indexOf(original, at + 1) : first;
         if (at < 0) at = first;
         focusFeedback(false);
-        selectWriting(at, at + original.length);
+        revealPassage(at, at + original.length);
       };
       button(panel, repeated ? "Show first match" : "Show remaining match", () => show(false));
       if (repeated) button(panel, "Next match", () => show(true));
@@ -2781,6 +2781,12 @@
     if (versionByNumber(sent.version)) button(panel, "Compare versions", () => openCompare(sent.version, "now"));
     button(panel, "Close", () => { panel.hidden = true; });
     panel.scrollIntoView({block:"nearest"});
+  }
+
+  function revealPassage(from, to) {
+    const para = S.splitParagraphs(editorText()).find(p => p.start <= from && from < p.end);
+    if (editor.select) editor.select(from, to, para?.start ?? from);
+    else selectWriting(from, to);
   }
 
   function selectWriting(from, to) {

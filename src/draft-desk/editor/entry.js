@@ -131,6 +131,15 @@ export function createCodeMirrorEditor(parent, options = {}) {
       const { from, to } = view.state.selection.main;
       return { from, to, text: view.state.sliceDoc(from, to) };
     },
+    select: (from, to, paragraphStart) => {
+      view.dispatch({
+        selection: { anchor: from, head: to },
+        scrollIntoView: paragraphStart === undefined,
+        effects: paragraphStart === undefined ? [] :
+          EditorView.scrollIntoView(paragraphStart, { y: "start", yMargin: 12 }),
+      });
+      view.focus();
+    },
     applyChange: (c) => {
       view.dispatch({ changes: { from: c.from, to: c.to, insert: c.insert }, selection: { anchor: c.selFrom, head: c.selTo }, scrollIntoView: true, userEvent: "input.format" });
       view.focus();

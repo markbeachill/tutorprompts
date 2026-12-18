@@ -256,6 +256,39 @@ try {
   });
 
   for (const kind of ["plain", "word"]) {
+    await test(kind + " finds the exact passage and scrolls its paragraph to the top", async () => {
+      const context = await browser.newContext();
+      try {
+        const page = await context.newPage();
+        page.on("pageerror", e => errors.push(e.message));
+        const fixture = structuredClone(old);
+        fixture.settings.editor = kind;
+        fixture.ui.tab = "feedback";
+        const p = fixture.pieces[0];
+        const target = "A distinct passage.";
+        const paragraphs = Array.from({length: 100}, (_, i) => "Paragraph " + i + " has some context.");
+        paragraphs[55] += " " + target;
+        p.text = p.steps[0].text = paragraphs.join("\n\n");
+        p.steps.push({type:"sent", id:"s", scope:"selection", version:0, time:p.created, text:target},
+          {type:"feedback", id:"f", kind:"feedback", forSentId:"s", time:p.created, text:"Explain this point."});
+        await page.addInitScript(data => localStorage.setItem("draftDesk.v1", JSON.stringify(data)), fixture);
+        await page.goto(url);
+        await page.getByRole("button", {name:"Feedback only"}).click();
+        await page.getByRole("button", {name:"Find passage"}).click();
+        await page.waitForFunction(expected => {
+          const selection = window.getSelection();
+          const line = selection.anchorNode?.parentElement?.closest(".cm-line, .ProseMirror p");
+          const pane = line?.closest(".cm-scroller, .dd-milkdown");
+          if (!pane || selection.toString() !== expected) return false;
+          const distance = line.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+          return distance >= -1 && distance < 30;
+        }, target, {timeout: 4000});
+        await page.getByRole("button", {name:"Rewrite paragraph"}).click();
+        assert.equal(await page.locator(".dd-work-col textarea").inputValue(), paragraphs[55]);
+        assert.equal(await page.locator("#dd-para-review").inputValue(), "f");
+      } finally { await context.close(); }
+    });
+
     await test(kind + " editor applies and undoes a paragraph without touching its twin", async () => {
       const context = await browser.newContext();
       try {
