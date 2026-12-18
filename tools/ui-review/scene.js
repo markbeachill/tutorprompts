@@ -47,6 +47,8 @@
     piece.text = piece.text.replace("The library stay", "The library stays").replace("leave at six", "leaves at six");
     if (reviewMode) Object.assign(ui, {reviewOpen:true, reviewMode, reviewId:"f2", reviewN:4, reviewP:2, returnTab:"feedback"});
   }
+  // Start the focused edit in prose rather than the document heading.
+  if (action === "dd-edit-focus") piece.text = text.slice(text.indexOf("Students"));
   // D9: the Word-like writing area (Milkdown), with a table and a footnote.
   const word = action === "word-editor";
   if (word) piece.text = text.replace("leaves at six.", "leaves at six.[^1]") + "\n\n| Place | Open until |\n| - | - |\n| Library | 8 pm |\n| Bus station room | 6 pm |\n\n[^1]: Made-up timetable, for this example.";
@@ -107,7 +109,8 @@
     if (tab === "options" && get("dd-level").value !== piece.options.level) throw Error("Sample level missing");
     if (tab === "ask" && get("dd-wiz-content").getBoundingClientRect().bottom > document.querySelector(".dd-wiz-nav").getBoundingClientRect().top + 1) throw Error("Tutor navigation overlaps content");
     if (action === "dd-fold" && Math.abs(get("dd-unfold").offsetTop - get("dd-save").offsetTop) > 5) throw Error("Focus header wrapped");
-    if (get("dd-main").dataset.tab !== (action === "dd-rewrite-beside" ? "review" : tab)) throw Error("Wrong tab");
+    if (action === "dd-edit-focus" && !get("dd-focus-copy")?.offsetWidth) throw Error("Missing focused copy");
+    if (get("dd-main").dataset.tab !== tab) throw Error("Wrong tab");
     if (reviewMode === "overview" && !document.querySelector(".dd-lesson[open]")) throw Error("Missing review summary");
     if (reviewMode && reviewMode !== "overview" && !document.querySelector(`#dd-review-rail [data-review-mode="${reviewMode}"][aria-current="true"]`)) throw Error("Wrong review view");
     if (reviewMode === "sentences" && !document.querySelector(".dd-ed-info .dd-mi")) throw Error("Missing the tutor's information");

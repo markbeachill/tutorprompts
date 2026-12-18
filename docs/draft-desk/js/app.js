@@ -311,7 +311,7 @@
       case "redo": editor.redo(); return true;
       case "selectAll": editor.selectAll(); return true;
       case "snapshot": snapshot("by hand"); return true;
-      case "rewriteBeside": rewriteBesideHere(); return true;
+      case "editFocus": editInFocus(); return true;
       case "readParagraph": startReading("paragraph"); return true;
       case "copy":
       case "cut": {
@@ -1573,7 +1573,7 @@
     return L.effective(state.settings.layout, piece().options.layout);
   }
 
-  /* Font, size, spacing and width controls. Built in three places: the Draft ribbon and
+  /* Font, size, spacing and width controls. Shared by Write, Edit in focus, Display,
      Options (this draft) and Settings (the default for all drafts). */
   function renderLayoutControls() {
     document.querySelectorAll("[data-layout-host]").forEach((host) => {
@@ -1912,11 +1912,11 @@
     parent.append(b);
     return b;
   }
-  function popup(title,markup) {
+  function popup(title,markup,parent=document.body) {
     const d=el("dialog","dd-pop",'<h2></h2>'+markup+'<footer></footer>');
     d.querySelector("h2").textContent=title;
     d.setAttribute("aria-label",title);
-    document.body.append(d);
+    parent.append(d);
     d.addEventListener("close",()=>{if(!d.open)d.remove();});
     d.add=(...args)=>button(d.querySelector("footer"),...args);
     d.showModal();
@@ -3064,7 +3064,7 @@
   // goes into the draft: the AI's words are shown beside it and never inserted.
   //  - Sentence by sentence: for a sentence review reply (WT4-S), one card per sentence with
   //    its mistakes and a box for the student's corrected sentence.
-  //  - Rewrite paragraphs beside the original: the original paragraph, read-only, next to an
+  //  - Rewrite paragraphs: the original paragraph, read-only, above an
   //    editable copy. Works without AI feedback; shows the tutor's notes when a review is loaded.
 
   const REVIEW_MODES = ["overview", "sentences", "paragraphs"];
@@ -3367,7 +3367,7 @@
         undo.sentences.push({ f: e.f, n: e.card.n, old: { ...e.entry } });
         const applied = e.value !== e.card.original;
         e.f.review[e.card.n] = { status: applied ? "fixed" : "open", original: e.card.original, revised: e.value, applied, time };
-      } else {
+      } else if (e.entry) {
         Object.assign(e.entry, { start: e.from, text: e.value, status: "rewritten", held: false });
         delete e.entry.copy;
       }
@@ -4286,7 +4286,7 @@
     }
     pair.append(original,notes,diff,work);
     const view = state.ui.paraView === "notes" && !f ? "original" : state.ui.paraView || "original";
-    for (const [name,title] of [["original","Side by side"],["notes","With feedback"],["diff","Compare"]]) {
+    for (const [name,title] of [["original","Original"],["notes","With feedback"],["diff","Compare"]]) {
       if (!f && name === "notes") continue;
       button(views,title,() => { state.ui.paraView = name; saveSoon(); renderReview(); })
         .setAttribute("aria-pressed",String(view === name));
@@ -4620,12 +4620,67 @@
     $("dd-review-content").scrollTop = 0;
   }
 
-  /* Rewrite paragraph (Write ribbon, editor menu): the paragraph where the cursor is. */
-  function rewriteBesideHere() {
-    const at = editor ? editor.getSelection().from : undefined;
-    state.ui.paraReview = "";
-    state.ui.paraView = "original";
-    openReview("paragraphs", { at });
+  // A temporary copy in Write. Keep the exact range, even when wording is repeated.
+  function editInFocus() {
+    if (!editor) return;
+    const draft = piece(), before = editorText();
+    const selection = editor.getSelection();
+    let { from, to } = selection;
+    if (from === to) {
+      const para = S.splitParagraphs(before).find(p => from >= p.start && from <= p.end);
+      if (!para) return toast("Select some text or place the cursor in a paragraph first.");
+      from = para.start;
+      to = para.end;
+    }
+    const original = before.slice(from, to);
+    if (!original.trim()) return toast("Select some words to edit.");
+    const count = C.countWords(original);
+    const words = n => C.formatNumber(n) + (n === 1 ? " word" : " words");
+    const d = popup("Edit in focus",
+      '<div class="dd-layout" data-layout-host="focus"></div>' +
+      '<label for="dd-focus-original">Original · ' + words(count) + '</label>' +
+      '<textarea id="dd-focus-original" readonly rows="4"></textarea>' +
+      '<label for="dd-focus-copy">Your copy · <span aria-live="polite"></span></label>' +
+      '<textarea id="dd-focus-copy" spellcheck="true" rows="5" autofocus></textarea>' +
+      '<p class="dd-bad" role="alert"></p>', $("dd-main"));
+    d.classList.add("dd-edit-focus");
+    const copy = d.querySelector("#dd-focus-copy");
+    d.querySelector("#dd-focus-original").value = copy.value = original;
+    renderLayoutControls();
+    const cancel = async () => {
+      if (copy.value !== original && !await askFirst("Discard your edit?", "Your draft will stay as it was.", "Discard edit")) {
+        copy.focus();
+        return;
+      }
+      d.close();
+      selectWriting(selection.from, selection.to);
+    };
+    d.oncancel = e => { e.preventDefault(); cancel(); };
+    d.add("Cancel", cancel);
+    const apply = d.add("Replace in draft", () => {
+      const error = d.querySelector('[role="alert"]');
+      if (draft !== piece() || before !== editorText()) {
+        error.textContent = "The draft changed. Copy your edit before closing this window.";
+        return;
+      }
+      const value = copy.value;
+      if (!applyEdits([{ key: "focus", from, to, original, value }])) {
+        error.textContent = $("dd-update-msg").textContent;
+        return;
+      }
+      endRevision();
+      d.close();
+      selectWriting(from, from + value.length);
+    }, true);
+    copy.oninput = () => {
+      const n = C.countWords(copy.value), change = n - count;
+      d.querySelector("label[for=dd-focus-copy] span").textContent = words(n) +
+        (change ? " · " + C.formatNumber(Math.abs(change)) + (change < 0 ? " fewer" : " more") : "");
+      apply.disabled = !copy.value.trim() || copy.value === original;
+    };
+    copy.oninput();
+    copy.focus();
+    copy.setSelectionRange(0, 0);
   }
 
   function finishReview() {
@@ -4785,7 +4840,8 @@
     });
     $("dd-fold").addEventListener("click", () => setBar("hidden"));
     $("dd-unfold").addEventListener("click", () => setBar("full"));
-    $("dd-rewrite-beside").addEventListener("click", rewriteBesideHere);
+    $("dd-edit-focus").addEventListener("mousedown", e => e.preventDefault());
+    $("dd-edit-focus").addEventListener("click", editInFocus);
     $("dd-review-finish").addEventListener("click", finishReview);
     $("dd-update-draft").addEventListener("click", reviewChanges);
     $("dd-undo-edit").addEventListener("click", undoRevision);
