@@ -270,6 +270,12 @@ function click(label,where = "#dd-review-body") {
   setTab("feedback");
   $("dd-expand-feedback").click();
   const olderCard = `[data-reply="${older.id}"]`;
+  click("Work through sentences",'[data-reply="new"]');
+  assert.equal(q(".dd-rv-using select").value,"new");
+  setTab("feedback");
+  click("Work through sentences",olderCard);
+  assert.equal(q(".dd-rv-using select").value,older.id);
+  setTab("feedback");
   click("Set review aside",olderCard);
   click("Set aside","dialog[open]");
   await new Promise(resolve=>setTimeout(resolve,10));

@@ -348,7 +348,16 @@ export async function createMilkdownEditor(parent, options = {}) {
       const b = sel.empty ? a : Math.max(a, pmToMdEnd(m, sel.to));
       applyChange({ from: a, to: b, insert: text, selFrom: a + text.length, selTo: a + text.length });
     },
-    select: (from, to) => select(from, to, true),
+    select: (from, to, paragraphStart) => {
+      select(from, to, paragraphStart === undefined);
+      if (paragraphStart === undefined) return;
+      view.focus();
+      const pos = mdToPm(map(), paragraphStart, view.state.doc.content.size);
+      const top = view.coordsAtPos(pos).top;
+      const match = view.coordsAtPos(view.state.selection.from).bottom;
+      // Keep the selection visible even in a paragraph taller than the viewport.
+      host.scrollTop += Math.max(top - 12, match - host.clientHeight + 12) - host.getBoundingClientRect().top;
+    },
     undo: () => { editor.action(callCommand(undoCommand.key)); view.focus(); },
     redo: () => { editor.action(callCommand(redoCommand.key)); view.focus(); },
     selectAll: () => { view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc))); view.focus(); },
