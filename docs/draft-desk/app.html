@@ -139,17 +139,19 @@
     </div>
     <div class="dd-rb-group" data-feature="draft-redraft">
       <div class="dd-rb-btns">
-        <button type="button" class="dd-btn" data-icon="beside" id="dd-rewrite-beside" title="Rewrite a paragraph yourself, alongside the original. Opens at the paragraph you are in.">Rewrite paragraph</button>
+        <button type="button" class="dd-rbb" data-icon="editCopy" id="dd-edit-focus" title="Edit a copy of the selected text or the paragraph at your cursor.">Edit in focus</button>
         <button type="button" class="dd-rbb" data-icon="speaker" id="dd-read-aloud" title="Read your draft aloud with your computer's own voice, highlighting each sentence. It starts at your cursor, or reads what you have selected. Nothing is sent.">Read aloud</button>
       </div>
       <span class="dd-rb-cap">Revise</span>
     </div>
     <div class="dd-rb-group dd-rb-display" data-feature="draft-screen">
-      <div class="dd-rb-btns">
-        <button type="button" class="dd-btn" data-display>Display</button>
-        <button type="button" class="dd-btn" id="dd-focus-write">Focus</button>
+      <div class="dd-display-row">
+        <div class="dd-layout" data-layout-host="write"></div>
+        <div class="dd-rb-btns">
+          <button type="button" class="dd-rbb" data-icon="focus" id="dd-focus-write" title="Hide the ribbon and tabs to focus on the whole draft">Focus</button>
+        </div>
       </div>
-      <span class="dd-rb-cap">Screen only</span>
+      <span class="dd-rb-cap">Display · screen only</span>
     </div>
     <div class="dd-rb-group dd-rb-end">
       <div class="dd-rb-btns"><span class="dd-count" id="dd-count" aria-live="polite"></span></div>
@@ -221,7 +223,7 @@
       <button type="button" role="menuitem" data-cmd="clear">Clear formatting</button>
       <div class="dd-ctx-sep" role="separator"></div>
       <button type="button" role="menuitem" data-cmd="askSelection" data-needs-selection>Ask the tutor about this selection</button>
-      <button type="button" role="menuitem" data-cmd="rewriteBeside">Rewrite this paragraph</button>
+      <button type="button" role="menuitem" data-cmd="editFocus">Edit in focus</button>
       <button type="button" role="menuitem" data-cmd="askParagraph">Ask the tutor about this paragraph</button>
       <button type="button" role="menuitem" data-cmd="related">Show related feedback</button>
       <button type="button" role="menuitem" data-cmd="readParagraph">Read this paragraph aloud</button>

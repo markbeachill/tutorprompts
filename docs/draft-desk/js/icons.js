@@ -29,6 +29,8 @@
     trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
     undo: "M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3",
     redo: "M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3",
+    focus: "M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5M8 10h8M8 14h8",
+    editCopy: "M4 4h16v6H4zM4 14h8M4 18h5M12 20l1-4 6-6 3 3-6 6z",
     beside: "M4 4h7v16H4zM13 4h7v16h-7zM15 8h3M15 12h3M15 16h2M6 8h3M6 12h3M6 16h2",
     compare: "M4 7h12M12 3l4 4-4 4M20 17H8M12 13l-4 4 4 4",
     compareTwo: "M3 4h7v16H3zM14 4h7v16h-7zM5 8h3M16 8h3M5 12h3M16 12h3",

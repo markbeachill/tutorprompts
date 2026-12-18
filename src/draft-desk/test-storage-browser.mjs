@@ -232,6 +232,23 @@ try {
         await page.click("#dd-undo-edit");
         await page.click("#dd-review-finish");
         assert.doesNotMatch(await writing.innerText(), /New wording/);
+
+        // Write should edit only the selected word, even when the paragraph is repeated.
+        await writing.click();
+        await page.keyboard.press("Control+Home");
+        for (let i = 0; i < 5; i++) await page.keyboard.press("Shift+ArrowRight");
+        const edit = page.locator("#dd-edit-focus");
+        assert.equal((await edit.boundingBox()).height, (await page.locator("#dd-focus-write").boundingBox()).height);
+        await edit.click();
+        const top = page.locator("#dd-focus-original"), copy = page.locator("#dd-focus-copy");
+        assert.equal(await top.inputValue(), "First");
+        assert.equal(await copy.inputValue(), "First");
+        const rect = await top.boundingBox();
+        assert.ok((await copy.boundingBox()).y >= rect.y + rect.height);
+        await copy.fill("Opening");
+        await page.getByRole("button", { name: "Replace in draft" }).click();
+        await copy.waitFor({ state: "detached" });
+        assert.match(await writing.innerText(), /Opening paragraph\.\s+First paragraph\./);
       } finally { await context.close(); }
     });
   }

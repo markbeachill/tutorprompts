@@ -35,12 +35,12 @@
     { id: "file-record", where: "File", name: "Record: AI-use record, analysis report, delete this draft" },
     // ── Draft ──
     { id: "draft-format", where: "Write", name: "Format: bold, italic, headings, lists" },
-    { id: "draft-redraft", where: "Write", name: "Revise: rewrite paragraph, read aloud" },
+    { id: "draft-redraft", where: "Write", name: "Revise: edit in focus, read aloud" },
     // ── Ask tutor ──
     { id: "ask-extras", where: "Ask tutor", name: "Extras for a request: short summary, earlier summary, paragraph numbers" },
     // ── Drafts page ──
     { id: "drafts-backup", where: "Drafts page", name: "Back up all drafts, restore a backup" },
-    { id: "draft-screen", where: "Write", name: "Screen only: font, size, line spacing, width" },
+    { id: "draft-screen", where: "Write", name: "Display: font, size, line spacing, width" },
     // ── Versions ──
     { id: "history-versions", where: "Versions", name: "Versions: save, compare (and save a comparison as a web page), go back" },
     { id: "history-history", where: "Versions", name: "History: show history, view or download the AI-use record, analysis report" },

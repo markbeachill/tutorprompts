@@ -711,7 +711,7 @@ body.dd-sending #dd-send-status::before { content: ""; display: inline-block; wi
 .dd-rbb.dd-file { position: relative; }
 .dd-rbb.dd-file input { display: block; position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 /* Screen only: font, size, spacing and width in two rows, labels lined up */
-.dd-rb-display .dd-rb-btns { gap: 12px; }
+.dd-display-row { display: flex; gap: 12px; align-items: center; }
 .dd-ribbon .dd-layout { display: grid; grid-template-columns: auto auto; grid-auto-rows: 30px; gap: 4px 16px; align-items: center; }
 .dd-ribbon .dd-lay { justify-content: flex-end; font-size: 0.78rem; font-weight: 500; color: var(--rb-cap); }
 .dd-ribbon .dd-lay select { font-size: 0.82rem; padding: 0 6px; max-width: 190px; }
@@ -1077,17 +1077,30 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 #dd-display .dd-layout, #dd-display form { margin: 1em 0; }
 #dd-display .dd-seg, #dd-modes, .dd-pw-card .dd-seg { flex-wrap: wrap; }
 #dd-display form { text-align: right; }
-#dd-rewrite-beside { max-width: 8em; white-space: normal; }
+/* Both passages use the same measure and type so line breaks are comparable. */
+.dd-pop.dd-edit-focus { width: 96vw; max-width: var(--dd-box); max-height: 96vh; padding: clamp(12px, 2vw, 26px); }
+.dd-edit-focus::backdrop { background: var(--bg); }
+.dd-edit-focus .dd-layout { margin-bottom: 1rem; }
+.dd-edit-focus label { font-weight: 600; }
+.dd-edit-focus textarea {
+  display: block; box-sizing: border-box; width: 100%; padding: .65em .85em;
+  font-family: var(--dd-font); font-size: var(--dd-fs); line-height: var(--dd-lh);
+  field-sizing: content; min-height: 4lh; max-height: 32vh; resize: vertical; overflow-y: auto; scrollbar-gutter: stable; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius);
+}
+.dd-edit-focus textarea[readonly] { background: var(--soft); }
+.dd-edit-focus footer { justify-content: flex-end; }
+.dd-edit-focus [role="alert"]:empty { display: none; }
 .dd-review-wrap:has(.dd-review-rail[hidden]) { grid-template-columns: minmax(0,1fr); padding-left: 18px; }
 .dd-review-lead:empty, .dd-update-row:has(#dd-pending:empty):has(#dd-review-progress:empty) { display:none; }
 .dd-review-body { padding-top: 12px; grid-template-columns: minmax(0,1fr); }
 .dd-review-head .dd-review-row { gap: 6px 10px; }
 .dd-review-row label { display: inline-flex; gap: 5px; align-items: center; }
-.dd-rewrite-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; }
+.dd-rewrite-pair { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; align-items: start; }
 .dd-rewrite-pair > * { min-width: 0; overflow-wrap: anywhere; }
 .dd-original-col, .dd-rewrite-pair .dd-diff { padding: 12px 16px; background: var(--bg); border-radius: var(--radius); }
 .dd-original-col h2, .dd-work-col label { display:block; font-size: .9rem; color:var(--muted); margin:0 0 10px; }
-.dd-original-col .dd-rv-original, .dd-work-col textarea { font-size: 1.1rem; line-height: 1.7; }
+.dd-original-col .dd-rv-original, .dd-work-col textarea { font-family: var(--dd-font); font-size: var(--dd-fs); line-height: var(--dd-lh); }
 .dd-work-col textarea { resize:vertical; min-height: 12em; }
 .dd-lesson, .dd-recovered { border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); padding:10px 14px; }
 .dd-lesson summary,.dd-recovered summary,.dd-fb-more summary { cursor:pointer; font-weight:600; }
@@ -1107,7 +1120,6 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-ed-actions .dd-btn-primary { margin-left:auto; }
 .dd-pop > p { white-space:pre-wrap; overflow-wrap:anywhere; }
 @media(max-width: 960px) {
-  .dd-rewrite-pair { grid-template-columns:minmax(0,1fr); }
   .dd-review-head .dd-review-row { gap:4px; }
   .dd-review-head .dd-btn { padding:5px 8px; font-size:.82rem; }
   .dd-review-head .dd-pane-title { font-size:1rem; }
