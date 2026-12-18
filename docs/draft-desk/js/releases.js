@@ -9,6 +9,16 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.22.0", tag: "desktop-v0.22.0", date: "18 December 2026",
+    headline: "Edit a passage in focus and read several replies together",
+    changes: [
+      "In Write, select some text or put the cursor in a paragraph. Choose Edit in focus to work on a copy below the original and see how many words you cut or add.",
+      "Choose Replace in draft to read your edit in context. You can adjust the font, size, spacing and width while you work.",
+      "Feedback shows every reply heading, newest first. Open several replies together or collapse them to scan the previews. Draft Desk remembers which ones you left open.",
+      "Read sentence explanations and grammar notes directly in Feedback. Choose Focus on feedback to read at full width, then Show draft to return to your writing."
+    ]
+  },
+  {
     version: "0.21.0", tag: "desktop-v0.21.0", date: "18 December 2026",
     headline: "Write, read feedback and revise in one place",
     changes: [
