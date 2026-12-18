@@ -9,6 +9,14 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.18.1", tag: "v0.18.1", date: "18 December 2026", minor: true,
+    headline: "Minor updates: clearer save messages and safer retries",
+    changes: [
+      "Draft Desk now waits for storage to confirm your changes before showing Saved.",
+      "If saving fails, the next save tries again with your latest changes, even if you have switched drafts."
+    ]
+  },
+  {
     version: "0.18.0", tag: "v0.18.0", date: "17 December 2026",
     headline: "Much more room for your drafts, safer saving and one-file drafts",
     changes: [

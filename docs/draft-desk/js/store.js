@@ -216,7 +216,7 @@
     const store = {
       kind: "local",
       db: null,
-      written: new Map(), // what is saved, as far as this window knows
+      written: new Map(), // latest requested state, including unconfirmed changes
       unconfirmed: new Map(), // key -> text or null (delete), written but not yet confirmed
       problem: "",
       moved: false,
@@ -241,7 +241,10 @@
         try {
           const ops = JSON.parse(pending);
           apply(recs, ops);
+          // A failed recovery must be retried even if the draft stays unchanged.
+          remember(store, ops);
           await idbWrite(db, "records", ops);
+          store.unconfirmed.clear();
           lsRemove(PENDING_KEY);
         } catch (e) { /* tried again next time */ }
       }
@@ -320,15 +323,20 @@
       post(store);
       return { ok: true, wrote: 1, done: Promise.resolve() };
     }
-    const ops = diff(store.written, next);
-    if (!ops.put.length && !ops.del.length) return { ok: true, wrote: 0, done: Promise.resolve() };
+    // Each transaction includes all outstanding keys. A newer edit or deletion
+    // supersedes the earlier value, including when the previous write failed.
+    remember(store, diff(store.written, next));
     store.written = next;
-    for (const [k, v] of ops.put) store.unconfirmed.set(k, v);
-    for (const k of ops.del) store.unconfirmed.set(k, null);
+    if (!store.unconfirmed.size) return { ok: true, wrote: 0, done: Promise.resolve() };
+    const ops = outstanding(store);
+    store.latestWrite = ops;
     const done = idbWrite(store.db, "records", ops).then(() => {
-      for (const [k, v] of ops.put) if (store.unconfirmed.get(k) === v) store.unconfirmed.delete(k);
-      for (const k of ops.del) if (store.unconfirmed.get(k) === null) store.unconfirmed.delete(k);
-      if (!store.unconfirmed.size) lsRemove(PENDING_KEY);
+      // Transactions on this object store run in order. Only the newest batch
+      // can confirm everything, even if a value changed and then changed back.
+      if (store.latestWrite !== ops) return;
+      store.latestWrite = null;
+      store.unconfirmed.clear();
+      lsRemove(PENDING_KEY);
       post(store);
     });
     return { ok: true, wrote: ops.put.length + ops.del.length, done };
@@ -342,9 +350,18 @@
   /* The page is closing: anything not yet confirmed goes to localStorage, which is synchronous. */
   function flushOnClose(store) {
     if (store.kind !== "indexeddb" || !store.unconfirmed.size) return;
+    lsSet(PENDING_KEY, JSON.stringify({ ...outstanding(store), time: new Date().toISOString() }));
+  }
+
+  function remember(store, ops) {
+    for (const [k, v] of ops.put || []) store.unconfirmed.set(k, v);
+    for (const k of ops.del || []) store.unconfirmed.set(k, null);
+  }
+
+  function outstanding(store) {
     const put = [], del = [];
     for (const [k, v] of store.unconfirmed) (v === null ? del : put).push(v === null ? k : [k, v]);
-    lsSet(PENDING_KEY, JSON.stringify({ put, del, time: new Date().toISOString() }));
+    return { put, del };
   }
 
   function post(store) {
