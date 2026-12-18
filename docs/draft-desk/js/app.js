@@ -344,10 +344,14 @@
         }
         const match = relatedTo(para)[0];
         if (!match) { flash("No feedback matched this paragraph."); return true; }
-        selectedReply = match.id;
-        allReplies = false;
-        renderFeedbackList();
         setTab("feedback");
+        const card = feedbackCards().find(c => c.dataset.reply === match.id);
+        if (card) {
+          card.open = true;
+          rememberFeedback();
+          card.querySelector("summary").focus({ preventScroll: true });
+          card.scrollIntoView({ block: "start" });
+        }
         return true;
       }
       case "askSelection":
@@ -612,8 +616,8 @@
     if (saveTimer) saveNow();
     for(const id of ["dd-first","dd-headings","dd-refs"]) $(id).checked=false;
     if (state.ui.tab === "review") endRevision();
-    selectedReply = "";
-    allReplies = false;
+    focusFeedback(false);
+    $("dd-panel-feedback").scrollTop = 0;
     Object.assign(state.ui, {reviewN:0, reviewP:1, reviewId:"", paraReview:"", paraView:"original", reviewMode:"sentences"});
     state.currentPieceId = id;
     saveNow();
@@ -1577,16 +1581,18 @@
      Options (this draft) and Settings (the default for all drafts). */
   function renderLayoutControls() {
     document.querySelectorAll("[data-layout-host]").forEach((host) => {
-      const isDefault = host.dataset.layoutHost === "default";
-      const l = isDefault ? L.effective(state.settings.layout, {}) : pieceLayout();
       const key = host.dataset.layoutHost;
+      const layout = () => key === "default" ? L.effective(state.settings.layout, {}) :
+        key === "feedback" ? L.effective(L.FEEDBACK_STYLE, piece().feedbackLayout) : pieceLayout();
+      const l = layout();
       host.innerHTML =
         `<label class="dd-lay">Font <select data-lay="font">${L.FONTS.map((f) => `<option value="${f.id}"${f.id === l.font ? " selected" : ""}>${C.escapeHtml(f.label)}</option>`).join("")}</select></label>` +
         `<span class="dd-lay">Size <span class="dd-lay-size"><button type="button" class="dd-tb" data-lay-size="-1" aria-label="Smaller text">A&minus;</button>` +
         `<output aria-live="polite">${l.size}%</output><button type="button" class="dd-tb" data-lay-size="1" aria-label="Bigger text">A+</button></span></span>` +
         `<label class="dd-lay">Line spacing <select data-lay="spacing">${L.SPACINGS.map((x) => `<option value="${x.id}"${x.id === l.spacing ? " selected" : ""}>${x.label}</option>`).join("")}</select></label>` +
         `<label class="dd-lay">Width <select data-lay="width">${L.WIDTHS.map((x) => `<option value="${x.id}"${x.id === l.width ? " selected" : ""}>${x.label}</option>`).join("")}</select></label>`;
-      const target = () => (isDefault ? state.settings.layout : piece().options.layout);
+      const target = () => key === "default" ? state.settings.layout :
+        key === "feedback" ? (piece().feedbackLayout ||= {}) : piece().options.layout;
       host.querySelectorAll("select[data-lay]").forEach((sel) =>
         sel.addEventListener("change", () => {
           const v = sel.dataset.lay === "spacing" ? Number(sel.value) : sel.value;
@@ -1596,7 +1602,7 @@
       );
       host.querySelectorAll("button[data-lay-size]").forEach((b) =>
         b.addEventListener("click", () => {
-          const cur = isDefault ? L.effective(state.settings.layout, {}) : pieceLayout();
+          const cur = layout();
           target().size = L.step(cur.size, Number(b.dataset.laySize));
           layoutChanged(key);
         })
@@ -1605,6 +1611,9 @@
   }
 
   function layoutChanged(from) {
+    const o = piece().options;
+    if ((from === "feedback" && o.fbMatch === "draft") ||
+        (from === "piece" && o.fbMatch === "feedback")) o.fbMatch = "default";
     applyLayout();
     saveSoon();
     // Redraw the other controls; keep focus where the student is.
@@ -1620,7 +1629,7 @@
 
   function applyLayout() {
     const vars = L.cssVars(pieceLayout());
-    const fb = L.cssVars(L.FEEDBACK_STYLE);
+    const fb = L.cssVars(L.effective(L.FEEDBACK_STYLE, piece().feedbackLayout));
     const main = $("dd-main");
     for (const [k, v] of Object.entries(vars)) main.style.setProperty(k, v);
     for (const [k, v] of Object.entries(fb)) main.style.setProperty(k.replace("--dd-", "--dd-fb-"), v);
@@ -2646,16 +2655,21 @@
     } else if (review) {
       step.reviewUnread = true; // shown as plain notes
     }
-    for (const f of piece().steps.filter((x) => x.type === "feedback")) fbOpen.set(f.id, false); // older replies fold away
     piece().steps.push(step);
+    openFeedbackStep(step);
     touch();
     saveNow();
     return step;
   }
 
+  function openFeedbackStep(step) {
+    const ids = piece().feedbackOpen;
+    if (Array.isArray(ids) && !ids.includes(step.id)) ids.unshift(step.id);
+  }
+
   function afterFeedbackSaved(step, how) {
-    selectedReply = step.id;
-    allReplies = false;
+    openFeedbackStep(step);
+    $("dd-panel-feedback").scrollTop = 0;
     if (step.kind === "sentence_review") {
       state.ui.reviewId = step.id;
       state.ui.reviewMode = "sentences";
@@ -2675,9 +2689,31 @@
     }
   }
 
-  // Show one selected reply by default. Show all remembers expanded cards for this visit.
-  const fbOpen = new Map();
-  let selectedReply = "", allReplies = false;
+  // Keep independent replies open across tab changes and reloads, per draft.
+  const feedbackCards = () => [...$("dd-feedback-list").querySelectorAll(":scope > .dd-fb")];
+
+  function rememberFeedback() {
+    const open = feedbackCards().filter(c => c.open).map(c => c.dataset.reply);
+    const saved = piece().feedbackOpen;
+    if (Array.isArray(saved) && saved.length === open.length && open.every((id,i) => saved[i] === id)) return;
+    piece().feedbackOpen = open;
+    saveSoon();
+  }
+
+  function focusFeedback(on) {
+    const main = $("dd-main"), toggle = $("dd-read-feedback");
+    if (main.classList.contains("dd-reading-feedback") === on) return;
+    const panel = $("dd-panel-feedback");
+    const edge = panel.querySelector(".dd-feedback-top").getBoundingClientRect().bottom;
+    const anchor = [...panel.querySelectorAll(".dd-fb-head, .dd-fb[open] .dd-fb-body > *")]
+      .find(node => node.getBoundingClientRect().bottom > edge);
+    const top = anchor?.getBoundingClientRect().top;
+    main.classList.toggle("dd-reading-feedback", on);
+    if (anchor) panel.scrollTop += anchor.getBoundingClientRect().top - top;
+    toggle.textContent = on ? "Show draft" : "Focus on feedback";
+    toggle.setAttribute("aria-pressed", String(on));
+  }
+
   function passage(sent) {
     if (!sent?.text || sent.scope === "mistake") return null;
     const text = editorText();
@@ -2707,8 +2743,8 @@
 
 
   function setAllFeedbackOpen(open) {
-    for (const f of piece().steps.filter((s) => s.type === "feedback")) fbOpen.set(f.id, open);
-    renderFeedbackList();
+    for (const card of feedbackCards()) card.open = open;
+    rememberFeedback();
   }
 
   function renderFeedbackList() {
@@ -2716,40 +2752,39 @@
     host.innerHTML = "";
     const items = piece().steps.filter((s) => s.type === "feedback").reverse();
     $("dd-feedback-count").textContent = items.length ? String(items.length) : "";
+    $("dd-expand-feedback").hidden = $("dd-collapse-feedback").hidden = items.length < 2;
     if (!items.length) {
       host.innerHTML = '<p class="dd-empty">Choose <strong>Ask tutor</strong> to get feedback. If you use a separate chat, bring the answer back with <strong>Paste reply</strong>.</p>';
       return;
     }
-    if (!items.some(f => f.id === selectedReply)) selectedReply = items[0].id;
-    if (items.length > 1) {
-      const bar = el("div", "dd-fb-bar");
-      const select = el("select", "dd-reply-picker");
-      select.setAttribute("aria-label", "Feedback history");
-      items.forEach((f,i) => select.add(new Option(`${i+1} of ${items.length} · ${f.toolTitle || f.toolCode || "Reply"} · ${C.fmtDate(f.time)}`, f.id)));
-      select.value = selectedReply;
-      select.onchange = () => { selectedReply = select.value; allReplies = false; renderFeedbackList(); };
-      bar.append(select);
-      button(bar, allReplies ? "Selected reply" : "Show all", () => {
-        allReplies = !allReplies;
-        setAllFeedbackOpen(true);
-      });
-      host.append(bar);
-    }
+    const expanded = new Set(Array.isArray(piece().feedbackOpen) ? piece().feedbackOpen : [items[0].id]);
     items.forEach(f => {
-      if (!allReplies && f.id !== selectedReply) return;
       const card = document.createElement("details");
       card.className = "dd-fb" + (f.kind === "summary" ? " dd-fb-summary" : "");
-      card.open = !allReplies || fbOpen.get(f.id) !== false;
-      card.addEventListener("toggle", () => fbOpen.set(f.id, card.open));
+      card.dataset.reply = f.id;
+      card.open = expanded.has(f.id);
+      card.addEventListener("toggle", () => {
+        if (!card.isConnected || card.open === expanded.has(f.id)) return;
+        if (card.open) expanded.add(f.id);
+        else expanded.delete(f.id);
+        rememberFeedback();
+      });
       const label = f.kind === "summary" ? "AI summary of the conversation" : f.kind === "sentence_review" ? "AI sentence review" : "AI tutor feedback";
-      const preview = C.feedbackPreview(f.text);
+      const model = f.kind === "sentence_review" ? reviewModel(f) : null;
+      const preview = C.feedbackPreview(f.shortSummary?.mainPoint || model?.parsed.firstFocus ||
+        model?.parsed.meaning || model?.cards[0]?.mistakes[0]?.explanation ||
+        (model ? (model.parsed.noMistakes ? "No mistakes found." : model.cards[0]?.original || model.unmatched[0]?.sentence) : f.text), 160);
       const sentFor = piece().steps.find((x) => x.id === f.forSentId);
       const aboutV = sentFor && typeof sentFor.version === "number" ? sentFor.version : null;
       const head =
         `<summary class="dd-fb-head"><strong>${C.escapeHtml(f.toolTitle || label)}</strong>` +
+        '<span class="dd-fb-toggle" aria-hidden="true"><span>Expand</span><span>Collapse</span></span>' +
+        '<span class="dd-fb-meta">' +
         (f.toolCode ? ` <span class="dd-code">${C.escapeHtml(f.toolCode)}</span>` : "") +
         (aboutV !== null ? ` <span class="dd-fb-ver" title="The version of your draft this feedback was about">about v${aboutV}</span>` : "") +
         `<time datetime="${C.escapeHtml(f.time)}">${C.escapeHtml(C.fmtDate(f.time))}</time>` +
+        (model ? `<span>${model.cards.length} sentence${model.cards.length === 1 ? "" : "s"} flagged</span>` : "") +
+        "</span>" +
         (preview ? `<span class="dd-fb-preview">${C.escapeHtml(preview)}</span>` : "") +
         "</summary>";
       let notes = "";
@@ -2767,7 +2802,7 @@
           (f.setAside
             ? `You set this review aside. <button type="button" class="dd-btn dd-btn-small" data-bring-back>Bring it back</button></p>`
             : (newer ? `Replaced by your ${C.escapeHtml(reviewLabel(newer))}. ` : "") +
-              `<button type="button" class="dd-btn dd-btn-primary dd-btn-small" data-open-review>Work through sentences</button></p>`);
+              `<button type="button" class="dd-btn dd-btn-small" data-open-review>Work through sentences</button></p>`);
       }
       if (f.reviewUnread) {
         notes +=
@@ -2795,8 +2830,23 @@
       const body = `<div class="dd-fb-body">${C.renderFeedbackHtml(C.stripShortSummary(f.text, P && P.markers))}</div>`;
       card.innerHTML =
         head + notes + (f.kind === "sentence_review" ? `<details class="dd-fb-raw"><summary class="dd-small">Show the reply as pasted</summary>${body}</details>` : body);
-      if (f.kind === "sentence_review") {
-        const model = reviewModel(f);
+      if (model) {
+        const sentences = el("div", "dd-fb-body");
+        const { patterns, meaning, noMistakes } = model.parsed;
+        if (noMistakes && !model.cards.length && !model.unmatched.length) sentences.append(el("p", "", "No mistakes found."));
+        if (meaning) sentences.append(el("p", "", "<strong>Most affects meaning</strong> · " + C.escapeHtml(meaning)));
+        if (patterns.length) sentences.append(el("p", "", "<strong>Patterns</strong> · " +
+          patterns.map(x => C.escapeHtml(x.type) + " (" + x.count + ")").join(", ")));
+        for (const c of model.cards) {
+          sentences.append(el("p", "", markedHtml(c.original, c.mistakes)), el("div", "", mistakesHtml(c.mistakes)));
+        }
+        if (model.unmatched.length) {
+          sentences.append(el("strong", "", "Notes that could not be matched to the draft"));
+          for (const c of model.unmatched) {
+            sentences.append(el("p", "", C.escapeHtml(c.sentence || "Sentence " + c.n)), el("div", "", mistakesHtml(c.mistakes)));
+          }
+        }
+        card.querySelector(".dd-fb-raw").before(sentences);
         if (model.parsed.firstFocus) {
           const focus = el("p", "dd-fb-focus");
           focus.textContent = model.parsed.firstFocus;
@@ -2814,6 +2864,7 @@
         });
       const actions = document.createElement("div");
       actions.className = "dd-fb-actions";
+      if (openBtn) actions.append(openBtn);
       if (!f.setAside) button(actions, "Rewrite paragraph", () => {
         state.ui.paraReview = f.id;
         state.ui.paraView = "notes";
@@ -2825,7 +2876,7 @@
       if (sentFor?.text && sentFor.scope !== "mistake") {
         if (sentFor.scope !== "whole") button(actions, "Find passage", () => {
           const loc = passage(sentFor);
-          if (loc) selectWriting(loc.from, loc.to);
+          if (loc) { focusFeedback(false); selectWriting(loc.from, loc.to); }
           else pasteStatus("The passage changed or appears more than once. See the text you sent.", true);
         });
         button(actions, "Show text I sent", () => tell("Text sent to the tutor", sentFor.text));
@@ -2847,7 +2898,7 @@
       del.addEventListener("click", async () => {
         if (!(await askFirst("Remove this feedback?", "It will be removed from Draft Desk and from your AI-use record. This cannot be undone.", "Remove feedback"))) return;
         piece().steps = piece().steps.filter((s) => s.id !== f.id);
-        fbOpen.delete(f.id);
+        if (Array.isArray(piece().feedbackOpen)) piece().feedbackOpen = piece().feedbackOpen.filter(id => id !== f.id);
         touch();
         saveNow();
         renderAll();
@@ -3653,6 +3704,7 @@
             (m.words ? `<span class="dd-rv-words">“${C.escapeHtml(m.words)}”</span>` : "") +
             (m.correction ? ` → <span class="dd-rv-corr">${C.escapeHtml(m.correction)}</span>` : "") +
             (m.explanation ? `. ${C.escapeHtml(m.explanation)}` : "") +
+            (m.note ? `<div><strong>Grammar note</strong> · ${C.escapeHtml(m.note)}</div>` : "") +
             "</li>"
         )
         .join("") +
@@ -4496,9 +4548,12 @@
   // Width of the draft panel in the both-panel view, as a percentage, kept between visits.
   const SPLIT_MIN = 25, SPLIT_MAX = 75, SPLIT_DEFAULT = 55;
 
+  const splitKey = () => state.ui.tab === "feedback" ? "feedbackSplit" : "split";
+  const defaultSplit = () => state.ui.tab === "feedback" ? 45 : SPLIT_DEFAULT;
+
   function applySplit(pct) {
-    const v = Math.round(Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, Number(pct) || SPLIT_DEFAULT)) * 10) / 10;
-    state.ui.split = v;
+    const v = Math.round(Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, Number(pct) || defaultSplit())) * 10) / 10;
+    state.ui[splitKey()] = v;
     $("dd-main").style.setProperty("--dd-left", v + "%");
     $("dd-splitter").setAttribute("aria-valuenow", String(Math.round(v)));
     $("dd-splitter").setAttribute("aria-valuetext", `Draft ${Math.round(v)}%, tutor ${Math.round(100 - v)}%`);
@@ -4508,7 +4563,7 @@
   function wireSplitter() {
     const bar = $("dd-splitter");
     const main = $("dd-main");
-    applySplit(state.ui.split);
+    applySplit(state.ui[splitKey()]);
     let dragging = false;
     const fromEvent = (e) => {
       const r = main.getBoundingClientRect();
@@ -4535,17 +4590,17 @@
     bar.addEventListener("pointerup", stop);
     bar.addEventListener("pointercancel", stop);
     bar.addEventListener("dblclick", () => {
-      applySplit(SPLIT_DEFAULT);
+      applySplit(defaultSplit());
       saveNow();
     });
     bar.addEventListener("keydown", (e) => {
       const step = e.shiftKey ? 10 : 2;
       let v = null;
-      if (e.key === "ArrowLeft") v = state.ui.split - step;
-      else if (e.key === "ArrowRight") v = state.ui.split + step;
+      if (e.key === "ArrowLeft") v = state.ui[splitKey()] - step;
+      else if (e.key === "ArrowRight") v = state.ui[splitKey()] + step;
       else if (e.key === "Home") v = SPLIT_MIN;
       else if (e.key === "End") v = SPLIT_MAX;
-      else if (e.key === "Enter") v = SPLIT_DEFAULT;
+      else if (e.key === "Enter") v = defaultSplit();
       if (v === null) return;
       e.preventDefault();
       applySplit(v);
@@ -4566,7 +4621,9 @@
     state.ui.tab = tab;
     syncPasteTab();
     const main = $("dd-main");
+    if (tab !== "feedback") focusFeedback(false);
     main.dataset.tab = tab;
+    if (TAB_VIEW[tab] === "side") applySplit(state.ui[splitKey()]);
     main.dataset.view = TAB_VIEW[tab];
     for (const name of TABS) {
       const t = $("dd-tab-" + name);
@@ -4852,6 +4909,9 @@
     };
     $("dd-batch").onchange = e => { state.ui.batch = e.target.checked; renderReview(); saveSoon(); };
     document.querySelectorAll("#dd-modes button").forEach(b => b.onclick = () => setReviewMode(b.dataset.mode));
+    $("dd-expand-feedback").onclick = () => setAllFeedbackOpen(true);
+    $("dd-collapse-feedback").onclick = () => setAllFeedbackOpen(false);
+    $("dd-read-feedback").onclick = () => focusFeedback(!$("dd-main").classList.contains("dd-reading-feedback"));
     $("dd-focus-write").onclick = () => setBar("hidden");
     $("dd-paste-shortcut").onclick = () => setTab("paste");
     document.querySelectorAll("[data-display]").forEach(b => b.onclick = () => $("dd-display").showModal());

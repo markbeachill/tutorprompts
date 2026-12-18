@@ -37,7 +37,9 @@
 
 <dialog class="dd-pop" id="dd-display" aria-labelledby="dd-display-title">
   <h2 id="dd-display-title">Display</h2>
-  <p>These settings only change how you see your writing.</p>
+  <h3>Feedback</h3>
+  <div class="dd-layout" data-layout-host="feedback"></div>
+  <h3>Draft</h3>
         <div class="dd-layout" data-layout-host="piece"></div>
         <button type="button" class="dd-linkbtn" data-act="layoutDefault" title="Use this font, size, spacing and width for every new draft">Use for new drafts</button>
   <hr>
@@ -312,11 +314,17 @@
     </div>
 
     <div class="dd-panel" role="tabpanel" id="dd-panel-feedback" aria-labelledby="dd-tab-feedback" hidden>
-      <div class="dd-head dd-head-ai"><strong>Feedback</strong><span>The AI tutor&rsquo;s words, kept beside your draft</span></div>
-      <div class="dd-fb-tools">
-        <button type="button" class="dd-btn dd-btn-small" data-display>Display</button>
-        <button type="button" class="dd-btn dd-btn-small" id="dd-paste-shortcut">Paste reply</button>
-        <span class="dd-bar-gap"></span>
+      <div class="dd-feedback-top">
+        <div class="dd-head dd-head-ai"><strong>Feedback</strong>
+          <button type="button" class="dd-btn dd-btn-small" id="dd-read-feedback" aria-controls="dd-draft-pane" aria-pressed="false">Focus on feedback</button>
+        </div>
+        <div class="dd-fb-tools">
+          <button type="button" class="dd-btn dd-btn-small" id="dd-expand-feedback" aria-controls="dd-feedback-list">Expand all</button>
+          <button type="button" class="dd-btn dd-btn-small" id="dd-collapse-feedback" aria-controls="dd-feedback-list">Collapse all</button>
+          <span class="dd-bar-gap"></span>
+          <button type="button" class="dd-btn dd-btn-small" data-display>Display</button>
+          <button type="button" class="dd-btn dd-btn-small" id="dd-paste-shortcut">Paste reply</button>
+        </div>
       </div>
       <p class="dd-status" id="dd-fb-status" role="status" aria-live="polite"></p>
       <div class="dd-feedback-list" id="dd-feedback-list"></div>

@@ -210,6 +210,41 @@ try {
     assert.match(await pg.inputValue("#dd-new-text"), /^Food waste is a problem\./);
   });
 
+  await test("Feedback keeps older replies visible and remembers the reading layout", async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    try {
+      const page = await context.newPage();
+      page.on("pageerror", e => errors.push(e.message));
+      const fixture = structuredClone(old);
+      fixture.ui.tab = "feedback";
+      for (const id of ["earlier", "recent"]) {
+        fixture.pieces[0].steps.push({type:"feedback", id, kind:"feedback", toolTitle:id,
+          time:"2026-12-02T10:00:00Z", text:"A useful comment about your writing."});
+      }
+      await page.addInitScript(data => localStorage.setItem("draftDesk.v1", JSON.stringify(data)), fixture);
+      await page.goto(url);
+      const cards = page.locator("#dd-feedback-list > details");
+      await cards.first().waitFor();
+      assert.equal(await cards.count(), 2);
+      assert.equal(await cards.first().getAttribute("data-reply"), "recent");
+      assert.ok(await cards.last().locator(".dd-fb-preview").isVisible());
+      const panel = page.locator("#dd-panel-feedback");
+      const draft = page.locator("#dd-draft-pane");
+      assert.ok((await panel.boundingBox()).width > (await draft.boundingBox()).width);
+      await cards.last().locator("summary.dd-fb-head").click();
+      await page.click("#dd-read-feedback");
+      assert.ok(await draft.isHidden());
+      await page.click("#dd-read-feedback");
+      assert.ok(await draft.isVisible());
+      await page.locator("#dd-splitter").press("ArrowLeft");
+      await page.waitForFunction(() => document.getElementById("dd-saved").textContent === "Saved in this browser");
+      await page.reload();
+      await cards.first().waitFor();
+      assert.equal(await page.locator("#dd-feedback-list > details[open]").count(), 2);
+      assert.equal(await page.locator("#dd-splitter").getAttribute("aria-valuenow"), "43");
+    } finally { await context.close(); }
+  });
+
   for (const kind of ["plain", "word"]) {
     await test(kind + " editor applies and undoes a paragraph without touching its twin", async () => {
       const context = await browser.newContext();
