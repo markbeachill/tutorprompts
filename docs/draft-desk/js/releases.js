@@ -9,6 +9,17 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.21.0", tag: "desktop-v0.21.0", date: "18 December 2026",
+    headline: "Write, read feedback and revise in one place",
+    changes: [
+      "Write has a simpler toolbar. Choose Display to change the layout or Focus to hide the controls.",
+      "Feedback lets you find the passage you sent, compare versions and open a reply beside your rewrite.",
+      "Revise brings sentences and paragraphs together. Apply one edit at a time or check several together. Skipped edits stay out unless you tick them.",
+      "If your paragraph has changed, compare it with your earlier copy before deciding where to use your wording.",
+      "Draft Desk waits for your changes to be saved before showing Saved. The next save retries any changes still waiting."
+    ]
+  },
+  {
     version: "0.20.0", tag: "v0.20.0", date: "17 December 2026",
     headline: "Older reviews step aside, and near matches are checked with you",
     changes: [

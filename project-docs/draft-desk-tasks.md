@@ -2,6 +2,18 @@
 
 How to run every job that keeps Draft Desk working: the tests, the UI review, the guide's pictures, the desktop app and a release. After ChordMusic's `docs/how-to/maintenance-tasks.md`. Run commands from the repository root. In PowerShell type **one command per line** (PowerShell does not understand `&&`).
 
+## Integration checks for 0.21.0
+
+Run the revision workflow tests below. They also cover importing 0.20.0 copies, declining and accepting a near match, older review verdicts, setting aside and restoring a review, combined changes and reassignment of a pasted reply. Check the remote 0.20.0 version and the preserved local branch are both ancestors of the release. The desktop-v0.21.0 tag triggers the installer workflow.
+
+## Revision checks for 0.19.0
+
+Run `node src/draft-desk/test-revisions.cjs` with jsdom 26 installed. This loads the real interface and runs the fallback editor against synthetic drafts. The Chromium job additionally exercises applying and undoing changes with the bundled editors. Check Write, Feedback, the summary, Sentences and Paragraphs with `node tools/ui-review/run.mjs laptop D1 D5 T7 R1 R2 R3`. After a successful visual check, refresh the guide pictures with `node tools/ui-review/run.mjs --guide` and recheck the captions.
+
+## Saving checks for 0.18.1
+
+The core tests simulate failed and overlapping writes, including retrying unchanged text and deletions. The Chromium job in GitHub Actions runs `node src/draft-desk/test-storage-browser.mjs` with Playwright. It aborts a draft transaction, checks the warning and the previous stored text, then checks the next edit is saved. Use the Playwright and Chromium installation commands from `.github/workflows/prompt-library-generator-check.yml` to run it locally.
+
 ## Commands at a glance
 
 | Command | What it does | Time | Result |
