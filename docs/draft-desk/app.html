@@ -49,7 +49,7 @@
     <button class="dd-tab" role="tab" data-feature="tab-ask" id="dd-tab-ask" aria-controls="dd-panel-ask" aria-selected="false" type="button" tabindex="-1">Ask tutor</button>
     <button class="dd-tab" role="tab" data-feature="tab-paste" id="dd-tab-paste" aria-controls="dd-paste-page" aria-selected="false" type="button" tabindex="-1">Paste reply</button>
     <button class="dd-tab" role="tab" data-feature="tab-feedback" id="dd-tab-feedback" aria-controls="dd-panel-feedback" aria-selected="false" type="button" tabindex="-1">Feedback <span class="dd-badge" id="dd-feedback-count"></span></button>
-    <button class="dd-tab dd-tab-review" role="tab" data-feature="tab-review" id="dd-tab-review" aria-controls="dd-review-pane" aria-selected="false" type="button" tabindex="-1">Revise</button>
+
     <button class="dd-tab" role="tab" data-feature="tab-history" id="dd-tab-history" aria-controls="dd-panel-history" aria-selected="false" type="button" tabindex="-1">Versions</button>
     <button class="dd-tab" role="tab" data-feature="tab-options" id="dd-tab-options" aria-controls="dd-options-page" aria-selected="false" type="button" tabindex="-1">Options</button>
   </div>
@@ -134,8 +134,9 @@
         <button type="button" class="dd-rbb" data-icon="editCopy" id="dd-edit-focus" title="Edit a copy of the selected text or the paragraph at your cursor.">Edit in focus</button>
         <button type="button" class="dd-rbb" data-icon="speaker" id="dd-read-aloud" title="Read your draft aloud with your computer's own voice, highlighting each sentence. It starts at your cursor, or reads what you have selected. Nothing is sent.">Read aloud</button>
       </div>
-      <span class="dd-rb-cap">Revise</span>
+      <span class="dd-rb-cap">Edit</span>
     </div>
+    <button class="dd-btn dd-btn-small" id="dd-old-copies" hidden>Saved paragraph copies</button>
     <div class="dd-rb-group dd-rb-display" data-feature="draft-screen">
       <div class="dd-display-row">
         <div class="dd-layout" data-layout-host="write"></div>
@@ -176,7 +177,7 @@
 
 <main class="dd-main" id="dd-main" data-tab="draft">
   <section class="dd-pane dd-draft" id="dd-draft-pane" aria-label="Your draft">
-    <div class="dd-head dd-head-draft"><strong>Your draft</strong><span>Only you write here</span></div>
+    <div class="dd-head dd-head-draft"><strong>Your draft</strong><button class="dd-btn dd-btn-small" type="button" id="dd-feedback-edit">Edit in focus</button></div>
     <!-- Read aloud: while reading, this view takes the editor's place (js/speech.js, "read aloud" in app.js). -->
     <div class="dd-reader" id="dd-reader" role="region" aria-label="Read aloud" hidden>
       <div class="dd-reader-bar">
@@ -307,12 +308,12 @@
       <div class="dd-feedback-top" role="group" aria-label="Feedback controls">
         <div class="dd-fb-tools">
           <button type="button" class="dd-btn dd-btn-small" id="dd-read-feedback" aria-controls="dd-draft-pane" aria-pressed="false">Feedback only</button>
-          <button type="button" class="dd-btn dd-btn-small" data-display aria-haspopup="dialog">Display</button>
+
         </div>
         <div class="dd-seg" role="group" aria-label="Feedback text style">
           <button type="button" class="dd-btn dd-btn-small" data-match="default" title="Use the standard feedback style">Default</button>
           <button type="button" class="dd-btn dd-btn-small" data-match="draft" title="Match the display settings on Write">Like draft</button>
-          <button type="button" class="dd-btn dd-btn-small" data-match="custom" title="Use your saved feedback style">Custom</button>
+          <button type="button" class="dd-btn dd-btn-small" data-match="custom" aria-haspopup="dialog" title="Adjust your saved feedback style">Customise…</button>
         </div>
         <div class="dd-fb-tools">
           <button type="button" class="dd-btn dd-btn-small" id="dd-expand-feedback" title="Expand all replies" aria-label="Expand all replies" aria-controls="dd-feedback-list">Expand</button>
@@ -507,34 +508,25 @@
     </div>
   </section>
 
-  <!-- Revise keeps student edits separate until applied. -->
-  <section class="dd-review" id="dd-review-pane" role="tabpanel" aria-labelledby="dd-tab-review" hidden>
+  <section class="dd-review" id="dd-review-pane" aria-labelledby="dd-review-heading" hidden>
     <div class="dd-review-head">
       <div class="dd-review-row">
-        <button class="dd-btn dd-btn-small" id="dd-list-toggle" aria-controls="dd-review-rail" aria-expanded="true">Hide list</button>
-        <h1 class="dd-pane-title" id="dd-review-heading">Revise</h1>
-        <div class="dd-seg" id="dd-modes" role="group" aria-label="Revise">
-          <button class="dd-btn" data-mode="sentences">Sentences</button>
-          <button class="dd-btn" data-mode="paragraphs">Paragraphs</button>
-        </div>
+        <button class="dd-btn" id="dd-review-finish">Back to feedback</button>
+        <h1 class="dd-pane-title" id="dd-review-heading">Corrections</h1>
+        <span class="dd-small" id="dd-review-lead"></span>
         <span class="dd-bar-gap"></span>
-        <label class="dd-small"><input type="checkbox" id="dd-batch"> Review before applying</label>
-        <button class="dd-btn dd-btn-small" id="dd-update-draft">Review changes</button>
-        <button class="dd-btn dd-btn-small" id="dd-undo-edit">Undo last change</button>
-        <button class="dd-btn" id="dd-review-finish">Back to writing</button>
+        <button class="dd-btn dd-btn-small" id="dd-undo-edit" hidden>Undo last change</button>
+        <button class="dd-btn dd-btn-small" id="dd-list-toggle" aria-controls="dd-review-rail" aria-expanded="true">Hide list</button>
       </div>
       <div class="dd-review-row dd-update-row">
-        <span class="dd-small" id="dd-pending" aria-live="polite"></span>
-        <span class="dd-bar-gap"></span>
         <span class="dd-review-progress dd-small" id="dd-review-progress" aria-live="polite"></span>
       </div>
       <p class="dd-review-msg dd-small" id="dd-update-msg" role="status" aria-live="polite"></p>
     </div>
     <div class="dd-review-wrap">
-      <!-- The review's sidebar: Overview, Sentences (each sentence) and Paragraphs (each paragraph). -->
-      <nav class="dd-review-rail" id="dd-review-rail" aria-label="Review"></nav>
+      <nav class="dd-review-rail" id="dd-review-rail" aria-label="Sentences"></nav>
       <div class="dd-review-content" id="dd-review-content">
-        <p class="dd-review-lead dd-small" id="dd-review-lead"></p>
+
         <div class="dd-review-body" id="dd-review-body"></div>
       </div>
     </div>

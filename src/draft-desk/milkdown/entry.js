@@ -348,6 +348,18 @@ export async function createMilkdownEditor(parent, options = {}) {
       const b = sel.empty ? a : Math.max(a, pmToMdEnd(m, sel.to));
       applyChange({ from: a, to: b, insert: text, selFrom: a + text.length, selTo: a + text.length });
     },
+    readingPosition: () => {
+      if (!host.clientHeight) return null;
+      const top = host.getBoundingClientRect().top;
+      const block = [...view.dom.children].find(node => node.getBoundingClientRect().bottom > top + 2);
+      if (!block) return null;
+      return {pos:view.posAtDOM(block, 0), gap:block.getBoundingClientRect().top - top};
+    },
+    restorePosition: ({pos, gap}) => {
+      const node = view.domAtPos(Math.min(pos, view.state.doc.content.size)).node;
+      const block = node.nodeType === 1 ? node : node.parentElement;
+      host.scrollTop += block.getBoundingClientRect().top - host.getBoundingClientRect().top - gap;
+    },
     select: (from, to, paragraphStart) => {
       select(from, to, paragraphStart === undefined);
       if (paragraphStart === undefined) return;
