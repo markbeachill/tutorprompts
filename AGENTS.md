@@ -47,6 +47,8 @@ src/  ──►  scripts/*.py (Python 3, stdlib only)  ──►  docs/ (generat
 
 ## Draft Desk safeguards
 
+Before changing Draft Desk's interface, read [why the UI works this way](project-docs/draft-desk-ui-decisions.md). It links the writer's workflow to specific review examples and tests.
+
 **Protect the published prompt libraries during Draft Desk work.** The saved libraries embody extensive testing and refinement. Keep Draft Desk changes in the app, its app-pack inputs and variants, and the generated `docs/prompt-libraries/app/` outputs. Leave shared tools, library scripts, release metadata, saved libraries, ZIPs and the audit pack unchanged unless the user explicitly requests a separate library change.
 
 Before and after the work, check `git status --short --untracked-files=all` and run `python scripts/library_fingerprint.py` in check mode. Run broad rebuilds in a disposable copy so they cannot overwrite the working libraries. Investigate any mismatch against the original files, including line-ending differences. Preserve pre-existing edits and keep unexpected changes out of the Draft Desk commit. Never use `--update` to silence a mismatch. For an explicitly requested library change, review the exact diff, verify the affected prompt behaviour and run the generator checks before accepting new fingerprints. Published version archives remain immutable.

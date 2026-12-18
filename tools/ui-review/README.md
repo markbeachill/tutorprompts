@@ -74,4 +74,6 @@ To add a screen, edit catalog.json: the next free id in its group, and keep ids 
 
 ## For AI assistants
 
+Read [Draft Desk UI decisions](../../project-docs/draft-desk-ui-decisions.md) before proposing changes. It explains the writer's workflow, which state to preserve and what each working example is intended to test.
+
 When you change a screen, run the review for it, add new screens as above and look at the pictures before you finish (see `CLAUDE.md` 3.10 and `project-docs/draft-desk-tasks.md`). Retake the guide's pictures when a screen it shows changes.
