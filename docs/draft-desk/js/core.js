@@ -618,16 +618,19 @@
             .filter((e) => e.status && e.status !== "open")
             .sort((a, b) => a.n - b.n);
           L.push("");
-          L.push("Sentence review decisions (every corrected sentence was typed by the student):");
+          L.push("Sentence review decisions (every revised sentence was typed by the student):");
           L.push("");
           if (!entries.length) L.push("- None recorded yet.");
           for (const e of entries) {
-            const word = { fixed: "fixed", skipped: "skipped", unsure: "not sure" }[e.status] || e.status;
+            const word = { fixed: "revised", skipped: "skipped", unsure: "for later", kept: "original kept" }[e.status] || e.status;
             L.push(`- Sentence ${e.n}: ${word}${e.status === "fixed" && e.applied === false ? " (put into the draft by hand)" : ""}`);
             if (e.original) L.push(`  - Before: ${String(e.original).replace(/\s+/g, " ")}`);
             if (e.status === "fixed" && e.revised) L.push(`  - After, typed by the student: ${String(e.revised).replace(/\s+/g, " ")}`);
           }
         }
+      } else if (step.type === "revision") {
+        L.push(`### ${fmtDate(step.time)}: sentence revised by the student`, "", "Before:", "",
+          quoteBlock(step.original), "", "After:", "", quoteBlock(step.revised));
       } else if (step.type === "rewrite") {
         const what = { rewritten: "paragraph rewritten beside the original", kept: "paragraph kept as it was", unsure: "paragraph rewrite marked not sure" }[step.status] || "paragraph rewrite";
         L.push(`### ${fmtDate(step.time)}: ${what}`);

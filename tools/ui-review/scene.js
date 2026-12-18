@@ -108,7 +108,8 @@
     if (tab === "ask" && get("dd-wiz-content").getBoundingClientRect().bottom > document.querySelector(".dd-wiz-nav").getBoundingClientRect().top + 1) throw Error("Tutor navigation overlaps content");
     if (action === "dd-fold" && Math.abs(get("dd-unfold").offsetTop - get("dd-save").offsetTop) > 5) throw Error("Focus header wrapped");
     if (get("dd-main").dataset.tab !== (action === "dd-rewrite-beside" ? "review" : tab)) throw Error("Wrong tab");
-    if (reviewMode && !document.querySelector(`#dd-review-rail [data-review-mode="${reviewMode}"][aria-current="true"]`)) throw Error("Wrong review view");
+    if (reviewMode === "overview" && !document.querySelector(".dd-lesson[open]")) throw Error("Missing review summary");
+    if (reviewMode && reviewMode !== "overview" && !document.querySelector(`#dd-review-rail [data-review-mode="${reviewMode}"][aria-current="true"]`)) throw Error("Wrong review view");
     if (reviewMode === "sentences" && !document.querySelector(".dd-ed-info .dd-mi")) throw Error("Missing the tutor's information");
     if (tab === "drafts" && document.body.dataset.home !== "yes") throw Error("The Drafts page shows a draft's top bar");
     const tabs = document.querySelector(".dd-tabs");

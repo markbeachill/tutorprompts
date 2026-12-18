@@ -85,7 +85,7 @@
 
   // ---------------------------------------------------------------- analysis
   const STATUS = ["fixed", "unsure", "skipped", "open"];
-  const STATUS_LABEL = { fixed: "Fixed by the student", unsure: "Marked not sure", skipped: "Left as it was", open: "Not looked at yet" };
+  const STATUS_LABEL = { fixed: "Revised by the student", unsure: "Marked not sure", skipped: "Left as it was", open: "Not looked at yet" };
   const SCOPE_LABEL = { whole: "the whole piece", selection: "a selected passage", mistake: "one mistake, to have it explained" };
 
   function typeKey(t) {
@@ -141,7 +141,7 @@
       };
       const cards = matched.cards.map((c) => {
         const d = (f.review || {})[c.n] || {};
-        const status = STATUS.includes(d.status) ? d.status : "open";
+        const status = d.status === "kept" ? "skipped" : STATUS.includes(d.status) ? d.status : "open";
         return { n: c.n, paragraph: paraOf(c), original: c.original, mistakes: c.mistakes, status, revised: status === "fixed" ? d.revised || "" : "" };
       });
       const mistakes = cards.reduce((n, c) => n + c.mistakes.length, 0);
@@ -222,6 +222,7 @@
       byStatus,
       mistakeCount,
       sentencesWithMistakes: reviews.reduce((n, r) => n + r.cards.length, 0),
+      revisions: steps.filter(s => s.type === "revision").map(s => ({time: s.time})),
       rewrites: rewrites.map((r) => ({ time: r.time, status: r.status, original: r.original || "", revised: r.revised || "" })),
       rewriteFlags: feedback.filter((f) => f.rewriteFlag).length,
       summaries: feedback.filter((f) => f.summary).length,
@@ -397,7 +398,7 @@ mark{background:#ffe9a8;color:inherit;border-radius:2px;padding:0 1px}
     }
 
     function sentenceCard(c) {
-      const tag = c.status === "fixed" ? `<span class="tag fixed">✓ fixed</span>` : `<span class="tag">${esc({ unsure: "not sure", skipped: "left as it was", open: "not looked at" }[c.status])}</span>`;
+      const tag = c.status === "fixed" ? `<span class="tag fixed">✓ revised</span>` : `<span class="tag">${esc({ unsure: "not sure", skipped: "left as it was", open: "not looked at" }[c.status])}</span>`;
       const mist = c.mistakes
         .map(
           (m, i) => `<div class="mistake"><b>${i + 1}. ${esc(m.type || "Mistake")}</b><dl>${m.words ? `<dt>Words</dt><dd>${esc(m.words)}</dd>` : ""}${m.correction ? `<dt>Correction</dt><dd>${esc(m.correction)}</dd>` : ""}${m.explanation ? `<dt>Why</dt><dd>${esc(m.explanation)}</dd>` : ""}${m.note ? `<dt>Grammar note</dt><dd>${esc(m.note)}</dd>` : ""}</dl></div>`
@@ -421,7 +422,7 @@ mark{background:#ffe9a8;color:inherit;border-radius:2px;padding:0 1px}
           const fixed = cards.filter((c) => c.status === "fixed").length;
           const para = r.paragraphs.find((x) => x.n === p);
           return `<div id="${esc(r.id)}-p${p}">${details(
-            `${p ? "Paragraph " + p : "Other sentences"}<span class="sumline">${plural(n, "mistake")} in ${plural(cards.length, "sentence")}, ${num(fixed)} fixed${para ? " · " + esc(short(para.text, 60)) : ""}</span>`,
+            `${p ? "Paragraph " + p : "Other sentences"}<span class="sumline">${plural(n, "mistake")} in ${plural(cards.length, "sentence")}, ${num(fixed)} revised${para ? " · " + esc(short(para.text, 60)) : ""}</span>`,
             cards.map(sentenceCard).join("")
           )}</div>`;
         })
@@ -473,6 +474,7 @@ mark{background:#ffe9a8;color:inherit;border-radius:2px;padding:0 1px}
       for (const v of m.versions) if (v.key !== "now") items.push({ time: v.time, what: `Saved ${v.key}${v.note ? ": " + v.note : ""}`, tool: "", extra: `${num(v.words)} words` });
       for (const s of m.sent) items.push({ time: s.time, what: `Asked the tutor about ${SCOPE_LABEL[s.scope] || "text"}`, tool: `${s.toolCode} ${s.toolTitle}`, extra: `${num(s.words)} words${s.version !== null ? ", v" + s.version : ""}`, text: s.text, settings: s.settings, via: s.via });
       for (const f of m.feedback) items.push({ time: f.time, what: f.kind === "sentence_review" ? "Sentence review came back" : f.kind === "summary" ? "Conversation summary came back" : "Feedback came back", tool: `${f.toolCode} ${f.toolTitle}`, extra: f.via ? "direct" : "pasted" });
+      for (const r of m.revisions || []) items.push({ time: r.time, what: "Revised a sentence", tool: "", extra: "" });
       for (const r of m.rewrites) items.push({ time: r.time, what: r.status === "rewritten" ? "Rewrote a paragraph beside the original" : r.status === "kept" ? "Kept a paragraph as it was" : "Marked a paragraph rewrite not sure", tool: "", extra: "" });
       items.sort((a, b) => String(a.time).localeCompare(String(b.time)));
       const rows = items
@@ -499,7 +501,7 @@ mark{background:#ffe9a8;color:inherit;border-radius:2px;padding:0 1px}
         tile(num(m.sent.length), m.sent.length === 1 ? "question to the tutor" : "questions to the tutor", m.tools.length ? `${plural(m.tools.length, "tool")}` : ""),
         tile(num(m.feedback.length), m.feedback.length === 1 ? "reply" : "replies", m.summaries ? `${num(m.summaries)} with a short summary` : ""),
         m.reviews.length ? tile(num(m.mistakeCount), "mistakes found", `in ${plural(m.sentencesWithMistakes, "sentence")}, ${plural(m.reviews.length, "review")}`) : "",
-        m.reviews.length ? tile(`${num(m.byStatus.fixed)}<small style="display:inline;font-size:1rem"> of ${num(fixedOf)}</small>`, "sentences fixed by the student") : "",
+        m.reviews.length ? tile(`${num(m.byStatus.fixed)}<small style="display:inline;font-size:1rem"> of ${num(fixedOf)}</small>`, "sentences revised by the student") : "",
         m.rewrites.length ? tile(num(m.rewrites.filter((r) => r.status === "rewritten").length), "paragraphs rewritten beside the original") : "",
       ].join("");
 
@@ -523,7 +525,7 @@ mark{background:#ffe9a8;color:inherit;border-radius:2px;padding:0 1px}
         add(
           "mistakes",
           "Mistakes found in sentence reviews",
-          `<p class="lead">From ${plural(m.reviews.length, "sentence review")} (${esc(r.toolCode)}). The tutor named each mistake and explained it; any corrected sentence was typed by the student. Open a paragraph, then a sentence, for the detail.</p>` +
+          `<p class="lead">From ${plural(m.reviews.length, "sentence review")} (${esc(r.toolCode)}). The tutor named each mistake and explained it; any revised sentence was typed by the student. Open a paragraph, then a sentence, for the detail.</p>` +
             `<div class="grid2"><div class="chart"><h3>Mistakes by type</h3>${m.byType.length ? hbars(m.byType, "Mistakes by type") : `<p class="empty">None found.</p>`}</div>` +
             `<div class="chart"><h3>What the student did</h3>${statusChart(m.byStatus) || `<p class="empty">No sentences to act on.</p>`}</div></div>` +
             (m.byParagraph.length ? `<div class="chart" style="margin-top:14px"><h3>Mistakes in each paragraph (latest review, ${date(r.time)})</h3>${paragraphStrip(m.byParagraph, r.id)}<p class="meta">Darker squares have more mistakes. Select one to go to it.</p></div>` : "") +

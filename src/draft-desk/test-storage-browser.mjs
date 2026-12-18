@@ -210,6 +210,32 @@ try {
     assert.match(await pg.inputValue("#dd-new-text"), /^Food waste is a problem\./);
   });
 
+  for (const kind of ["plain", "word"]) {
+    await test(kind + " editor applies and undoes a paragraph without touching its twin", async () => {
+      const context = await browser.newContext();
+      try {
+        const page = await context.newPage();
+        page.on("pageerror", e => errors.push(e.message));
+        const fixture = structuredClone(old);
+        fixture.settings.editor = kind;
+        fixture.pieces[0].text = "First paragraph.\n\nFirst paragraph.";
+        fixture.pieces[0].steps[0].text = fixture.pieces[0].text;
+        await page.addInitScript(data => localStorage.setItem("draftDesk.v1", JSON.stringify(data)), fixture);
+        await page.goto(url);
+        const writing = page.locator(kind === "word" ? "#dd-editor .ProseMirror" : "#dd-editor .cm-content");
+        await writing.waitFor();
+        await page.click("#dd-tab-review");
+        await page.fill(".dd-work-col textarea", "New wording.");
+        await page.click("[data-apply-next]");
+        await page.waitForFunction(() => document.querySelector("#dd-saved").textContent === "Saved in this browser");
+        assert.equal(JSON.parse((await readIdb(page))["p:pold1"]).text.trim(), "New wording.\n\nFirst paragraph.");
+        await page.click("#dd-undo-edit");
+        await page.click("#dd-review-finish");
+        assert.doesNotMatch(await writing.innerText(), /New wording/);
+      } finally { await context.close(); }
+    });
+  }
+
   await test("no page errors", async () => assert.deepEqual(errors, []));
 } finally {
   await browser.close();
