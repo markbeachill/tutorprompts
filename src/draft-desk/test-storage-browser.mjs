@@ -2,7 +2,7 @@
 //
 //   node src/draft-desk/test-storage-browser.mjs
 //
-// Needs Playwright and a Chromium it can launch (not run in CI). It opens app.html with work
+// Needs Playwright and a Chromium it can launch. It opens app.html with work
 // saved the old way (localStorage draftDesk.v1) and checks that: the work is copied into
 // IndexedDB once, with the old copy kept; typing is saved and comes back after a reload; a
 // safety copy is kept and shown under Versions; Settings shows the room used; work a closing
@@ -90,6 +90,28 @@ try {
     assert.equal(JSON.parse(recs["p:pold1"]).steps.length, 1);
     assert.ok(await pg.evaluate(() => localStorage.getItem("draftDesk.v1")));
     assert.ok(await pg.evaluate(() => localStorage.getItem("draftDesk.moved")));
+  });
+
+  await test("an aborted write reports failure until the next edit commits", async () => {
+    await pg.click("#dd-editor .cm-content");
+    await pg.keyboard.press("Control+End");
+    await pg.evaluate(() => {
+      const original = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, key) {
+        const request = original.call(this, value, key);
+        if (this.name === "records" && key === "p:pold1" && value.includes("Retry me")) {
+          IDBObjectStore.prototype.put = original;
+          request.onsuccess = () => this.transaction.abort();
+        }
+        return request;
+      };
+    });
+    await pg.keyboard.type(" Retry me");
+    await pg.waitForFunction(() => document.querySelector("#dd-saved").textContent.includes("Could not save"));
+    assert.equal(JSON.parse((await readIdb(pg))["p:pold1"]).text, old.pieces[0].text);
+    await pg.keyboard.type(".");
+    await pg.waitForFunction(() => document.querySelector("#dd-saved").textContent === "Saved in this browser");
+    assert.ok(JSON.parse((await readIdb(pg))["p:pold1"]).text.endsWith("Retry me."));
   });
 
   await test("typing is saved and comes back after a reload", async () => {
@@ -187,6 +209,32 @@ try {
     assert.equal(await pg.inputValue("#dd-new-title"), "Food waste essay");
     assert.match(await pg.inputValue("#dd-new-text"), /^Food waste is a problem\./);
   });
+
+  for (const kind of ["plain", "word"]) {
+    await test(kind + " editor applies and undoes a paragraph without touching its twin", async () => {
+      const context = await browser.newContext();
+      try {
+        const page = await context.newPage();
+        page.on("pageerror", e => errors.push(e.message));
+        const fixture = structuredClone(old);
+        fixture.settings.editor = kind;
+        fixture.pieces[0].text = "First paragraph.\n\nFirst paragraph.";
+        fixture.pieces[0].steps[0].text = fixture.pieces[0].text;
+        await page.addInitScript(data => localStorage.setItem("draftDesk.v1", JSON.stringify(data)), fixture);
+        await page.goto(url);
+        const writing = page.locator(kind === "word" ? "#dd-editor .ProseMirror" : "#dd-editor .cm-content");
+        await writing.waitFor();
+        await page.click("#dd-tab-review");
+        await page.fill(".dd-work-col textarea", "New wording.");
+        await page.click("[data-apply-next]");
+        await page.waitForFunction(() => document.querySelector("#dd-saved").textContent === "Saved in this browser");
+        assert.equal(JSON.parse((await readIdb(page))["p:pold1"]).text.trim(), "New wording.\n\nFirst paragraph.");
+        await page.click("#dd-undo-edit");
+        await page.click("#dd-review-finish");
+        assert.doesNotMatch(await writing.innerText(), /New wording/);
+      } finally { await context.close(); }
+    });
+  }
 
   await test("no page errors", async () => assert.deepEqual(errors, []));
 } finally {

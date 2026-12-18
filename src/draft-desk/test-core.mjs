@@ -53,7 +53,7 @@ test("every tool has a chat and a direct prompt, from one source, with matching 
     assert.equal(sha(b.templates.direct), t.deliveries.direct.sha256, t.code + " direct sha");
     assert.equal(b.templates.direct.length, t.deliveries.direct.characters);
     assert.ok(!("chat" in b.templates), "the chat prompt is only in template, not repeated");
-    assert.equal(readFileSync(new URL("../../docs/prompt-libraries/app/" + t.deliveries.direct.file, import.meta.url), "utf8"), b.templates.direct);
+    assert.equal(readFileSync(new URL("../../docs/prompt-libraries/app/" + t.deliveries.direct.file, import.meta.url), "utf8").replace(/\r\n/g, "\n"), b.templates.direct);
     assert.deepEqual(C.checkTemplate(b.templates.direct, P.fill_ins), [], t.code + " direct fill-ins");
     for (const text of [b.template, b.templates.direct]) assert.ok(!/<!-- (DELIVERY|END DELIVERY)/.test(text), t.code + " no delivery markers left");
     assert.ok(!/\b(copy|paste)\b[^.\n]{0,60}\binto Draft Desk/i.test(b.templates.direct), t.code + " direct prompt has no copy-back wording");
@@ -296,7 +296,7 @@ test("AI-use record lists sentence decisions and paragraph rewrites", () => {
     { type: "rewrite", time: "2026-12-12T10:20:00Z", status: "rewritten", original: "Old para.", revised: "New para." },
   ] };
   const md = C.buildRecordMarkdown(piece, { now: "2026-12-12T11:00:00Z" });
-  for (const s of ["AI sentence review from WT4-S", "- Sentence 2: fixed", "After, typed by the student: This study shows how.", "- Sentence 4: not sure", "paragraph rewritten beside the original", "> New para.", "Paragraphs rewritten beside the original: 1"]) assert.ok(md.includes(s), s);
+  for (const s of ["AI sentence review from WT4-S", "- Sentence 2: revised", "After, typed by the student: This study shows how.", "- Sentence 4: for later", "paragraph rewritten beside the original", "> New para.", "Paragraphs rewritten beside the original: 1"]) assert.ok(md.includes(s), s);
   assert.ok(!md.includes("Sentence 5:"), "sentences still to do are not listed");
 });
 
@@ -1023,6 +1023,71 @@ test("zip: a draft file holds the text only, and opens again; a compressed zip o
   assert.deepEqual(JSON.parse(new TextDecoder().decode(back.get("draft-desk-draft.json"))).text, "Only the text.");
   assert.equal(Z.safeName('a/b:c*?"<>|. '), "a b c");
   assert.equal(Z.safeName("CON"), "Untitled draft");
+});
+
+// Control completion independently of submission, like IndexedDB transactions.
+function storageFixture() {
+  const state = { pieces: [{ id: "a", text: "one" }, { id: "b", text: "two" }] };
+  const writes = [];
+  const db = { transaction() {
+    const ops = { put: [], del: [] };
+    const tx = { objectStore: () => ({
+      put: (v, k) => ops.put.push([k, v]),
+      delete: k => ops.del.push(k)
+    }) };
+    writes.push({ ops, commit: () => tx.oncomplete(), abort: () => tx.onabort() });
+    return tx;
+  } };
+  const store = { kind: "indexeddb", db, written: ST.records(state), unconfirmed: new Map() };
+  return { state, writes, store, save: () => ST.save(store, state) };
+}
+
+test("storage: a failed write retries identical text and stops once confirmed", async () => {
+  const { state, writes, store, save } = storageFixture();
+  state.pieces[0].text = "changed";
+  const first = save();
+  writes[0].abort();
+  await assert.rejects(first.done);
+  const retry = save();
+  assert.equal(retry.wrote, 1);
+  assert.deepEqual(writes[1].ops, writes[0].ops);
+  writes[1].commit();
+  await retry.done;
+  assert.equal(store.unconfirmed.size, 0);
+  assert.equal(save().wrote, 0);
+});
+
+test("storage: a later draft save retries a failed deletion and the latest text", async () => {
+  const { state, writes, save } = storageFixture();
+  state.pieces.pop();
+  const first = save();
+  writes[0].abort();
+  await assert.rejects(first.done);
+  state.pieces[0].text = "new";
+  const retry = save();
+  assert.deepEqual(writes[1].ops.del, ["p:b"]);
+  const values = new Map(writes[1].ops.put);
+  assert.equal(JSON.parse(values.get("p:a")).text, "new");
+  assert.deepEqual(JSON.parse(values.get("meta")).order, ["a"]);
+  writes[1].commit();
+  await retry.done;
+});
+
+test("storage: older completions cannot clear a newer outstanding batch", async () => {
+  const { state, writes, store, save } = storageFixture();
+  const saves = ["A", "B", "A"].map(text => { state.pieces[0].text = text; return save(); });
+  for (const i of [0, 1]) {
+    writes[i].commit();
+    await saves[i].done;
+    assert.equal(store.unconfirmed.size, 1);
+  }
+  writes[2].abort();
+  await assert.rejects(saves[2].done);
+  const retry = save();
+  assert.equal(JSON.parse(writes[3].ops.put[0][1]).text, "A");
+  writes[3].commit();
+  await retry.done;
+  assert.equal(store.unconfirmed.size, 0);
 });
 
 await Promise.all(pending);

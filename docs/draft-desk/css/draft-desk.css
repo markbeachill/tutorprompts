@@ -218,9 +218,9 @@ a.dd-btn { text-decoration: none; }
 
 /* Review: a report in place of the draft, with the Update button fixed at the top. */
 .dd-review { display: none; }
-.dd-main[data-view="review"] { grid-template-columns: minmax(0, 1fr); }
-.dd-main[data-view="review"] .dd-draft, .dd-main[data-view="review"] .dd-side, .dd-main[data-view="review"] .dd-splitter, .dd-main[data-view="review"] .dd-page { display: none; }
-.dd-main[data-view="review"] .dd-review { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 0 18px; }
+.dd-main[data-tab="review"] { grid-template-columns: minmax(0, 1fr); }
+.dd-main[data-tab="review"] .dd-draft, .dd-main[data-tab="review"] .dd-side, .dd-main[data-tab="review"] .dd-splitter, .dd-main[data-tab="review"] .dd-page { display: none; }
+.dd-main[data-tab="review"] .dd-review { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 0 18px; }
 
 .dd-pane { min-height: 0; display: flex; flex-direction: column; }
 .dd-draft { background: var(--paper); }
@@ -1070,6 +1070,54 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
   body.dd-print-record #dd-record { position: static; background: none; padding: 0; display: block; overflow: visible; }
   body.dd-print-record #dd-record .dd-sheet { box-shadow: none; max-width: none; padding: 0; }
   body.dd-print-record #dd-record .dd-sheet-head > :not(h1) { display: none; }
+}
+
+
+/* Write, Feedback and Revise */
+#dd-display .dd-layout, #dd-display form { margin: 1em 0; }
+#dd-display .dd-seg, #dd-modes, .dd-pw-card .dd-seg { flex-wrap: wrap; }
+#dd-display form { text-align: right; }
+#dd-rewrite-beside { max-width: 8em; white-space: normal; }
+.dd-review-wrap:has(.dd-review-rail[hidden]) { grid-template-columns: minmax(0,1fr); padding-left: 18px; }
+.dd-review-lead:empty, .dd-update-row:has(#dd-pending:empty):has(#dd-review-progress:empty) { display:none; }
+.dd-review-body { padding-top: 12px; grid-template-columns: minmax(0,1fr); }
+.dd-review-head .dd-review-row { gap: 6px 10px; }
+.dd-review-row label { display: inline-flex; gap: 5px; align-items: center; }
+.dd-rewrite-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; }
+.dd-rewrite-pair > * { min-width: 0; overflow-wrap: anywhere; }
+.dd-original-col, .dd-rewrite-pair .dd-diff { padding: 12px 16px; background: var(--bg); border-radius: var(--radius); }
+.dd-original-col h2, .dd-work-col label { display:block; font-size: .9rem; color:var(--muted); margin:0 0 10px; }
+.dd-original-col .dd-rv-original, .dd-work-col textarea { font-size: 1.1rem; line-height: 1.7; }
+.dd-work-col textarea { resize:vertical; min-height: 12em; }
+.dd-lesson, .dd-recovered { border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); padding:10px 14px; }
+.dd-lesson summary,.dd-recovered summary,.dd-fb-more summary { cursor:pointer; font-weight:600; }
+.dd-lesson[open] > summary, .dd-recovered[open] > summary { margin-bottom: 12px; }
+.dd-recovered { border-left: 4px solid var(--unsure); }
+.dd-change-row { display:block; padding:12px 0; border-top:1px solid var(--line); }
+.dd-change-row input { margin-right:8px; }
+.dd-fb-bar,.dd-fb-actions { flex-wrap:wrap; justify-content:flex-start; align-items:center; }
+.dd-fb-actions { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; }
+.dd-fb-actions .dd-btn { font-size:.85rem; }
+.dd-fb-more { order:10; margin-left:auto; font-size:.85rem; }
+.dd-fb-tools { justify-content:flex-end; }
+.dd-fb-tools .dd-bar-gap { display:none; }
+.dd-reply-picker { min-width:0; max-width:100%; flex:1 1 14em; }
+.dd-reply-picker option { color:var(--ink); background:var(--panel); }
+.dd-ed-actions .dd-btn { font-size:.86rem; }
+.dd-ed-actions .dd-btn-primary { margin-left:auto; }
+.dd-pop > p { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width: 960px) {
+  .dd-rewrite-pair { grid-template-columns:minmax(0,1fr); }
+  .dd-review-head .dd-review-row { gap:4px; }
+  .dd-review-head .dd-btn { padding:5px 8px; font-size:.82rem; }
+  .dd-review-head .dd-pane-title { font-size:1rem; }
+}
+@media(max-width: 680px) {
+  .dd-review-wrap:not(:has(.dd-review-rail[hidden])) { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
+  .dd-review-rail { max-height:7em; padding:4px; }
+  .dd-review-rail .dd-rail-list { display:flex; flex-wrap:wrap; }
+  .dd-review-content { padding-left:10px; padding-right:10px; }
+  .dd-ed-main, .dd-pw-card { padding:10px; }
 }
 
 /* Review fixes (0.19.0): changed since the review, a rewrite's changes, earlier rewrites. */

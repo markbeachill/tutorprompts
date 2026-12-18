@@ -14,7 +14,7 @@
 <!-- Top bar: the draft, its version and the few actions used all the time. -->
 <header class="dd-bar">
   <strong class="dd-home-name">Draft Desk</strong>
-  <button class="dd-btn dd-btn-quiet" id="dd-drafts-btn" type="button" data-icon="back" title="All your drafts">Drafts</button>
+  <button class="dd-btn dd-btn-quiet" id="dd-drafts-btn" type="button" data-icon="back" title="All your drafts">All drafts</button>
   <label class="dd-sr" for="dd-piece-title">Title of this draft</label>
   <input class="dd-title" id="dd-piece-title" type="text" maxlength="120" placeholder="Title of this draft"/>
   <span class="dd-vbadge" id="dd-version-badge" title="Versions are saved when you choose Save version and each time you send writing to the tutor"></span>
@@ -35,18 +35,31 @@
   <button class="dd-btn dd-btn-quiet" id="dd-settings-btn" type="button" aria-haspopup="dialog" data-icon="gear" title="Settings for all your drafts">Settings</button>
 </header>
 
+<dialog class="dd-pop" id="dd-display" aria-labelledby="dd-display-title">
+  <h2 id="dd-display-title">Display</h2>
+  <p>These settings only change how you see your writing.</p>
+        <div class="dd-layout" data-layout-host="piece"></div>
+        <button type="button" class="dd-linkbtn" data-act="layoutDefault" title="Use this font, size, spacing and width for every new draft">Use for new drafts</button>
+  <hr>
+        <span class="dd-small">Text style:</span>
+        <div class="dd-seg" role="group" aria-label="Match the text style of the draft and the feedback">
+          <button class="dd-btn dd-btn-quiet dd-btn-small" data-match="default" type="button" aria-pressed="true" title="Each keeps its own style">Default</button>
+          <button class="dd-btn dd-btn-quiet dd-btn-small" data-match="draft" type="button" aria-pressed="false" title="The feedback uses your draft's font, size and spacing">Like my draft</button>
+          <button class="dd-btn dd-btn-quiet dd-btn-small" data-match="feedback" type="button" aria-pressed="false" title="Your draft uses the feedback's font, size and spacing">Like the feedback</button>
+        </div>
+  <form method="dialog"><button class="dd-btn dd-btn-primary">Done</button></form>
+</dialog>
 <!-- Tabs, Word style. File, Draft and Versions have a ribbon of buttons under them. -->
 <nav class="dd-tabs-bar" id="dd-tabs-bar" aria-label="Draft Desk">
   <div class="dd-tabs" role="tablist" aria-label="Draft Desk tabs">
     <button class="dd-tab" role="tab" data-feature="tab-file" id="dd-tab-file" aria-selected="false" type="button" tabindex="-1">File</button>
-    <button class="dd-tab" role="tab" data-feature="tab-draft" id="dd-tab-draft" aria-selected="true" type="button">Draft</button>
+    <button class="dd-tab" role="tab" data-feature="tab-draft" id="dd-tab-draft" aria-selected="true" type="button">Write</button>
     <button class="dd-tab" role="tab" data-feature="tab-ask" id="dd-tab-ask" aria-controls="dd-panel-ask" aria-selected="false" type="button" tabindex="-1">Ask tutor</button>
     <button class="dd-tab" role="tab" data-feature="tab-paste" id="dd-tab-paste" aria-controls="dd-paste-page" aria-selected="false" type="button" tabindex="-1">Paste reply</button>
     <button class="dd-tab" role="tab" data-feature="tab-feedback" id="dd-tab-feedback" aria-controls="dd-panel-feedback" aria-selected="false" type="button" tabindex="-1">Feedback <span class="dd-badge" id="dd-feedback-count"></span></button>
+    <button class="dd-tab dd-tab-review" role="tab" data-feature="tab-review" id="dd-tab-review" aria-controls="dd-review-pane" aria-selected="false" type="button" tabindex="-1">Revise</button>
     <button class="dd-tab" role="tab" data-feature="tab-history" id="dd-tab-history" aria-controls="dd-panel-history" aria-selected="false" type="button" tabindex="-1">Versions</button>
     <button class="dd-tab" role="tab" data-feature="tab-options" id="dd-tab-options" aria-controls="dd-options-page" aria-selected="false" type="button" tabindex="-1">Options</button>
-    <button class="dd-tab dd-tab-review" role="tab" data-feature="tab-review" id="dd-tab-review" aria-controls="dd-review-pane" aria-selected="false" type="button" tabindex="-1" hidden>Review</button>
-    <button class="dd-tab dd-tab-review" role="tab" data-feature="tab-rewrite" id="dd-tab-rewrite" aria-controls="dd-review-pane" aria-selected="false" type="button" tabindex="-1" hidden>Rewrite</button>
   </div>
   <span class="dd-bar-gap"></span>
   <button class="dd-btn dd-btn-quiet dd-btn-small" id="dd-ribbon-toggle" type="button" aria-pressed="false" title="Show or collapse the buttons under the tabs">Collapse &#9652;</button>
@@ -98,7 +111,7 @@
     </div>
   </div>
 
-  <div class="dd-rb" id="dd-rb-draft" role="toolbar" aria-label="Draft" hidden>
+  <div class="dd-rb" id="dd-rb-draft" role="toolbar" aria-label="Write" hidden>
     <div class="dd-rb-group" data-feature="draft-format">
       <div class="dd-rb-btns dd-toolbar" id="dd-toolbar" role="toolbar" aria-label="Formatting" aria-controls="dd-editor">
         <div class="dd-tb-rows">
@@ -126,15 +139,15 @@
     </div>
     <div class="dd-rb-group" data-feature="draft-redraft">
       <div class="dd-rb-btns">
-        <button type="button" class="dd-rbb" data-icon="beside" id="dd-rewrite-beside" title="Rewrite a paragraph yourself beside the original, with your changes marked. Opens the Rewrite tab at the paragraph you are in.">Rewrite beside</button>
+        <button type="button" class="dd-btn" data-icon="beside" id="dd-rewrite-beside" title="Rewrite a paragraph yourself, alongside the original. Opens at the paragraph you are in.">Rewrite paragraph</button>
         <button type="button" class="dd-rbb" data-icon="speaker" id="dd-read-aloud" title="Read your draft aloud with your computer's own voice, highlighting each sentence. It starts at your cursor, or reads what you have selected. Nothing is sent.">Read aloud</button>
       </div>
       <span class="dd-rb-cap">Revise</span>
     </div>
     <div class="dd-rb-group dd-rb-display" data-feature="draft-screen">
       <div class="dd-rb-btns">
-        <div class="dd-layout" data-layout-host="piece"></div>
-        <button type="button" class="dd-linkbtn" data-act="layoutDefault" title="Use this font, size, spacing and width for every new draft">Use for new drafts</button>
+        <button type="button" class="dd-btn" data-display>Display</button>
+        <button type="button" class="dd-btn" id="dd-focus-write">Focus</button>
       </div>
       <span class="dd-rb-cap">Screen only</span>
     </div>
@@ -208,7 +221,9 @@
       <button type="button" role="menuitem" data-cmd="clear">Clear formatting</button>
       <div class="dd-ctx-sep" role="separator"></div>
       <button type="button" role="menuitem" data-cmd="askSelection" data-needs-selection>Ask the tutor about this selection</button>
-      <button type="button" role="menuitem" data-cmd="rewriteBeside">Rewrite this paragraph beside the original</button>
+      <button type="button" role="menuitem" data-cmd="rewriteBeside">Rewrite this paragraph</button>
+      <button type="button" role="menuitem" data-cmd="askParagraph">Ask the tutor about this paragraph</button>
+      <button type="button" role="menuitem" data-cmd="related">Show related feedback</button>
       <button type="button" role="menuitem" data-cmd="readParagraph">Read this paragraph aloud</button>
       <button type="button" role="menuitem" data-cmd="snapshot">Save version <kbd>Ctrl+S</kbd></button>
       <div class="dd-ctx-info" id="dd-ctx-info"></div>
@@ -297,12 +312,8 @@
     <div class="dd-panel" role="tabpanel" id="dd-panel-feedback" aria-labelledby="dd-tab-feedback" hidden>
       <div class="dd-head dd-head-ai"><strong>Feedback</strong><span>The AI tutor&rsquo;s words, kept beside your draft</span></div>
       <div class="dd-fb-tools">
-        <span class="dd-small">Text style:</span>
-        <div class="dd-seg" role="group" aria-label="Match the text style of the draft and the feedback">
-          <button class="dd-btn dd-btn-quiet dd-btn-small" data-match="default" type="button" aria-pressed="true" title="Each keeps its own style">Default</button>
-          <button class="dd-btn dd-btn-quiet dd-btn-small" data-match="draft" type="button" aria-pressed="false" title="The feedback uses your draft's font, size and spacing">Like my draft</button>
-          <button class="dd-btn dd-btn-quiet dd-btn-small" data-match="feedback" type="button" aria-pressed="false" title="Your draft uses the feedback's font, size and spacing">Like the feedback</button>
-        </div>
+        <button type="button" class="dd-btn dd-btn-small" data-display>Display</button>
+        <button type="button" class="dd-btn dd-btn-small" id="dd-paste-shortcut">Paste reply</button>
         <span class="dd-bar-gap"></span>
       </div>
       <p class="dd-status" id="dd-fb-status" role="status" aria-live="polite"></p>
@@ -422,7 +433,7 @@
       </section>
       <section class="dd-sheet-section">
         <h2>How this draft looks</h2>
-        <p class="dd-small">Only changes how it looks on your screen; your text and the prompt stay the same. Also on the Draft tab.</p>
+        <p class="dd-small">Only changes how it looks on your screen; your text and the prompt stay the same. Also under Display in Write.</p>
         <div class="dd-layout dd-layout-wide" data-layout-host="piece2"></div>
         <p><button class="dd-btn dd-btn-quiet dd-btn-small" data-act="layoutDefault" type="button">Use this look for all new drafts</button> <button class="dd-btn dd-btn-quiet dd-btn-small" data-act="layoutReset" type="button">Back to my default look</button></p>
       </section>
@@ -490,15 +501,21 @@
     </div>
   </section>
 
-  <!-- The Review tab (a sentence review) and the Rewrite tab (paragraphs beside the original)
-       share this pane; each is shown while open, until Finish. -->
+  <!-- Revise keeps student edits separate until applied. -->
   <section class="dd-review" id="dd-review-pane" role="tabpanel" aria-labelledby="dd-tab-review" hidden>
     <div class="dd-review-head">
       <div class="dd-review-row">
-        <h1 class="dd-pane-title" id="dd-review-heading">Review</h1>
+        <button class="dd-btn dd-btn-small" id="dd-list-toggle" aria-controls="dd-review-rail" aria-expanded="true">Hide list</button>
+        <h1 class="dd-pane-title" id="dd-review-heading">Revise</h1>
+        <div class="dd-seg" id="dd-modes" role="group" aria-label="Revise">
+          <button class="dd-btn" data-mode="sentences">Sentences</button>
+          <button class="dd-btn" data-mode="paragraphs">Paragraphs</button>
+        </div>
         <span class="dd-bar-gap"></span>
-        <button class="dd-btn dd-btn-primary" id="dd-update-draft" type="button" title="Put your changes into your draft, as a new version (Ctrl+Enter)">Update your draft with changes</button>
-        <button class="dd-btn" id="dd-review-finish" type="button" data-icon="finish" title="Close the Review tab. Your work on it is kept.">Finish review</button>
+        <label class="dd-small"><input type="checkbox" id="dd-batch"> Review before applying</label>
+        <button class="dd-btn dd-btn-small" id="dd-update-draft">Review changes</button>
+        <button class="dd-btn dd-btn-small" id="dd-undo-edit">Undo last change</button>
+        <button class="dd-btn" id="dd-review-finish">Back to writing</button>
       </div>
       <div class="dd-review-row dd-update-row">
         <span class="dd-small" id="dd-pending" aria-live="polite"></span>
@@ -508,7 +525,7 @@
       <p class="dd-review-msg dd-small" id="dd-update-msg" role="status" aria-live="polite"></p>
     </div>
     <div class="dd-review-wrap">
-      <!-- The sidebar: on Review, Overview and each sentence; on Rewrite, each paragraph. -->
+      <!-- The review's sidebar: Overview, Sentences (each sentence) and Paragraphs (each paragraph). -->
       <nav class="dd-review-rail" id="dd-review-rail" aria-label="Review"></nav>
       <div class="dd-review-content" id="dd-review-content">
         <p class="dd-review-lead dd-small" id="dd-review-lead"></p>
@@ -795,6 +812,7 @@
 <script src="js/word.js"></script>
 <script src="js/review.js"></script>
 <script src="js/report.js"></script>
+<script src="js/revisions.js"></script>
 <script src="js/store.js"></script>
 <script src="js/zip.js"></script>
 <script src="js/features.js"></script>

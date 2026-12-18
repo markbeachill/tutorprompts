@@ -60,6 +60,7 @@
       insertText: (text) => replace(ta.selectionStart, ta.selectionEnd, text),
       undo: () => { ta.focus(); document.execCommand("undo"); },
       redo: () => { ta.focus(); document.execCommand("redo"); },
+      select: (from, to) => { ta.focus(); ta.setSelectionRange(from, to); sel(); },
       selectAll: () => { ta.focus(); ta.select(); sel(); },
       hasFocus: () => document.activeElement === ta,
       contentDOM: ta,
