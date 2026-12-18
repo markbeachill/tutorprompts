@@ -55,3 +55,12 @@ Mark asked for ChordMusic's ribbon, buttons, shorter words and headers like Chor
 - **H11. About and new versions.** Help ▾ menu (guide, Check for new versions, About), the About box (S5), and the Pilot badge removed from the top bar.
 
 **Still open from Review 1:** R2 to R8. R6 (small capital labels) is partly done: ribbon captions are no longer capitals; the feedback card's "AI TUTOR FEEDBACK" label still is.
+
+## Review 2. Write, Feedback and Revise (0.19.0, 18 December 2026)
+
+The review used the previous laptop gallery and traced the application code. The workflow tests cover the new behaviour. Fresh browser screenshots and a visual pass over the new build remain outstanding.
+
+- **W1 (D1, D5).** All drafts opens the document list. Write edits the current draft. Display groups screen choices and Focus hides the controls. Check that the ribbon fits and both editors open the paragraph at the cursor.
+- **W2 (T7).** Every reply arrives in Feedback. The selector and Show all replace the stack of open and closed replies. Check a selection that still matches, a changed passage and a direct follow-up.
+- **W3 (R1, R2).** Revise is permanent, with a collapsible sentence summary. A skipped edit must remain unticked. Check that Apply and next updates only the chosen sentence and that Undo last change restores the box.
+- **W4 (R3).** Paragraphs offers Side by side, With feedback when available and Compare. Verify stacking at narrow widths and check duplicate paragraphs, unmatched copies and intersecting edits.

@@ -273,7 +273,7 @@ test("AI-use record lists sentence decisions and paragraph rewrites", () => {
     { type: "rewrite", time: "2026-12-12T10:20:00Z", status: "rewritten", original: "Old para.", revised: "New para." },
   ] };
   const md = C.buildRecordMarkdown(piece, { now: "2026-12-12T11:00:00Z" });
-  for (const s of ["AI sentence review from WT4-S", "- Sentence 2: fixed", "After, typed by the student: This study shows how.", "- Sentence 4: not sure", "paragraph rewritten beside the original", "> New para.", "Paragraphs rewritten beside the original: 1"]) assert.ok(md.includes(s), s);
+  for (const s of ["AI sentence review from WT4-S", "- Sentence 2: revised", "After, typed by the student: This study shows how.", "- Sentence 4: for later", "paragraph rewritten beside the original", "> New para.", "Paragraphs rewritten beside the original: 1"]) assert.ok(md.includes(s), s);
   assert.ok(!md.includes("Sentence 5:"), "sentences still to do are not listed");
 });
 

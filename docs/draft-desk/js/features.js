@@ -21,26 +21,26 @@
   const FEATURES = [
     // ── Tabs ──
     { id: "tab-file", where: "Tabs", name: "File tab", keep: true },
-    { id: "tab-draft", where: "Tabs", name: "Draft tab", keep: true },
+    { id: "tab-draft", where: "Tabs", name: "Write tab", keep: true },
     { id: "tab-ask", where: "Tabs", name: "Ask tutor tab" },
     { id: "tab-paste", where: "Tabs", name: "Paste reply tab" },
     { id: "tab-feedback", where: "Tabs", name: "Feedback tab" },
     { id: "tab-history", where: "Tabs", name: "Versions tab" },
     { id: "tab-options", where: "Tabs", name: "Options tab" },
-    { id: "tab-review", where: "Tabs", name: "Review tab (shown while a review is open)" },
+    { id: "tab-review", where: "Tabs", name: "Revise tab" },
     // ── File ──
     { id: "file-drafts", where: "File", name: "Draft: close this draft, repair paragraph breaks", keep: true },
     { id: "file-edit", where: "File", name: "Edit: cut, copy, paste, select all" },
     { id: "file-save", where: "File", name: "Save: save version, download (.md, Word and draft file)", keep: true },
     { id: "file-record", where: "File", name: "Record: AI-use record, analysis report, delete this draft" },
     // ── Draft ──
-    { id: "draft-format", where: "Draft", name: "Format: bold, italic, headings, lists" },
-    { id: "draft-redraft", where: "Draft", name: "Revise: rewrite beside the original, read aloud" },
+    { id: "draft-format", where: "Write", name: "Format: bold, italic, headings, lists" },
+    { id: "draft-redraft", where: "Write", name: "Revise: rewrite paragraph, read aloud" },
     // ── Ask tutor ──
     { id: "ask-extras", where: "Ask tutor", name: "Extras for a request: short summary, earlier summary, paragraph numbers" },
     // ── Drafts page ──
     { id: "drafts-backup", where: "Drafts page", name: "Back up all drafts, restore a backup" },
-    { id: "draft-screen", where: "Draft", name: "Screen only: font, size, line spacing, width" },
+    { id: "draft-screen", where: "Write", name: "Screen only: font, size, line spacing, width" },
     // ── Versions ──
     { id: "history-versions", where: "Versions", name: "Versions: save, compare (and save a comparison as a web page), go back" },
     { id: "history-history", where: "Versions", name: "History: show history, view or download the AI-use record, analysis report" },

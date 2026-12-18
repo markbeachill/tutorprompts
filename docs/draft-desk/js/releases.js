@@ -9,6 +9,16 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.19.0", tag: "v0.19.0", date: "18 December 2026",
+    headline: "Write, read feedback and revise one change at a time",
+    changes: [
+      "Write keeps your draft in view. Choose Display for text size and spacing, or Focus to hide the controls.",
+      "Feedback keeps tutor replies together. Find the passage you sent or start a rewrite from a reply.",
+      "Revise sentences or paragraphs. Compare your wording, apply your own changes, or come back later.",
+      "Check several edits together if you prefer. Draft Desk keeps a version before and after your revision session."
+    ]
+  },
+  {
     version: "0.18.1", tag: "v0.18.1", date: "18 December 2026", minor: true,
     headline: "Minor updates: clearer save messages and safer retries",
     changes: [
