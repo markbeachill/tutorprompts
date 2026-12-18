@@ -1,5 +1,7 @@
 # Draft Desk (pilot)
 
+Before changing the interface, read [Draft Desk UI decisions](draft-desk-ui-decisions.md) for the writing habits behind the design and the journeys to check.
+
 Draft Desk is a static web app on the public site (`docs/draft-desk/`) for laptops and desktops. A student writes in its editor, chooses one tutor tool, sets options, copies one prompt (tool + options + their writing) into their own AI chat, and pastes the AI's feedback or a conversation summary back into a panel beside the draft. Every step is saved in the browser and can be exported as an AI-use record.
 
 By default it never calls an AI: the student copies the prompt into their own chat. In Settings, **How you use AI**, the student can instead sign in to an AI service or add their own API key, and Draft Desk sends the prompt and puts the reply under Feedback (see "How you use AI" below). It has no server or account of its own, and never writes AI text into the draft. The same files also ship as a **desktop app** (Electron) for Windows and Linux (no Mac build during early development; Mac users use the website): see "Desktop app" below.
