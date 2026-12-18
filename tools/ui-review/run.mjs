@@ -1,4 +1,5 @@
 // Node 22+, installed Chrome, Edge or Firefox. No npm install or public server needed.
+import { studentBackup } from "./student.mjs";
 import { Script } from "node:vm";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -63,7 +64,8 @@ function viewer() {
       if (existsSync(join(out,file))) images[device][id] = file;
     }
   }
-  const data = JSON.stringify({catalog, sizes, images, version, failures, steadiness}).replaceAll("<","\\u003c");
+  const hasBackup = !check && existsSync(join(out,"fictional-student.zip"));
+  const data = JSON.stringify({catalog, sizes, images, version, failures, steadiness, guide: Object.keys(GUIDE), hasBackup}).replaceAll("<","\\u003c");
   const html = read("page.html").replace("/*DATA*/", () => data);
   new Script(html.split("<script>")[1].split("</script>")[0]);
   if (check) return;
@@ -90,6 +92,12 @@ async function capture() {
   let active = "";
   const visited = new Set();
   const assets = new Map();
+  const backupPath = "/student.zip";
+  if (check || (!steadyOnly && (!filters.length || filters.some(f => f.startsWith("W"))))) {
+    const backup = await studentBackup();
+    assets.set(backupPath, Buffer.from(backup));
+    if (!check) writeFileSync(join(out,"fictional-student.zip"),backup);
+  }
   const app = read("../../docs/draft-desk/app.html");
   for (const match of app.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)) {
     const path = new URL(match[1],"http://localhost/draft-desk/app.html").pathname;
@@ -121,15 +129,23 @@ async function capture() {
       return;
     }
     if (assets.has(path)) {
-      res.setHeader("Content-Type",path.endsWith(".css") ? "text/css" : path.endsWith(".woff2") ? "font/woff2" : "text/javascript");
+      res.setHeader("Content-Type",path === backupPath ? "application/zip" : path.endsWith(".css") ? "text/css" : path.endsWith(".woff2") ? "font/woff2" : "text/javascript");
       return res.end(assets.get(path));
+    }
+    // Headless Chrome can subtract the browser frame before the screenshot.
+    // Give the measurements a viewport of exactly the requested size.
+    const frame = path.match(/^\/measure\/(([a-z]+)-steady-[12])$/);
+    if (frame && Object.hasOwn(sizes,frame[2])) {
+      const [w,h] = sizes[frame[2]];
+      res.setHeader("Content-Type","text/html; charset=utf-8");
+      return res.end(`<!doctype html><iframe width="${w}" height="${h}" src="/draft-desk/${frame[1]}"></iframe>`);
     }
     const match = path.match(/^\/draft-desk\/([a-z]+-([A-Z]\d+|steady)-([12]))$/);
     const sceneOf = id => id === "steady" ? STEADY : catalog[id];
     if (!match || !sceneOf(match[2])) return res.writeHead(404).end();
     const [,key,id,attempt] = match;
     visited.add(key);
-    const setup = "<script>window.reviewKey="+JSON.stringify(key)+";window.reviewScene="+JSON.stringify(sceneOf(id))+";"+read("scene.js")+"</script>";
+    const setup = "<script>window.reviewKey="+JSON.stringify(key)+";window.reviewScene="+JSON.stringify(sceneOf(id))+";"+(id.startsWith("W") ? read("working.js") : "")+read("scene.js")+"</script>";
     res.setHeader("Content-Type","text/html; charset=utf-8");
     // Stream the real app first. Hold the end of the document until the scene
     // has rendered. CLI screenshots run on load, so a hidden image is unreliable.
@@ -193,6 +209,11 @@ async function capture() {
         new Script(html.split("<script>")[1].split("</script>")[0]);
         assert.equal(results.get(key),"ready");
         const action = scene[3];
+        if (id.startsWith("W")) {
+          assert.equal(scene[2],"working");
+          assert.equal(id,"W"+action);
+          assert.ok(scene[4]?.includes("?"), "Missing review question for "+id);
+        }
         if (typeof action === "string" && !action.startsWith("dd-tool-") && action !== "trash" && action !== "better-voices" && action !== "word-editor" && !action.startsWith("review-")) {
           for (const part of action.split("#")) assert.ok(html.includes('="'+part+'"'),part);
         }
@@ -212,7 +233,7 @@ async function capture() {
       const pending = join(out,key+"."+process.pid+".pending.png");
       pendingFiles.push(pending);
       const size = sizes[device];
-      const url = "http://127.0.0.1:"+server.address().port+"/draft-desk/"+key;
+      const url = "http://127.0.0.1:"+server.address().port+(id==="steady" ? "/measure/" : "/draft-desk/")+key;
       const profile = join(temp,key);
       mkdirSync(profile);
       const flags = /firefox/i.test(exe)
@@ -238,6 +259,7 @@ async function capture() {
         const report = results.get(key) || "";
         if (!report.startsWith("{")) throw Error(report || "No steadiness report");
         steadiness[device] = JSON.parse(report);
+        assert.deepEqual(steadiness[device].size,size,"Unexpected measurement viewport");
         writeFileSync(steadyPath, JSON.stringify(steadiness,null,2)+"\n");
         log(key+" steadiness: "+steadiness[device].items.filter(i=>!i.ok).length+" screens move or spill over");
         return;
@@ -296,10 +318,13 @@ if (!pageOnly && !check && !guideOnly) {
 function guide() {
   const dir = join(root,"docs/draft-desk/img");
   mkdirSync(dir,{recursive:true});
-  for (const [picture,name] of Object.entries(GUIDE)) {
+  for (const picture of Object.keys(GUIDE)) {
     const from = join(out,picture+".png");
+    if (failures[picture]) throw Error("Retake failed guide picture "+picture+" first");
     if (!existsSync(from)) throw Error("Take "+picture+" first: node tools/ui-review/run.mjs "+picture.replace("-"," "));
-    writeFileSync(join(dir,"guide-"+name+".png"),readFileSync(from));
+  }
+  for (const [picture,name] of Object.entries(GUIDE)) {
+    writeFileSync(join(dir,"guide-"+name+".png"),readFileSync(join(out,picture+".png")));
   }
   console.log("Copied",Object.keys(GUIDE).length,"pictures to docs/draft-desk/img/");
 }

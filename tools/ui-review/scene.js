@@ -10,6 +10,11 @@
   window.addEventListener("error", e => failure(e.error || e.message || e.target.src), true);
   window.addEventListener("unhandledrejection", e => failure(e.reason));
   const [, , tab, action] = window.reviewScene;
+  if (tab === "working") {
+    window.DraftDeskTheme?.set(window.reviewKey.startsWith("dark-") ? "dark" : "light");
+    window.startReview = () => window.workingReview(action).then(() => report("ready"), failure);
+    return;
+  }
   const text = "## Access to study spaces\n\nStudents need quiet places to work between classes. The library stays open until eight, but the last bus to the village leaves at six. For students who rely on that bus, the extra hours make little difference.\n\nA second study room near the bus station might help. We would need to ask students when they travel and how long they usually wait.";
   const original = text.replace("quiet places", "places").replace("For students who rely on that bus, the extra hours make little difference.", "This is a problem.");
   const time = "2026-12-12T14:00:00Z";
@@ -23,7 +28,7 @@
   ];
   const piece = { id:"example", title:"Access to study spaces", project:"Education module 1", created:time, updated:time, text, steps, options:{subject:"Education", level:"university"} };
   const ui = { tab, scope:"whole", tool:"ST2", askStep:typeof action === "number" ? action : 1, cmpA:"0", cmpB:"1" };
-  // R: the Review tab, with a sentence review of a version of the draft that has mistakes.
+  // R: Feedback and Corrections on a version with mistakes.
   const reviewMode = typeof action === "string" && action.startsWith("review-") ? action.slice(7) : "";
   // V4: the analysis report, with the same sample sentence review.
   if (reviewMode || action === "dd-view-report") {
