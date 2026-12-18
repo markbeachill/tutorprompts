@@ -777,9 +777,8 @@ body.dd-sending #dd-send-status::before { content: ""; display: inline-block; wi
 .dd-optsum dd { margin: 0; }
 
 /* Feedback: match the text style of draft and feedback */
-.dd-fb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
-.dd-main[data-tab="feedback"].dd-match-draft .dd-fb-body { font-family: var(--dd-font); font-size: var(--dd-fs); line-height: var(--dd-lh); }
-.dd-main[data-tab="feedback"].dd-match-feedback .dd-editor { --dd-font: var(--dd-fb-font); --dd-fs: var(--dd-fb-fs); --dd-lh: var(--dd-fb-lh); }
+#dd-paste-page .dd-paste-row { margin-block: 12px; }
+#dd-paste-for { max-width: 100%; }
 
 /* Drafts page */
 .dd-newdraft { background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; padding: 12px 16px; margin-bottom: 16px; }
@@ -1087,7 +1086,7 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 
 /* Write, Feedback and Revise */
 #dd-display .dd-layout, #dd-display form { margin: 1em 0; }
-#dd-display .dd-seg, #dd-modes, .dd-pw-card .dd-seg { flex-wrap: wrap; }
+#dd-modes, .dd-pw-card .dd-seg { flex-wrap: wrap; }
 #dd-display form { text-align: right; }
 /* Both passages use the same measure and type so line breaks are comparable. */
 .dd-pop.dd-edit-focus { width: 96vw; max-width: var(--dd-box); max-height: 96vh; padding: clamp(12px, 2vw, 26px); }
@@ -1124,9 +1123,21 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-fb-actions { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; }
 .dd-fb-actions .dd-btn { font-size:.85rem; }
 .dd-fb-more { order:10; margin-left:auto; font-size:.85rem; }
-#dd-panel-feedback .dd-feedback-top { position: sticky; top: -12px; z-index: 3; margin: -12px -16px 10px; background: var(--bg); }
-.dd-feedback-top .dd-head { align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.dd-feedback-top .dd-fb-tools { margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+#dd-panel-feedback .dd-feedback-top {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px;
+  position: sticky; top: -12px; z-index: 3; margin: -12px -16px 10px;
+  background: var(--head-ai); padding: 7px 10px;
+}
+.dd-fb-tools { display: flex; flex-wrap: wrap; gap: 5px; }
+.dd-fb-tools:not(:has(button:not([hidden]))) { display: none; }
+.dd-feedback-top .dd-btn { padding-inline: 7px; font-size: .81rem; }
+.dd-feedback-top .dd-seg { flex-wrap: wrap; }
+.dd-feedback-top .dd-btn:focus-visible { outline: 2px solid var(--head-ink); outline-offset: 2px; }
+.dd-fb-source { background: var(--soft); padding: 10px 14px; border-radius: var(--radius); margin-top: 8px; }
+.dd-fb-source blockquote { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow: auto; }
+.dd-fb-source .dd-btn { margin: 4px 6px 0 0; }
+.dd-fb-more[open] { flex-basis: 100%; }
+.dd-fb-more .dd-btn { margin: 6px 6px 0 0; }
 .dd-main[data-tab="feedback"].dd-reading-feedback { grid-template-columns: minmax(0,1fr); }
 .dd-reading-feedback .dd-draft, .dd-reading-feedback .dd-splitter { display: none; }
 #dd-feedback-list { max-width: var(--dd-fb-box); margin-inline: auto; }

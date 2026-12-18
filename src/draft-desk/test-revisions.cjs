@@ -15,7 +15,7 @@ for (const script of doc.scripts) {
   const path = script.getAttribute("src");
   if (!path) continue;
   let code = fs.readFileSync(base+path,"utf8");
-  if (path === "js/app.js") code = code.replace(/  start\(\);\s*\}\)\(\);/, "  window.ready = start(); window.api = {createDraft,piece,setTab,renderAll,afterFeedbackSaved,pendingChanges,saveNow}; })();");
+  if (path === "js/app.js") code = code.replace(/  start\(\);\s*\}\)\(\);/, "  window.ready = start(); window.api = {createDraft,switchPiece,piece,setTab,renderAll,afterFeedbackSaved,pendingChanges,saveNow}; })();");
   w.eval(code);
   if (path === "js/editor.js") w.DraftDeskEditor.createEditor = w.DraftDeskEditor.textareaEditor;
 }
@@ -145,6 +145,16 @@ function click(label,where = "#dd-review-body") {
   q('[data-layout-host="feedback"] [data-lay-size="1"]').click();
   assert.equal(q('[data-layout-host="write"] output').textContent,draftSize);
   assert.equal(piece().feedbackLayout.size,110);
+  assert.equal(q('[data-match="custom"]').getAttribute("aria-pressed"),"true");
+  assert.equal(q("#dd-display [data-layout-host=piece]"),null);
+  const style = $("dd-main").style;
+  const customSize = style.getPropertyValue("--dd-fb-fs");
+  q('[data-match="draft"]').click();
+  assert.equal(style.getPropertyValue("--dd-fb-font"),style.getPropertyValue("--dd-font"));
+  q('[data-match="default"]').click();
+  assert.notEqual(style.getPropertyValue("--dd-fb-fs"),customSize);
+  q('[data-match="custom"]').click();
+  assert.equal(style.getPropertyValue("--dd-fb-fs"),customSize);
   setTab("draft");
   assert.ok(!$("dd-main").classList.contains("dd-reading-feedback"));
   setTab("feedback");
@@ -191,6 +201,21 @@ function click(label,where = "#dd-review-body") {
   click("Apply");
   assert.equal(piece().text,"A longer introduction.\n\nLater.");
   $("dd-review-finish").click();
+  setTab("feedback");
+  click("Find passage","#dd-feedback-list");
+  assert.match(q(".dd-fb-source").textContent,/no longer contains/);
+  assert.equal(q(".dd-fb-source blockquote").textContent,"After.");
+  enter(".dd-textarea","After.\n\nAfter.");
+  click("Find passage","#dd-feedback-list");
+  assert.match(q(".dd-fb-source").textContent,/more than once/);
+  click("Show first match",".dd-fb-source");
+  assert.equal(q(".dd-textarea").selectionStart,0);
+  click("Next match",".dd-fb-source");
+  assert.equal(q(".dd-textarea").selectionStart,8);
+  click("Next match",".dd-fb-source");
+  assert.equal(q(".dd-textarea").selectionStart,0);
+  assert.ok(q(".dd-fb-more").textContent.includes("Compare versions"));
+  setTab("draft");
   // Bring a 0.20 copy forward without dropping the text it was based on.
   await createDraft("Moved","The bus leaves at seven.");
   piece().rewrite = {copies:{"The bus leaves at seven.":"My own alternative."},
@@ -264,6 +289,27 @@ function click(label,where = "#dd-review-body") {
   click("Save with WT3","dialog[open]");
   await new Promise(resolve => setTimeout(resolve,10));
   assert.equal(piece().steps.at(-1).forSentId,"open");
+  setTab("paste");
+  $("dd-paste-for").value = "";
+  $("dd-paste-for").dispatchEvent(new w.Event("change"));
+  assert.equal($("dd-paste-title-row").hidden,false);
+  enter("#dd-paste-title","Seminar notes");
+  enter("#dd-paste-text","Tool: WT6\nSome comments from elsewhere.");
+  const pastedDraft = piece().id;
+  await createDraft("Separate draft","A different passage.");
+  setTab("paste");
+  assert.equal($("dd-paste-text").value,"");
+  assert.equal($("dd-paste-title").value,"");
+  await w.api.switchPiece(pastedDraft);
+  setTab("paste");
+  assert.equal($("dd-paste-title").value,"Seminar notes");
+  assert.match($("dd-paste-text").value,/comments from elsewhere/);
+  assert.equal($("dd-paste-for").value,"");
+  $("dd-paste-save").click();
+  assert.equal(piece().steps.at(-1).forSentId,"");
+  assert.equal(piece().steps.at(-1).toolTitle,"Seminar notes");
+  assert.ok(!cards()[0].textContent.includes("Find passage"));
+  assert.ok(!cards()[0].textContent.includes("How to follow up"));
   await new Promise(resolve => setTimeout(resolve,80));
   if (errors.length) throw errors[0];
   console.log("Draft Desk revision workflows passed.");
