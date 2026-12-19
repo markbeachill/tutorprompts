@@ -98,6 +98,9 @@
     "Feedback",
     "feedback"
   ],
+  "C1": ["Conversation", "Start with a topic", "ask", "review-topic"],
+  "C2": ["Conversation", "Socratic Tutor", "conversation", "review-chat"],
+  "C3": ["Conversation", "Conversation beside the draft", "conversation", "review-chat-side"],
   "V1": [
     "Versions",
     "Compare versions",

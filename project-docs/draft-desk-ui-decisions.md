@@ -75,3 +75,9 @@ node tools/ui-review/run.mjs steady
 | Review questions and replay steps | `tools/ui-review/catalog.json` and `tools/ui-review/working.js` |
 
 Use the [technical overview](draft-desk.md) for implementation details, [maintenance tasks](draft-desk-tasks.md) for build and test commands, [gallery instructions](../tools/ui-review/README.md) for capture options and [UI review papers](draft-desk-ui-review.md) for historical findings. Earlier screenshots and proposals may show controls that were subsequently removed.
+
+## Conversations
+
+Students may ask the same tutor about two different passages. Open the conversation from its feedback card so they never have to guess which question they are answering. Keep the discussion chronological, the reply box visible and unfinished replies with their own request. Let students bring the editable draft alongside when they need context. Showing the draft never adds its current contents to the request.
+
+A change of AI provider could send the entire discussion somewhere unexpected. Keep the stored discussion readable and pause sending until the original connection method, provider and model match. Copy and paste users record both sides themselves. Keep test exports separate from ordinary copying because they can contain the full tutor prompt and assignment details.

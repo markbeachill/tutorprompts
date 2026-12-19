@@ -245,9 +245,11 @@
         <div class="dd-wiz" data-wiz="2" hidden>
           <h2 class="dd-step-title">What should the tutor look at?</h2>
           <div class="dd-scope-cards">
+            <label id="dd-topic-choice" class="dd-scope-card" hidden><input type="radio" name="dd-scope" value="topic"/> <strong>A topic or question</strong><span class="dd-small">Start a conversation without sending your draft.</span></label>
             <label class="dd-scope-card"><input type="radio" name="dd-scope" value="selection" checked/> <strong>The passage I select</strong><span class="dd-small">Highlight it in your draft on the left. You can change the selection while this step is open.</span></label>
             <label class="dd-scope-card"><input type="radio" name="dd-scope" value="whole"/> <strong>The whole draft</strong><span class="dd-small">Everything in your draft.</span></label>
           </div>
+          <textarea id="dd-topic" aria-label="Topic or question" rows="3" placeholder="What would you like to think through?" hidden></textarea>
           <p class="dd-scope-status" id="dd-scope-status" aria-live="polite"></p>
           <label class="dd-check" id="dd-revision-wrap" hidden><input type="checkbox" id="dd-revision"/> This is a revision: include the version I sent last time with this tool, so the tutor can review my attempt</label>
           <div id="dd-exclusions" hidden>
@@ -323,6 +325,28 @@
       <p class="dd-status" id="dd-fb-status" role="status" aria-live="polite"></p>
       <div class="dd-feedback-list" id="dd-feedback-list"></div>
     </div>
+    <section id="dd-chat" aria-labelledby="dd-chat-title" hidden>
+      <header class="dd-chat-head">
+        <button type="button" class="dd-btn dd-btn-small" id="dd-chat-back">Back to feedback</button>
+        <div><h2 id="dd-chat-title"></h2><span class="dd-small" id="dd-chat-meta"></span></div>
+        <button type="button" class="dd-btn dd-btn-small" id="dd-chat-draft" aria-controls="dd-draft-pane">Show draft</button>
+        <button type="button" class="dd-btn dd-btn-small" id="dd-chat-copy">Copy conversation</button>
+        <button type="button" class="dd-btn dd-btn-small" id="dd-chat-export" title="Download a Markdown file with the prompt, settings and exchanges">Save test result</button>
+      </header>
+      <div id="dd-chat-log" role="log" aria-label="Conversation" tabindex="0"></div>
+      <div class="dd-chat-compose">
+        <div>
+          <p id="dd-chat-note" class="dd-small"></p>
+          <textarea id="dd-chat-input" rows="2" aria-label="Your reply" placeholder="Type your reply…"></textarea>
+          <textarea id="dd-chat-paste" rows="2" aria-label="Tutor reply" placeholder="Paste the tutor’s answer here…" hidden></textarea>
+          <div class="dd-chat-actions">
+            <button type="button" class="dd-btn dd-btn-small" id="dd-chat-summary">Ask for a summary</button>
+            <span class="dd-status" id="dd-chat-status" role="status"></span>
+            <button type="button" class="dd-btn dd-btn-primary" id="dd-chat-send">Send reply</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </section>
 
   <section class="dd-page" role="tabpanel" id="dd-panel-history" aria-labelledby="dd-tab-history" hidden>

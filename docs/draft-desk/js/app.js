@@ -128,10 +128,10 @@
   // The tabs, in order. "drafts" (the home page) and "review" are pages without a tab.
   const RV = window.DraftDeskRevisions;
   const TABS = ["file", "draft", "ask", "paste", "feedback", "history", "options"];
-  const PAGES = ["drafts", "review"];
+  const PAGES = ["drafts", "review", "conversation"];
   const shownTabs = () => TABS.filter(n => !$("dd-tab-" + n).hidden && $("dd-tab-" + n).getClientRects().length);
   // What each tab shows: the draft alone, the draft with a panel beside it, or a full page.
-  const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "page", paste: "page", options: "page", drafts: "page", review: "review" };
+  const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "page", paste: "page", options: "page", drafts: "page", review: "review", conversation: "side" };
   const RIBBONS = { file: "dd-rb-file", draft: "dd-rb-draft", history: "dd-rb-history" };
 
   /* Versions are the "snapshot" steps, numbered v0, v1, v2 ... in order. Older saved work
@@ -228,7 +228,7 @@
   const AIC = CN.create({
     getSettings: () => state.settings.ai || (state.settings.ai = CN.defaults()),
     save: saveSoon,
-    onChange: () => renderSendOptions(),
+    onChange: () => { renderSendOptions(); chatControls(); },
   });
 
   // ---------------------------------------------------------------- editor
@@ -618,7 +618,9 @@
     if (state.ui.tab === "review") endRevision();
     focusFeedback(false);
     $("dd-panel-feedback").scrollTop = 0;
-    Object.assign(state.ui, {reviewN:0, reviewId:""});
+    if (state.ui.tab === "conversation") setTab("draft");
+    feedbackReturn = null;
+    Object.assign(state.ui, {reviewN:0, reviewId:"", chatId:""});
     state.currentPieceId = id;
     saveNow();
     renderPieceTitle();
@@ -1377,7 +1379,7 @@
       const label = document.createElement("label");
       label.className = "dd-tool";
       label.htmlFor = id;
-      const scopeNote = t.recommended_scope === "whole" ? "Best with the whole piece" : "Best with a selected passage";
+      const scopeNote = t.code === "AT10" ? "Start with a topic, question or draft" : t.recommended_scope === "whole" ? "Best with the whole piece" : "Best with a selected passage";
       label.innerHTML =
         `<input type="radio" name="dd-tool" id="${id}" value="${C.escapeHtml(t.code)}">` +
         `<span class="dd-tool-name"><span class="dd-code">${C.escapeHtml(t.code)}</span> ${C.escapeHtml(t.title)}</span>` +
@@ -1394,7 +1396,7 @@
     state.ui.tool = code;
     const t = currentTool();
     // Steer scope to what the tool is built for; the student can still change it.
-    state.ui.scope = t.recommended_scope === "whole" ? "whole" : "selection";
+    state.ui.scope = code === "AT10" && !editor?.getSelection().text ? "topic" : t.recommended_scope === "whole" ? "whole" : "selection";
     document.querySelectorAll('input[name="dd-scope"]').forEach((r) => (r.checked = r.value === state.ui.scope));
     const o = piece().options;
     if (!o.returnModeTouched) {
@@ -1408,6 +1410,7 @@
   }
 
   function chosenText() {
+    if (state.ui.scope === "topic") return currentTool().code === "AT10" ? (piece().discussionTopic || "").trim() : "";
     if (state.ui.scope === "whole") return editorText();
     return editor ? editor.getSelection().text : "";
   }
@@ -1420,17 +1423,21 @@
   function updateScopeStatus() {
     if (!tools.length) return;
     const t = currentTool();
+    const topic = t.code === "AT10" && state.ui.scope === "topic";
+    $("dd-topic-choice").hidden = t.code !== "AT10";
+    $("dd-topic").hidden = !topic;
+    if (topic && $("dd-topic").value !== (piece().discussionTopic || "")) $("dd-topic").value = piece().discussionTopic || "";
     const {text,offset} = reviewScope(t);
     const words = C.countWords(text);
     $("dd-exclusions").hidden=t.code!=="WT4-S";
     $("dd-numbered").textContent=t.code==="WT4-S"?S.numberSentences(text,S.splitDraftSentences(text)):"";
     $("dd-scope-status").textContent =
-      state.ui.scope === "whole"
+      topic ? (words ? "Sending your topic only. Your draft stays here." : "Type a topic or question below the choices.") : state.ui.scope === "whole"
         ? `Sending from the draft: ${C.formatNumber(words)} words.`
         : words
           ? `Sending your selection: ${C.formatNumber(words)} words.`
           : "Nothing selected yet. Highlight a passage in your draft.";
-    const prev = lastSentWithTool(t.code);
+    const prev = topic ? null : lastSentWithTool(t.code);
     $("dd-revision-wrap").hidden = !prev;
     if (!prev) $("dd-revision").checked = false;
     const ul = $("dd-warnings");
@@ -1714,6 +1721,7 @@
     return state.ui.extras;
   }
   function offersOption(t, name) {
+    if (state.ui.scope === "topic") return false;
     return !!(t && Array.isArray(t.options) && t.options.includes(name) && (P.options || []).some((o) => o.name === name));
   }
   /* Feedback in this draft with a short summary kept, newest first. */
@@ -2147,7 +2155,7 @@
       await monitored(step,async request=>{
         if(!job.groups) {
           const reply=await request([{role:"user",content:jobPrompt(step)}]);
-          step.turns.push({role:"assistant",content:reply.text});
+          step.turns.push({role:"assistant",content:reply.text,time:new Date().toISOString()});
           job.phase="complete";
           feedback=saveFeedbackText(reply.text,step,{via:step.via,stop:reply.stop});
           return;
@@ -2207,6 +2215,7 @@
     saveNow();
     sendStatus("Reply received. See Feedback.");
     afterFeedbackSaved(feedback,"direct");
+    if (step.toolCode === "AT10") feedbackCards().find(card => card.dataset.reply === feedback.id)?.querySelector("[data-open-chat]")?.click();
   }
   function historyJob(li,step) {
     const job=step.job;
@@ -2276,6 +2285,7 @@
 
   function setSending(on, text) {
     sending = on;
+    chatControls();
     for (const id of ["dd-send-direct", "dd-copy", "dd-copy-open", "dd-download-prompt"]) $(id).disabled = on;
     document.body.classList.toggle("dd-sending", on);
     if (text) sendStatus(text);
@@ -2929,21 +2939,30 @@
       source.hidden = true;
       source.setAttribute("aria-live", "polite");
       if (sentFor?.text && sentFor.scope !== "mistake") {
-        if (sentFor.scope !== "whole") button(actions, "Find passage", () => showPassage(sentFor, source));
+        if (sentFor.scope === "selection") button(actions, "Find passage", () => showPassage(sentFor, source));
         button(more, "Show text I sent", () => tell("Text sent to the tutor", sentFor.text));
       }
       if (f.kind === "sentence_review" && !f.setAside) button(more, "Set review aside", () => setReviewAside(f, true));
       if (aboutV !== null && versionByNumber(aboutV)) button(more, "Compare versions", () => openCompare(aboutV, "now"));
-      if (!f.via && sentFor) button(more, "How to follow up", () =>
+      if (!f.via && sentFor && !canChat(sentFor,f)) button(more, "How to follow up", () =>
         tell("How to follow up", "Ask your question in the same AI chat, then bring the answer back on the Paste reply tab."));
       const del = document.createElement("button");
       del.type = "button";
       del.className = "dd-btn dd-btn-quiet dd-btn-small";
-      del.textContent = "Remove feedback";
+      const directChat = sentFor?.via && canChat(sentFor,f);
+      del.textContent = directChat ? "Remove conversation" : "Remove feedback";
       del.addEventListener("click", async () => {
-        if (!(await askFirst("Remove this feedback?", "It will be removed from Draft Desk and from your AI-use record. This cannot be undone.", "Remove feedback"))) return;
-        piece().steps = piece().steps.filter((s) => s.id !== f.id);
-        if (Array.isArray(piece().feedbackOpen)) piece().feedbackOpen = piece().feedbackOpen.filter(id => id !== f.id);
+        if (sending) return flash("Finish or cancel the current request first.");
+        const question = directChat ? "Remove this conversation and all its replies?" : "Remove this feedback?";
+        if (!(await askFirst(question, "It will be removed from Draft Desk and from your AI-use record. This cannot be undone.", del.textContent))) return;
+        const remove = new Set([f.id]);
+        if (directChat) {
+          for (const other of piece().steps) if (other.forSentId === sentFor.id && other.via) remove.add(other.id);
+          sentFor.turns = [];
+          delete sentFor.chatInput;
+        }
+        piece().steps = piece().steps.filter(s => !remove.has(s.id));
+        if (Array.isArray(piece().feedbackOpen)) piece().feedbackOpen = piece().feedbackOpen.filter(id => !remove.has(id));
         touch();
         saveNow();
         renderAll();
@@ -2953,8 +2972,13 @@
       card.append(actions, source);
       const short = shortSummaryBox(f);
       if (short) card.insertBefore(short, actions);
-      const followUp = followUpBox(f, sentFor);
-      if (followUp) card.appendChild(followUp);
+      if (canChat(sentFor, f)) {
+        const row = el("div", "dd-correction-start");
+        const open = button(row, "Continue conversation", () => openChat(sentFor, f, open), true);
+        open.dataset.openChat = "";
+        row.append(el("span","dd-small", sentFor.via ? C.escapeHtml(sentFor.via.model || sentFor.via.provider) : "Copy and paste"));
+        card.querySelector("summary").after(row);
+      }
       host.appendChild(card);
     });
   }
@@ -3008,80 +3032,206 @@
     return box;
   }
 
-  /* A reply that came back directly can be answered in Draft Desk, so interactive tools
-     (several turns) and "summary" work without a chat app. Only on the newest reply of
-     that conversation. The student's own words go to the tutor; nothing goes into the draft. */
-  function followUpBox(f, sent) {
-    if (!f.via || !sent || !Array.isArray(sent.turns) || (sent.job && sent.job.phase!=="complete")) return null;
-    const latest = piece().steps.filter((x) => x.type === "feedback" && x.forSentId === sent.id).pop();
-    if (!latest || latest.id !== f.id) return null;
-    // Sentence corrections stay attached to their original feedback.
-    if (f.kind === "sentence_review") return null;
-    // Closed until the student chooses to reply, so a reply does not end with an empty box.
-    const wrap = el("div", "dd-followup-wrap");
-    const open = el("button", "dd-btn dd-btn-small", "Ask a follow-up");
-    open.type = "button";
-    open.title = "Answer the tutor, try what it asked, or ask a question. The tutor carries on this conversation.";
-    const box = el("div", "dd-followup");
-    box.hidden = true;
-    open.addEventListener("click", () => {
-      open.hidden = true;
-      box.hidden = false;
-      box.querySelector("textarea").focus();
-    });
-    wrap.append(open, box);
-    box.innerHTML =
-      '<label class="dd-small"><strong>Ask a follow-up</strong> (your answer, attempt or question)</label>' +
-      '<textarea rows="3" placeholder="Type your reply. The tutor continues this conversation."></textarea>' +
-      '<div class="dd-paste-row">' +
-      '<button type="button" class="dd-btn dd-btn-primary dd-btn-small" data-fu="send">Send reply</button>' +
-      '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-fu="summary" title="Ask the tutor for the Draft Desk summary of this conversation">Ask for a summary</button>' +
-      "</div>" +
-      '<p class="dd-status" role="status" aria-live="polite"></p>';
-    const ta = box.querySelector("textarea");
-    const out = box.querySelector(".dd-status");
-    const go = async (text) => {
-      text = String(text || "").trim();
-      if (!text) {
-        out.textContent = "Type your reply first.";
-        return;
-      }
-      box.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      out.classList.remove("dd-bad");
-      out.textContent = "Sending…";
-      try {
-        await sendFollowUp(sent, text);
-      } catch (e) {
-        out.textContent = e.message + " What you typed is still in the box.";
-        out.classList.add("dd-bad");
-        box.querySelectorAll("button").forEach((b) => (b.disabled = false));
-      }
-    };
-    box.querySelector('[data-fu="send"]').addEventListener("click", () => go(ta.value));
-    box.querySelector('[data-fu="summary"]').addEventListener("click", () => go("summary"));
-    ta.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        go(ta.value);
-      }
-    });
-    return wrap;
+  // A thread belongs to one sent step in one draft. Never select by tool or recency.
+  function canChat(sent, f) {
+    if (!sent || sent.type !== "sent" || f.kind === "sentence_review" || sent.toolCode === "WT4-S") return false;
+    if (!sent.via) return !f.via;
+    return !!f.via && Array.isArray(sent.turns) && sent.turns.length && (!sent.job || sent.job.phase === "complete");
   }
 
-  async function sendFollowUp(sent, text) {
+  function chatRequest() {
+    const sent = piece().steps.find(s => s.type === "sent" && s.id === state.ui.chatId);
+    return sent && piece().steps.some(f => f.type === "feedback" && f.forSentId === sent.id && canChat(sent,f)) ? sent : null;
+  }
+
+  function chatMessages(sent) {
+    if (sent.via) return sent.turns;
+    const turns = [];
+    for (const f of piece().steps) {
+      if (f.type !== "feedback" || f.forSentId !== sent.id || f.via) continue;
+      if (f.studentTurn) turns.push({role:"user", content:f.studentTurn, time:f.time});
+      turns.push({role:"assistant", content:f.text, time:f.time});
+    }
+    return turns;
+  }
+
+  function openChat(sent, f, opener) {
+    rememberFeedback();
+    feedbackReturn = {id:f.id, top:opener.getBoundingClientRect().top,
+      only:$("dd-main").classList.contains("dd-reading-feedback"), anchor:editor?.readingPosition?.()};
+    state.ui.chatId = sent.id;
+    setTab("conversation");
+    $("dd-chat-input").focus({preventScroll:true});
+  }
+
+  function chatConnection(sent) {
+    if (!sent.via) return "Copy and paste";
+    const {provider,model,mode} = sent.via;
+    return [provider, model, mode === "signin" ? "Sign-in" : mode === "apikey" ? "API key" : ""].filter(Boolean).join(" · ");
+  }
+
+  function chatPrompt(sent) {
     const t = toolByCodeAny(sent.toolCode);
-    if (!t) throw new Error("That tool is no longer in Draft Desk.");
-    // Follow-ups only happen for direct steps, so they resend the direct prompt.
-    if (sent.directSha256 && sent.directSha256 !== delivered(t, "direct").sha256) throw new Error("The tutor prompt has changed since this conversation started. Start a fresh request.");
-    const prompt = fillFor(t, { delivery: "direct", settings: sent.settings, scope: sent.scope === "mistake" ? "selection" : sent.scope, text: sent.text, previousText: sent.previousText, sentences: sent.sentences, overrides: sent.fillOverrides, options: sent.options, previousSummary: sent.previousSummary, numberedText: sent.numberedText });
-    const messages = [{ role: "user", content: prompt }].concat(sent.turns, [{ role: "user", content: text }]);
-    const reply = await monitored(sent,request=>request(messages));
-    sent.turns.push({ role: "user", content: text }, { role: "assistant", content: reply.text });
-    const f = saveFeedbackText(reply.text, sent, { via: { provider: reply.provider, model: reply.model }, stop: reply.stop, studentTurn: text });
-    afterFeedbackSaved(f, "direct");
+    const delivery = sent.via ? "direct" : "chat";
+    const sha = sent.via ? sent.directSha256 : sent.promptSha256;
+    if (!t || !sha || sha !== delivered(t,delivery).sha256) throw Error("The original prompt is unavailable or has changed. Start a new request in Ask tutor.");
+    return fillFor(t, {...sent, delivery, scope:sent.scope === "mistake" ? "selection" : sent.scope, overrides:sent.fillOverrides});
   }
 
-  // ---------------------------------------------------------------- history
+  function chatBlock(sent) {
+    if (!sent.via) return "";
+    const st = AIC.status(), via = sent.via;
+    if (!st.ready || st.provider !== via.provider || st.model !== via.model || st.mode !== via.mode)
+      return "To continue, switch back in Settings to " + chatConnection(sent) + ".";
+    try { chatPrompt(sent); } catch (e) { return e.message; }
+    return "";
+  }
+
+  function chatControls() {
+    if (state.ui.tab !== "conversation") return;
+    const sent = chatRequest();
+    if (!sent) return;
+    const block = chatBlock(sent);
+    $("dd-chat-note").textContent = block || (sent.via ? "Your reply and this conversation will be sent together." :
+      "Continue in your original AI chat. Record your message and the tutor’s answer here.");
+    $("dd-chat-send").disabled = !!block || sending;
+    $("dd-chat-summary").disabled = !!block || sending;
+    $("dd-chat-input").readOnly = sending;
+    $("dd-chat-paste").readOnly = sending;
+  }
+
+  function chatLayout() {
+    const show = !!state.ui.chatDraft;
+    $("dd-main").classList.toggle("dd-chat-alone", !show);
+    $("dd-chat-draft").textContent = show ? "Hide draft" : "Show draft";
+    $("dd-chat-draft").setAttribute("aria-expanded",String(show));
+  }
+
+  function renderChat() {
+    const sent = chatRequest();
+    if (!sent) return setTab("feedback");
+    chatLayout();
+    $("dd-chat-title").textContent = sent.toolTitle;
+    $("dd-chat-meta").textContent = [sent.toolCode,chatConnection(sent)].join(" · ");
+    const log = $("dd-chat-log");
+    log.replaceChildren();
+    function message(who, text, student, time) {
+      const row = el("article", "dd-chat-message" + (student ? " dd-chat-you" : ""));
+      const name = el("strong","");
+      name.textContent = who;
+      row.append(name);
+      if (time) {
+        const stamp = el("time","dd-small");
+        stamp.textContent = C.fmtDate(time);
+        row.append(stamp);
+      }
+      const body = el("div", "dd-fb-body");
+      if (student) body.textContent = text;
+      else body.innerHTML = C.renderFeedbackHtml(text);
+      row.append(body);
+      log.append(row);
+      return row;
+    }
+    const original = message(sent.scope === "topic" ? "Your question" : "What you sent",sent.text,true,sent.time);
+    if (sent.text.length > 500) {
+      const fold = el("details","","<summary>Show original text</summary>");
+      fold.append(original.lastChild);
+      original.append(fold);
+    }
+    for (const turn of chatMessages(sent)) {
+      const student = turn.role === "user";
+      message(student ? "You" : "Tutor",turn.content,student,turn.time);
+    }
+    $("dd-chat-input").value = sent.chatInput || "";
+    $("dd-chat-paste").value = sent.chatPaste || "";
+    $("dd-chat-paste").hidden = !!sent.via;
+    $("dd-chat-summary").hidden = !sent.via;
+    $("dd-chat-send").textContent = sent.via ? "Send reply" : "Save exchange";
+    $("dd-chat-status").textContent = "";
+    chatControls();
+    // Start at the latest answer, keeping its beginning visible even for a long reply.
+    log.scrollTop = Math.min(log.scrollHeight - log.clientHeight,
+      log.lastElementChild.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 12);
+  }
+
+  function chatRecord(sent, test) {
+    const lines = ["# " + sent.toolCode + " — " + sent.toolTitle, chatConnection(sent), sent.time];
+    if (test) {
+      lines.push("Prompt version: " + (sent.promptVersion || "unknown"), "Request: " + sent.id,
+        "Settings: " + JSON.stringify(sent.settings), "Options: " + JSON.stringify(sent.options || {}));
+      try { lines.push("## Reconstructed opening prompt",chatPrompt(sent)); }
+      catch (e) { lines.push(e.message); }
+    }
+    lines.push("## What you sent",sent.text);
+    for (const t of chatMessages(sent)) {
+      lines.push("## " + (t.role === "user" ? "You" : "Tutor") + (t.time ? " · " + t.time : ""), t.content);
+    }
+    if (test) lines.push("## Tester notes","Assessment pending");
+    return lines.join("\n\n");
+  }
+
+  async function submitChat(summary) {
+    const sent = chatRequest();
+    if (!sent || sending) return;
+    const text = summary ? "summary" : $("dd-chat-input").value.trim();
+    const paste = $("dd-chat-paste").value.trim();
+    const status = $("dd-chat-status");
+    if (!text || (!sent.via && !paste)) {
+      status.textContent = sent.via ? "Type your reply first." : "Enter both sides of the exchange.";
+      return;
+    }
+    try {
+      const blocked = chatBlock(sent);
+      if (blocked) throw Error(blocked);
+      const time = new Date().toISOString();
+      let reply = {text:paste};
+      if (sent.via) {
+        saveNow();
+        if (storageProblem) throw Error(storageProblem);
+        const messages = [{role:"user",content:chatPrompt(sent)}, ...sent.turns.map(({role,content}) => ({role,content})), {role:"user",content:text}];
+        reply = await monitored(sent,request => request(messages));
+        sent.turns.push({role:"user",content:text,time}, {role:"assistant",content:reply.text,time:new Date().toISOString()});
+      }
+      if (!summary) delete sent.chatInput;
+      delete sent.chatPaste;
+      saveFeedbackText(reply.text,sent,{via:sent.via,stop:reply.stop,studentTurn:text});
+      renderAll();
+      if (state.ui.tab === "conversation" && chatRequest() === sent) {
+        renderChat();
+        $("dd-chat-input").focus({preventScroll:true});
+      }
+    } catch (e) {
+      if (chatRequest() === sent) status.textContent = e.message + " Your message is still here.";
+    }
+  }
+
+  function wireChat() {
+    $("dd-chat-back").onclick = () => setTab("feedback");
+    $("dd-chat-draft").onclick = () => {
+      const log = $("dd-chat-log"), bottom = log.scrollHeight-log.scrollTop-log.clientHeight;
+      state.ui.chatDraft = !state.ui.chatDraft;
+      chatLayout();
+      log.scrollTop = log.scrollHeight-log.clientHeight-bottom;
+      saveSoon();
+    };
+    $("dd-chat-copy").onclick = async () => {
+      const ok = await copyText(chatRecord(chatRequest(),false));
+      $("dd-chat-status").textContent = ok ? "Conversation copied." : "Could not copy. Try Save test result.";
+    };
+    $("dd-chat-export").onclick = () => {
+      const sent = chatRequest();
+      download(Z.safeName(sent.toolCode+"-"+sent.id+"-test-result")+".md",chatRecord(sent,true));
+    };
+    for (const [id,key] of [["dd-chat-input","chatInput"],["dd-chat-paste","chatPaste"]]) {
+      $(id).oninput = () => { chatRequest()[key] = $(id).value; saveSoon(); };
+      $(id).onkeydown = e => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submitChat(false); }
+      };
+    }
+    $("dd-chat-send").onclick = () => submitChat(false);
+    $("dd-chat-summary").onclick = () => submitChat(true);
+  }
+
   function renderHistory() {
     const host = $("dd-history");
     host.innerHTML = "";
@@ -3096,7 +3246,7 @@
       let title = "";
       let detail = "";
       if (s.type === "sent") {
-        title = s.scope === "mistake" ? `Asked the tutor to explain a mistake (${s.toolCode} ${s.toolTitle})` : `Sent ${s.scope === "whole" ? "the whole piece" : "a passage"} to ${s.toolCode} ${s.toolTitle}`;
+        title = s.scope === "mistake" ? `Asked the tutor to explain a mistake (${s.toolCode} ${s.toolTitle})` : `Sent ${s.scope === "topic" ? "a topic" : s.scope === "whole" ? "the whole piece" : "a passage"} to ${s.toolCode} ${s.toolTitle}`;
         detail = `${typeof s.version === "number" ? `Draft v${s.version}. ` : ""}${C.formatNumber(s.words)} words${s.previousText ? ", with the previous version" : ""}. ${C.settingsLine(s.settings)}. Prompt v${s.promptVersion}. ${C.viaLine(s.via).replace(/^./, (c) => c.toUpperCase())}.`;
       } else if (s.type === "feedback") {
         const got = s.via ? "Received" : "Pasted";
@@ -3881,7 +4031,7 @@
       statusEl.textContent = `Asking ${st.name}…`;
       try {
         const reply = await monitored(step,request=>request([{ role: "user", content: prompt }]));
-        step.turns.push({ role: "assistant", content: reply.text });
+        step.turns.push({ role: "assistant", content: reply.text, time: new Date().toISOString() });
         saveFeedbackText(reply.text, step, { via: { provider: reply.provider, model: reply.model }, stop: reply.stop });
         renderFeedbackList(); // not renderAll: that would redraw this review card and its message
         renderHistory();
@@ -4060,7 +4210,7 @@
   // Width of the draft panel in the both-panel view, as a percentage, kept between visits.
   const SPLIT_MIN = 25, SPLIT_MAX = 75, SPLIT_DEFAULT = 55;
 
-  const splitKey = () => state.ui.tab === "feedback" ? "feedbackSplit" : "split";
+  const splitKey = () => state.ui.tab === "conversation" ? "chatSplit" : state.ui.tab === "feedback" ? "feedbackSplit" : "split";
   const defaultSplit = () => state.ui.tab === "feedback" ? 45 : SPLIT_DEFAULT;
 
   function applySplit(pct) {
@@ -4125,6 +4275,7 @@
      Drafts). The review is a report in place of the draft. */
   function setTab(tab) {
     if (!TABS.includes(tab) && !PAGES.includes(tab)) tab = "draft";
+    if (tab === "conversation" && !chatRequest()) tab = "feedback";
     if (tab === "review" && !currentReviewStep()) tab = "feedback";
     if (state.ui.tab === "review" && tab !== "review") endRevision();
 
@@ -4141,7 +4292,7 @@
     main.dataset.view = TAB_VIEW[tab];
     for (const name of TABS) {
       const t = $("dd-tab-" + name);
-      const on = name === tab || (tab === "review" && name === "feedback");
+      const on = name === tab || ((tab === "review" || tab === "conversation") && name === "feedback");
       t.setAttribute("aria-selected", String(on));
       t.tabIndex = on || (!TABS.includes(tab) && name === "draft") ? 0 : -1;
     }
@@ -4150,6 +4301,8 @@
     $("dd-options-page").hidden = tab !== "options";
     $("dd-drafts-page").hidden = tab !== "drafts";
     $("dd-review-pane").hidden = tab !== "review";
+    $("dd-chat").hidden = tab !== "conversation";
+    if (tab === "conversation") renderChat();
     for (const [name, id] of Object.entries(RIBBONS)) $(id).hidden = name !== tab;
     document.body.dataset.ribbon = RIBBONS[tab] ? "yes" : "no";
     // The Drafts page is the home page: no draft top bar, tabs or ribbons (CSS: body[data-home]).
@@ -4160,7 +4313,7 @@
     }
     if (tab === "feedback" && prev !== tab) {
       renderFeedbackList();
-      if (prev === "review") restoreFeedback();
+      if (prev === "review" || prev === "conversation") restoreFeedback();
     }
     if (anchor != null) editor.restorePosition(anchor);
     if (tab === "history") {
@@ -4202,7 +4355,7 @@
     card.open = true;
     focusFeedback(pos.only);
     if (!pos.only && pos.anchor != null) editor.restorePosition(pos.anchor);
-    const button = card.querySelector("[data-open-review]") || card.querySelector("summary");
+    const button = card.querySelector("[data-open-review], [data-open-chat]") || card.querySelector("summary");
     $("dd-panel-feedback").scrollTop += button.getBoundingClientRect().top - pos.top;
     button.focus({preventScroll:true});
   }
@@ -4343,6 +4496,7 @@
 
   // ---------------------------------------------------------------- wiring
   function wire() {
+    wireChat();
     $("dd-piece-title").addEventListener("input", (e) => {
       piece().title = e.target.value || "Untitled draft";
       $("dd-options-title").textContent = piece().title;
@@ -4548,6 +4702,11 @@
         saveSoon();
       })
     );
+    $("dd-topic").addEventListener("input", () => {
+      piece().discussionTopic = $("dd-topic").value;
+      updateScopeStatus();
+      saveSoon();
+    });
     $("dd-revision").addEventListener("change", updateScopeStatus);
     wireExtras();
     ["dd-subject", "dd-focus", "dd-brief"].forEach((id) => $(id).addEventListener("input", readOptionsFromForm));

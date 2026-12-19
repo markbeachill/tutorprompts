@@ -98,7 +98,7 @@
     "review_start": "=== DRAFT DESK SENTENCE REVIEW ===",
     "review_end": "=== END DRAFT DESK SENTENCE REVIEW ==="
   },
-  "tool_count": 22,
+  "tool_count": 23,
   "tools": [
     {
       "code": "WT3",
@@ -669,6 +669,36 @@
           "file": "at9_critical_opponent_review_app_direct.md",
           "characters": 42807,
           "sha256": "7a3ff01d451e4342e63f44e448c230e734930244559851679a6a6f93a2719972"
+        }
+      }
+    },
+    {
+      "code": "AT10",
+      "id": "socratic-tutor",
+      "title": "Socratic Tutor",
+      "family": "academic-thinking",
+      "family_label": "Academic Thinking tools",
+      "tool_mode": "interactive",
+      "description": "discuss a topic through one-question-at-a-time questioning.",
+      "recommended_scope": "selection",
+      "options": [
+        "reply_summary",
+        "previous_summary",
+        "paragraph_numbers"
+      ],
+      "file": "at10_socratic_tutor_app.md",
+      "characters": 39955,
+      "sha256": "18bb522ef1b46976075e954e4baa3b85a65902b7a3f83b9f505d24afd58a5562",
+      "deliveries": {
+        "chat": {
+          "file": "at10_socratic_tutor_app.md",
+          "characters": 39955,
+          "sha256": "18bb522ef1b46976075e954e4baa3b85a65902b7a3f83b9f505d24afd58a5562"
+        },
+        "direct": {
+          "file": "at10_socratic_tutor_app_direct.md",
+          "characters": 40069,
+          "sha256": "3d1c5bf876462cb5024770dea9b9a71de662d67762dac499c1e7649e3eb481ca"
         }
       }
     },

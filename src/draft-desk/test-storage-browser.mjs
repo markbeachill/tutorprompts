@@ -72,6 +72,43 @@ const readIdb = (pg) => pg.evaluate(() => new Promise((resolve) => {
 
 const browser = await chromium.launch();
 try {
+  await test("a pasted conversation keeps its thread and unfinished reply across reloads", async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    const fixture = structuredClone(old);
+    fixture.ui.tab = "feedback";
+    const meta = {toolCode:"AT10", toolTitle:"Socratic Tutor", time:fixture.pieces[0].created, version:0};
+    fixture.pieces[0].steps.push(
+      {...meta, type:"sent", id:"s1", scope:"topic", text:"Food waste", settings:{}, words:2},
+      {...meta, type:"feedback", kind:"feedback", id:"f1", forSentId:"s1", text:"Who pays?"}
+    );
+    await page.addInitScript(data => localStorage.setItem("draftDesk.v1", JSON.stringify(data)), fixture);
+    await page.goto(url);
+    await page.click("[data-open-chat]");
+    await page.fill("#dd-chat-input", "The household");
+    await page.fill("#dd-chat-paste", "Who else?");
+    await page.click("#dd-chat-send");
+    await page.locator("#dd-chat-log").getByText("Who else?", {exact:true}).waitFor();
+    await page.fill("#dd-chat-input", "Maybe retailers");
+    await page.click("#dd-chat-draft");
+    await page.waitForFunction(() => document.getElementById("dd-saved").textContent === "Saved in this browser");
+    await page.reload();
+    await page.waitForSelector("#dd-chat-input");
+    assert.equal(await page.inputValue("#dd-chat-input"), "Maybe retailers");
+    assert.equal(await page.getAttribute("#dd-chat-draft", "aria-expanded"), "true");
+    assert.match(await page.innerText("#dd-chat-log"), /Who pays\?[\s\S]*The household[\s\S]*Who else\?/);
+    const pending = page.waitForEvent("download");
+    await page.click("#dd-chat-export");
+    const result = await readFile(await (await pending).path(), "utf8");
+    assert.match(result, /Request: s1/);
+    assert.match(result, /Who else\?/);
+    assert.doesNotMatch(result, /Maybe retailers/);
+    await page.click("#dd-chat-back");
+    await page.waitForSelector("[data-open-chat]");
+    await context.close();
+  });
+
   const ctx = await browser.newContext();
   const pg = await ctx.newPage();
   const errors = [];

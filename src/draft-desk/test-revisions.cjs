@@ -15,7 +15,7 @@ for (const script of doc.scripts) {
   const path = script.getAttribute("src");
   if (!path) continue;
   let code = fs.readFileSync(base+path,"utf8");
-  if (path === "js/app.js") code = code.replace(/  start\(\);\s*\}\)\(\);/, "  window.ready = start(); window.api = {createDraft,switchPiece,piece,setTab,renderAll,afterFeedbackSaved,saveNow}; })();");
+  if (path === "js/app.js") code = code.replace(/  start\(\);\s*\}\)\(\);/, "  window.ready = start(); window.api = {AIC,submitChat,chatRecord,chatRequest,sendDirect,buildPrompt,saveFeedbackText,createDraft,switchPiece,piece,setTab,renderAll,afterFeedbackSaved,saveNow}; })();");
   w.eval(code);
   if (path === "js/editor.js") w.DraftDeskEditor.createEditor = w.DraftDeskEditor.textareaEditor;
 }
@@ -280,5 +280,73 @@ function click(label,where = "#dd-review-body") {
   assert.ok(!cards()[0].textContent.includes("How to follow up"));
   await new Promise(resolve => setTimeout(resolve,80));
   if (errors.length) throw errors[0];
+  {
+    // No network. A held topic and two requests with the same tool must stay separate.
+    await createDraft("Socratic discussion","Private draft that must not be sent.");
+    setTab("ask");
+    const {AIC,submitChat,chatRecord,chatRequest,sendDirect,buildPrompt,saveFeedbackText} = w.api;
+    const connection = {ready:true,provider:"chatgpt",model:"test-model",mode:"signin",name:"Test"};
+    AIC.status = () => connection;
+    const calls = [];
+    AIC.ask = async messages => {
+      calls.push(messages);
+      return {...connection,text:"Question "+calls.length+"?"};
+    };
+    $("dd-tool-AT10").click();
+    enter("#dd-topic","Would a later bus help students?");
+    await sendDirect();
+    for(let i=0;i<50 && $("dd-chat").hidden;i++) await new Promise(resolve=>setTimeout(resolve,10));
+    assert.equal($("dd-chat").hidden,false);
+    assert.match(calls[0][0].content,/Would a later bus/);
+    assert.doesNotMatch(calls[0][0].content,/Private draft/);
+    const first = chatRequest();
+    enter("#dd-chat-input","Only for some students.");
+    await submitChat(false);
+    assert.equal(first.turns.length,3);
+    assert.equal(calls[1][0].content,calls[0][0].content);
+    assert.equal(calls[1][2].content,"Only for some students.");
+    assert.equal(piece().text,"Private draft that must not be sent.");
+    enter("#dd-chat-input","My unfinished answer");
+    $("dd-chat-back").click();
+    setTab("ask");
+    enter("#dd-topic","Another topic");
+    await sendDirect();
+    for(let i=0;i<50 && $("dd-chat").hidden;i++) await new Promise(resolve=>setTimeout(resolve,10));
+    assert.notEqual(chatRequest().id,first.id);
+    assert.equal($("dd-chat-input").value,"");
+    $("dd-chat-back").click();
+    cards().at(-1).querySelector("[data-open-chat]").click();
+    assert.equal(chatRequest(),first);
+    assert.equal($("dd-chat-input").value,"My unfinished answer");
+    for (const key of ["mode","provider","model"]) {
+      const saved=connection[key];
+      connection[key]="changed";
+      await submitChat(false);
+      assert.equal(calls.length,3);
+      assert.match($("dd-chat-status").textContent,/switch back/);
+      connection[key]=saved;
+    }
+    await submitChat(true);
+    assert.equal(calls[3].at(-1).content,"summary");
+    assert.equal($("dd-chat-input").value,"My unfinished answer");
+    const record=chatRecord(first,true);
+    assert.match(record,/Only for some students/);
+    assert.doesNotMatch(record,/My unfinished answer|Another topic|Private draft/);
+    AIC.ask=async()=>{throw Error("Offline")};
+    await submitChat(false);
+    assert.equal(first.turns.length,5);
+    assert.equal($("dd-chat-input").value,"My unfinished answer");
+    setTab("ask");
+    const manual=buildPrompt("chat").step;
+    const saved=saveFeedbackText("What is your claim?",manual,{});
+    afterFeedbackSaved(saved,"paste");
+    cards()[0].querySelector("[data-open-chat]").click();
+    enter("#dd-chat-input","A later bus would help.");
+    enter("#dd-chat-paste","How would you check?");
+    await submitChat(false);
+    assert.match(chatRecord(manual,false),/A later bus would help/);
+    assert.equal(calls.length,4);
+    if(errors.length) throw errors[0];
+  }
   console.log("Draft Desk revision workflows passed.");
 })().catch(e=>{console.error(errors[0] || e);process.exitCode=1}).finally(()=>w.close());

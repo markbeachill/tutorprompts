@@ -636,8 +636,6 @@ body.dd-sending #dd-send-status::before { content: ""; display: inline-block; wi
 .dd-fb-via { margin: 6px 0 0; }
 .dd-fb-you { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--soft); border-radius: 0 8px 8px 0; }
 .dd-fb-you p { margin: 2px 0 0; white-space: pre-wrap; }
-.dd-followup { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--ai-line); display: flex; flex-direction: column; gap: 4px; }
-.dd-followup textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 8px; resize: vertical; }
 
 /* Ribbons (after ChordMusic's 4.53 ribbon; rules in the comment above them in app.html):
    groups side by side with a line between, each the same height, tools at the top and the
@@ -975,7 +973,6 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-review-rail { overflow-x: hidden; }
 .dd-rail-item { box-sizing: border-box; min-width: 0; }
 .dd-rail-text { flex: 1; min-width: 0; }
-.dd-followup-wrap { margin-top: 10px; }
 .dd-rail-list { grid-template-columns: minmax(0, 1fr); }
 
 /* Settings: a full page (after ChordMusic), not a popup. The header with Close stays put,
@@ -1135,3 +1132,26 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-diff.dd-pw-diff { margin: 6px 0 0; padding: 10px 14px; }
 .dd-lost { margin: 0 0 14px; }
 .dd-lost pre { white-space: pre-wrap; font: inherit; margin: 6px 0; }
+/* A conversation is a child of Feedback. Keep the composer below the scrolling thread. */
+.dd-main[data-tab="conversation"].dd-chat-alone { grid-template-columns: minmax(0,1fr); }
+.dd-main[data-tab="conversation"].dd-chat-alone :is(.dd-draft,.dd-splitter) { display:none; }
+#dd-chat { min-height:0; flex:1; display:flex; flex-direction:column; color:var(--ink); background:var(--bg); }
+.dd-chat-head,.dd-chat-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.dd-chat-head { padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
+.dd-chat-head > div { flex:1 1 190px; overflow-wrap:anywhere; }
+.dd-chat-head h2 { font-size:1.04rem; margin:0; }
+#dd-chat-log { flex:1; min-height:0; overflow:auto; padding:14px max(16px, calc((100% - 800px)/2)); }
+.dd-chat-message { background:var(--panel); margin:0 auto 16px 0; width:fit-content; max-width:94%; padding:12px 18px; border:1px solid var(--line); border-radius:4px 16px 16px; overflow-wrap:anywhere; }
+.dd-chat-message > strong { color:var(--accent); }
+.dd-chat-message time { margin-left:12px; }
+.dd-chat-message .dd-fb-body { font-size:1rem; line-height:1.55; margin-top:5px; overflow:auto; }
+.dd-chat-you { background:var(--soft); margin-left:auto; margin-right:0; border-radius:16px 4px 16px 16px; }
+.dd-chat-you .dd-fb-body { white-space:pre-wrap; }
+.dd-chat-compose { border-top:1px solid var(--line); background:var(--panel); padding:10px 16px; overflow:auto; max-height:45%; }
+.dd-chat-compose > div { max-width:800px; margin:auto; }
+.dd-chat-compose textarea,#dd-topic { width:100%; font:inherit; line-height:1.4; background:var(--paper); color:var(--ink); border:1px solid var(--line-strong); border-radius:10px; resize:vertical; padding:8px 12px; }
+#dd-topic { margin-top:10px; }
+#dd-chat-note { margin:0 0 6px; }
+.dd-chat-actions { margin-top:5px; }
+#dd-chat-status { flex:1; margin:0; overflow-wrap:anywhere; }
+#dd-chat-send { margin-left:auto; }

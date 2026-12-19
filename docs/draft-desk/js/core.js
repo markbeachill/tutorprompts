@@ -133,7 +133,7 @@
     const s = input.settings || {};
     const words = countWords(input.text);
     const scope =
-      input.scope === "whole"
+      input.scope === "topic" ? "A topic or question for discussion" : input.scope === "whole"
         ? `The whole piece (${formatNumber(words)} words)`
         : `A selected passage (${formatNumber(words)} words) from a longer piece`;
     const ret =
@@ -242,7 +242,7 @@
     if (!words) {
       out.push({
         level: "stop",
-        text: scope === "selection" ? "Select some of your writing first, or choose Whole piece." : "Your draft is empty.",
+        text: scope === "topic" ? "Type a topic or question first." : scope === "selection" ? "Select some of your writing first, or choose Whole piece." : "Your draft is empty.",
       });
       return out;
     }
@@ -553,7 +553,7 @@
         L.push(`### ${fmtDate(step.time)}: sent to the AI with ${step.toolCode} ${step.toolTitle}`);
         L.push("");
         L.push(
-          `- What was sent: ${step.scope === "whole" ? "the whole piece" : step.scope === "mistake" ? "one mistake from a sentence review, to have it explained" : "a selected passage"} (${formatNumber(step.words)} words)`
+          `- What was sent: ${step.scope === "topic" ? "a topic or question" : step.scope === "whole" ? "the whole piece" : step.scope === "mistake" ? "one mistake from a sentence review, to have it explained" : "a selected passage"} (${formatNumber(step.words)} words)`
         );
         if (step.previousText) L.push("- Included the previous version, as a revision for the tutor to review");
         const ex = step.options || {};
