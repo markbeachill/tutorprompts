@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>AT10 Socratic Tutor example | AI Personal Tutor Toolkit</title>
-<meta content="Placeholder example page for AT10 Socratic Tutor." name="description"/>
+<meta content="Worked example page for AT10 Socratic Tutor." name="description"/>
 <link href="../style.css" rel="stylesheet"/>
 <link href="../css/aichat.css" rel="stylesheet"/>
 </head>
@@ -15,7 +15,7 @@
 <article class="reading">
 <header class="page-intro">
 <h1>Example: AT10 — Socratic Tutor</h1>
-<p class="lead">Example to follow...</p>
+<p class="lead">A student questions the first recommendation in a made-up food waste report, using the Socratic Tutor in Draft Desk. The tutor asks one question at a time and leaves the thinking and the writing to the student.</p>
 </header>
 </article>
 
@@ -25,20 +25,183 @@
 <!-- ************************************** -->
 <!-- ************************************** -->
 
-<section class="ai-chat-page" aria-label="Example chat">
+<!-- lead: REPLACE ME WITH A ONE-LINE INTRODUCTION TO THIS EXAMPLE. -->
+<div class="ai-chat-page">
   <div class="ai-chat-window">
-    <div class="ai-chat-log">
-      <section class="ai-chat-turn ai-chat-chatbot ai-chat-turn--chatbot">
-        <div class="ai-chat-role">Chatbot</div>
-        <div class="ai-chat-bubble">
-          <h1>AT10 — Socratic Tutor</h1>
-          <p>Example to follow...</p>
-        </div>
-      </section>
-    </div>
-  </div>
-</section>
+  <div class="ai-chat-log">
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <h2>Recommendations</h2>
+        <p>In terms of the various aspects of the food waste situation that were observed during the period of the investigation, it was found that the implementation of a reduction in portion sizes for certain dishes could potentially be of benefit to the canteen in terms of the reduction of the amount of food that is thrown away at the end of each service.</p>
+        <p>The utilisation of pre-ordering systems was also considered, and it is suggested that consideration should be given to the introduction of such a system, as it is believed that the provision of more accurate information about demand would be facilitated by it.</p>
+        <p>Furthermore, with regard to the issue of unsold food, the donation of surplus items to local organisations is an option that should be explored by the relevant parties once the necessary arrangements in respect of food safety have been made.</p>
+      </div>
+    </section>
 
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <h1>Socratic tutor</h1>
+        <p>I’ll ask one question at a time.</p>
+        <p>You can choose which recommendation to discuss first, or ask me to pick a useful starting point from your draft. Which would you prefer?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>pick a useful starting point</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Useful starting point selected: the recommendation to reduce portion sizes. I chose this because smaller portions could reduce food left on plates, but not necessarily food left unsold.</p>
+        <p>What did your investigation show about where the waste from those dishes came from?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>I think the size of the portions.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Portion size is your suspected cause. The next step is to separate that explanation from what you actually observed.</p>
+        <p>What did you notice that made you think the portions were too large?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>The link between the portion sizes and the amount of waste?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>That’s the link you’re proposing. To support it in your report, start with what you actually saw.</p>
+        <p>What, if anything, did you notice about the food left on plates for the dishes you’re recommending smaller portions for?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>I didnt record that!</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>That’s a useful limit to recognise. Without records of what diners left on their plates, your investigation doesn’t establish that large portions caused the waste.</p>
+        <p>What could the canteen measure in a small trial to see whether smaller portions reduce waste?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>I suppose which meals had waste and what the waste was.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Recording which dishes produced waste and what was thrown away would help you see whether the waste was food left on plates or food that never got served. To test the effect of smaller portions, you’d also need to compare how much diners left under each portion size.</p>
+        <p>If the canteen sold different numbers of the same dish on different days, how could you make that comparison fair?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>If its waste per dish - and types of waste - I guess it's fair?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Yes, if by ‘waste per dish’ you mean <strong>plate waste per serving sold</strong>. Dividing the weight of plate waste by the number of servings sold lets you compare days with different sales. Keep food that was never served separate, so you can see whether smaller portions make a difference to what diners leave.</p>
+        <p>Given that you didn’t measure plate waste in your investigation, how would you frame the recommendation as something to test rather than something your findings have already shown?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>Maybe the amount of food for a type of dish could even influence how much was sold. And the unsold matters too!</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>You’ve spotted a trade-off worth testing: smaller portions might change how many people buy the dish, so less waste on plates doesn’t necessarily mean less waste overall.</p>
+        <p>If plate waste fell but unsold food increased, how would you decide whether to recommend keeping the smaller portions?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>There's sales, profit and waste and unsold food. I suppose a formula connecting them all</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>A formula could help later, but first separate what counts as waste from what makes the trial viable. Food left on plates and unsold food that gets thrown away both count towards total waste. Sales and profit can help you judge whether the canteen could keep the change.</p>
+        <p>If smaller portions reduced total waste but also lowered profit, what would make the trade-off acceptable?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>There is a cost to waste. So arent the two combined?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Yes, partly. If the canteen buys less food or pays less to dispose of it, those savings can show up in its profit. But profit doesn’t tell you how much food was saved or capture every environmental impact.</p>
+        <p>That gives you two things to track in your trial: total food waste (from plates and unsold food) and the effect on profit.</p>
+        <p>If profit stayed the same but less food was thrown away, would that be enough for you to recommend keeping the smaller portions?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>No - I think if less food is wasted then there should be more profit - and eoth smaller portions is there a price difference or are we ripping off buyers</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Less waste can improve profit if the canteen spends less on ingredients or disposal. But if customers buy fewer meals because they feel the smaller portions aren’t worth the price, those savings could be cancelled out.</p>
+        <p><strong>Quick checkpoint:</strong> You started with portion size as a possible cause of waste. You’ve now identified three things a trial would need to consider: total waste, profit and value for diners.</p>
+        <p>Would you like to explore what would make the smaller portion fair to diners, look at another recommendation, or pause here?</p>
+      </div>
+    </section>
+  </div>
+  </div>
+</div>
 <!-- ************************************** -->
 <!-- ************************************** -->
 <!-- END OF THE EXAMPLE CHAT -->

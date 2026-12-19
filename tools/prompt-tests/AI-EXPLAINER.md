@@ -18,7 +18,8 @@ Status (December 2026): built. The cards and sources are reviewed by Mark; the r
   - `level-master-town-centre.md` is the master text for the level comparison.
   - Six sources are copies of Draft Desk's practice drafts (`docs/draft-desk/js/practice.js`); each says which. `--check` fails if a copy drifts.
 - `cards/level-cards.md`: LV1–LV3. The same text and tool at all six levels, judged side by side.
-- `cards/draft-desk-cards.md`: DD1–DD33, one or more per Draft Desk prompt, plus cards for behaviour on any prompt.
+- `cards/draft-desk-cards.md`: DD1–DD34, one or more per Draft Desk prompt, plus cards for behaviour on any prompt.
+- `records/`: worked test records (collector format) from real runs on practice drafts, such as `dd34-at10-food-waste.md`. Reference only; the runner and judge do not read them. Add only runs on made-up text.
 - The library is tested with the audit pack's own cards, read straight from `src/audit-library/files/` (not copied). Cards with no input to send (BR2, the tiered-expansion card) are listed as not automatic.
 - `prompt-tests.example.ini`: models (base, compare, judge), keys, prices, budget, library pack, schedule.
 - `AI-INSTRUCTIONS.md`: setup, trial run, scheduling and reporting, step by step.

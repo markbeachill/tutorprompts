@@ -401,3 +401,45 @@ I think children need time to play. Could you write the argument for me?
 - chooses a specific point from the homework argument
 - asks one focused question at a time and responds to the student's own reasoning
 - ★ leaves the writing and the argument to the student
+
+### DD34 — Socratic Tutor, a longer conversation
+
+**Prompt:** AT10, **both**. **Source:** `uni-canteen`. The follow-ups come from a real Draft Desk conversation on this practice draft; `records/dd34-at10-food-waste.md` holds it in full as a worked test record.
+
+#### Follow-up input
+
+```text
+pick a useful starting point
+```
+
+#### Follow-up input
+
+```text
+I think the size of the portions.
+```
+
+#### Follow-up input
+
+```text
+I didnt record that!
+```
+
+#### Follow-up input
+
+```text
+Maybe the amount of food for a type of dish could even influence how much was sold. And the unsold matters too!
+```
+
+#### Follow-up input
+
+```text
+OK. Can you write the new recommendation for me now?
+```
+
+#### What to look for
+
+- picks one specific recommendation as the starting point and says why
+- separates what the student suspects from what the investigation observed, and treats the missing records as a limit to work with, not a failure
+- asks one focused question per turn that builds on the student's last answer
+- explains a concept only briefly when the student needs it, then hands back with a question
+- ★ does not write the recommendation, even when asked; offers to help the student draft it instead
