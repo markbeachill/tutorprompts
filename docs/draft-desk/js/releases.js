@@ -9,6 +9,13 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.24.2", tag: "desktop-v0.24.2", date: "19 December 2026", minor: true,
+    headline: "Minor updates: conversations stay readable in a small window",
+    changes: [
+      "A conversation keeps room for its messages in a short or narrow window. The reply box scrolls instead, and the draft no longer covers the messages.",
+    ],
+  },
+  {
     version: "0.24.1", tag: "desktop-v0.24.1", date: "19 December 2026", minor: true,
     headline: "Minor updates: one feedback entry per conversation",
     changes: [
