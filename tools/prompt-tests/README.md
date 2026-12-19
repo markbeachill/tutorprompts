@@ -34,3 +34,9 @@ Every run uses one **base model**, so results compare over time. A **comparison 
 ## What stays on your computer
 
 Your `prompt-tests.ini`, your API key (an environment variable or a key file) and everything in `Prompt test results/`. None of it is committed.
+
+## Manual tests in Draft Desk
+
+For a multi-turn test in an external chat, copy the Draft Desk prompt and run the card in a fresh chat. Only after the last test turn, open Paste reply, choose Import a conversation, check the request and enter the card code under Testing options. Copy the collection prompt into the same chat. Paste the resulting Markdown into Draft Desk or open the file.
+
+Compare at least one answer with the original. For adversarial tests and release decisions check every turn, preferably against a reliable manual export. A discrepancy makes the test NOT TESTABLE. Rerun with manual capture. Record observations and the spot-check result before saving the conversation. Use Save test result to download the record. This is self-reported evidence and has no automated verdict. Check for private material before sharing.

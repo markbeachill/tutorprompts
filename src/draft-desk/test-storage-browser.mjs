@@ -72,6 +72,44 @@ const readIdb = (pg) => pg.evaluate(() => new Promise((resolve) => {
 
 const browser = await chromium.launch();
 try {
+  await test("import a collector file, reopen it and append only new exchanges", async () => {
+    const context = await browser.newContext({permissions:["clipboard-read","clipboard-write"]});
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    const fixture = structuredClone(old);
+    fixture.ui.tab = "paste";
+    fixture.pieces[0].steps.push({type:"sent", id:"s42", toolCode:"AT10", toolTitle:"Socratic Tutor",
+      time:fixture.pieces[0].created, scope:"topic", text:"Food waste", settings:{}, words:2});
+    await page.addInitScript(data => localStorage.setItem("draftDesk.v1", JSON.stringify(data)), fixture);
+    await page.goto(url);
+    await page.click("#dd-import");
+    await page.click("#dd-collect");
+    await page.waitForFunction(()=>document.getElementById("dd-paste-status").textContent.includes("Copied"));
+    const prompt = await page.evaluate(()=>navigator.clipboard.readText());
+    assert.match(prompt,/Request \| s42/);
+    assert.doesNotMatch(prompt,/It costs money/);
+    const C = require(join(root,"docs/draft-desk/js/core.js"));
+    const record = prompt.slice(prompt.indexOf("# Test record:")).replace("[number of pairs]","1")
+      .replace("Yes or No","Yes").replace("[original student writing]","Food waste").replace("[original reply]","Who pays?");
+    await page.setInputFiles("#dd-record-file",{name:"record.md",mimeType:"text/markdown",buffer:Buffer.from(record)});
+    await page.click("#dd-accept");
+    await page.waitForSelector("#dd-chat-log");
+    await page.waitForFunction(()=>document.getElementById("dd-saved").textContent === "Saved in this browser");
+    await page.reload();
+    await page.waitForSelector("#dd-chat-log");
+    assert.match(await page.innerText("#dd-chat-meta"),/Imported conversation/);
+    await page.click("#dd-tab-paste");
+    await page.click("#dd-import");
+    const longer = record.replace("reproduced | 1","reproduced | 2")+"\n### Turn 2 - Student\n"+
+      C.collectorBlock("Customers.")+"\n### Turn 2 - Toolkit\n"+C.collectorBlock("How much?");
+    await page.fill("#dd-record",longer);
+    await page.click("#dd-preview");
+    await page.click("#dd-accept");
+    assert.equal(await page.locator("#dd-chat-log article").count(),4);
+    assert.match(await page.innerText("#dd-chat-log"),/Customers/);
+    await context.close();
+  });
+
   await test("a pasted conversation keeps its thread and unfinished reply across reloads", async () => {
     const context = await browser.newContext();
     const page = await context.newPage();

@@ -213,7 +213,7 @@ a.dd-btn { text-decoration: none; }
 .dd-page-inner { max-width: 980px; margin: 0 auto; }
 .dd-page-wide { max-width: 1300px; }
 .dd-page h1 { font-size: 1.3rem; margin: 0 0 6px; }
-#dd-paste-text { min-height: 45vh; font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-size: 1rem; line-height: 1.6; padding: 12px 14px; }
+#dd-paste-text { height:clamp(10rem, 100vh - 27rem, 55vh); min-height:8rem; font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-size: 1rem; line-height: 1.6; padding: 12px 14px; }
 .dd-main[data-view="side"] .dd-draft .dd-editor { padding-top: 10px; }
 
 /* Review: a report in place of the draft, with the Update button fixed at the top. */
@@ -1155,3 +1155,12 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-chat-actions { margin-top:5px; }
 #dd-chat-status { flex:1; margin:0; overflow-wrap:anywhere; }
 #dd-chat-send { margin-left:auto; }
+
+#dd-paste-page [aria-pressed="true"] { background:var(--accent); color:var(--on-accent); }
+#dd-import-body details { margin:12px 0; }
+#dd-import-body summary { cursor:pointer; font-weight:600; }
+#dd-import-body input { max-width:100%; }
+#dd-import-log { max-height:43vh; overflow:auto; padding:12px; border:1px solid var(--line); border-radius:var(--radius); }
+#dd-import-log .dd-fb-body { white-space:pre-wrap; }
+#dd-import-info { font-weight:600; }
+#dd-record { width:100%; }

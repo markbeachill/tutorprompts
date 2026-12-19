@@ -29,7 +29,8 @@
   const piece = { id:"example", title:"Access to study spaces", project:"Education module 1", created:time, updated:time, text, steps, options:{subject:"Education", level:"university"} };
   const ui = { tab, scope:"whole", tool:"ST2", askStep:typeof action === "number" ? action : 1, cmpA:"0", cmpB:"1" };
   // R: Feedback and Corrections on a version with mistakes.
-  const chatScene = ["review-topic","review-chat","review-chat-side"].includes(action);
+  const importing = ["review-import","review-preview"].includes(action);
+  const chatScene = importing || ["review-topic","review-chat","review-chat-side"].includes(action);
   const reviewMode = !chatScene && typeof action === "string" && action.startsWith("review-") ? action.slice(7) : "";
   // V4: the analysis report, with the same sample sentence review.
   if (reviewMode || action === "dd-view-report") {
@@ -61,6 +62,10 @@
     const topic = "Would keeping the library open later make access fairer?";
     piece.discussionTopic = topic;
     Object.assign(ui,{tab:"ask",askStep:2,scope:"topic",tool:"AT10",chatDraft:action==="review-chat-side"});
+    if (importing) {
+      ui.tab = "paste";
+      steps.push({type:"sent",id:"s4",toolCode:"AT10",toolTitle:"Socratic Tutor",scope:"topic",text:topic,time,words:10,settings:{}});
+    }
     if (tab === "conversation") {
       const t = window.DRAFT_DESK_PROMPTS.tools.find(t=>t.code==="AT10");
       const via = {mode:"apikey",provider:"ollama",model:"practice"};
@@ -99,6 +104,19 @@
     if (word) while (!document.querySelector(".dd-milkdown table") && performance.now() < deadline) await wait(50);
     if (!document.querySelector(word ? ".dd-milkdown table" : ".cm-editor") || !get("dd-tool-WT9")) throw Error("Editor or app prompts failed to load");
     if (chatScene && tab === "conversation") document.querySelector("[data-open-chat]").click();
+    if (importing) {
+      get("dd-import").click();
+      if (action === "review-preview") {
+        const block = text => "~~~~\n"+text+"\n~~~~";
+        get("dd-record").value = ["# Test record: AT10","## Metadata","| Request | s4 |","| Number of turns reproduced | 2 |",
+          "| Reproduction complete? | Yes |","## Transcript","### Turn 1 - Student",block(piece.discussionTopic),
+          "### Turn 1 - Toolkit",block("Who would be able to use the extra hours?"),
+          "### Turn 2 - Student",block("Students who live nearby. The last bus leaves early."),
+          "### Turn 2 - Toolkit",block("What else could improve access?")].join("\n");
+        get("dd-preview").click();
+        if (get("dd-accept").disabled || get("dd-import-log").children.length !== 4) throw Error("Incomplete preview");
+      }
+    }
     if (action === "steady") return steady();
     if (reviewMode && tab === "review") document.querySelector("[data-open-review]").click();
     if (action === "better-voices") {

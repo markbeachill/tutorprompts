@@ -1868,6 +1868,11 @@
     touch();
     saveNow();
     renderAll();
+    if (delivery === "chat" && !$("dd-record").value && $("dd-import-body").hidden &&
+        importRequests().includes(step)) {
+      $("dd-link").value = step.id;
+      describeRequest();
+    }
     return { prompt, step, tool: t };
   }
 
@@ -1891,7 +1896,7 @@
     if (!built) return;
     showFallback(null);
     if (await copyText(built.prompt)) {
-      sendStatus(`Copied the ${built.tool.code} prompt (${C.formatNumber(built.prompt.length)} characters). Paste it into your AI chat, then paste the reply under Feedback.`);
+      sendStatus(`Copied the ${built.tool.code} prompt (${C.formatNumber(built.prompt.length)} characters). Paste it into your AI chat, then use Paste reply for one response or the full conversation.`);
     } else {
       sendStatus("Your browser blocked copying. Use Save prompt as a file instead, then attach or paste the file.", true);
     }
@@ -1907,7 +1912,7 @@
     const where = link ? A.chatAppName(state.settings.ai) : "your AI chat";
     if (ok) {
       sendStatus(
-        `Copied the ${toolCode} prompt${link ? ` and opened ${where} in a new tab` : ""}. Paste it into the chat (Ctrl+V or Cmd+V), then paste the tutor's reply under Feedback.`
+        `Copied the ${toolCode} prompt${link ? ` and opened ${where} in a new tab` : ""}. Paste it into the chat (Ctrl+V or Cmd+V), then use Paste reply for one response or the full conversation.`
       );
     } else {
       sendStatus(`Your browser blocked copying${link ? `, but ${where} is open` : ""}. Use Save prompt as a file instead, then attach it to the chat.`, true);
@@ -2315,7 +2320,7 @@
       $("dd-copy-open").textContent = link ? `Copy and open ${st.appName}` : "Copy prompt";
       $("dd-copy").hidden = !link;
       $("dd-send-help").textContent =
-        "Paste it into your own AI chat (or attach the file if the message is too long). When the tutor has replied, copy its reply, or type summary and copy the summary, and paste it under Feedback. Draft Desk saves a version of your draft each time you copy a prompt.";
+        "Paste it into your own AI chat (or attach the file if the message is too long). Use Paste reply to save one reply, a summary or the full conversation. Draft Desk saves a version of your draft each time you copy a prompt.";
       $("dd-ai-summary").textContent = `copy and paste${link ? ", " + st.appName : ""}`;
     }
   }
@@ -2356,7 +2361,7 @@
     if (!built) return;
     const name = `${built.tool.code.toLowerCase()}-${C.slug(piece().title)}-prompt.md`;
     download(name, built.prompt);
-    sendStatus(`Saved ${name}. Attach it to your AI chat, or open it and paste the text. Then paste the reply under Feedback.`);
+    sendStatus(`Saved ${name}. Attach it to your AI chat, or open it and paste the text. Then use Paste reply for one response or the full conversation.`);
   }
 
   // ---------------------------------------------------------------- versions
@@ -2581,7 +2586,183 @@
   // Unsubmitted text stays in memory with its draft and never goes into the AI-use record.
   const pendingPastes = new WeakMap();
   let pasteOwner;
+  const testFields = {code:"dd-test-code",tester:"dd-tester",model:"dd-test-model",plan:"dd-plan",notes:"dd-observations",check:"dd-check"};
+  const importDrafts = new WeakMap();
+  let importOwner, reviewed;
+  function testDetails() {
+    return Object.fromEntries(Object.entries(testFields).map(([key,id]) => [key,$(id).value.trim()]));
+  }
+
+  function editRecord() {
+    reviewed = null;
+    $("dd-import-review").hidden = true;
+    $("dd-import-source").hidden = false;
+    $("dd-import-log").replaceChildren();
+    pasteStatus("");
+  }
+
+  function importMode(on) {
+    $("dd-single-body").hidden = on;
+    $("dd-import-body").hidden = !on;
+    $("dd-single").setAttribute("aria-pressed",String(!on));
+    $("dd-import").setAttribute("aria-pressed",String(on));
+    pasteStatus("");
+  }
+
+  function importRequests() {
+    return sentSteps().filter(s => !s.via && s.scope !== "mistake" && s.toolCode !== "WT4-S" &&
+      toolByCodeAny(s.toolCode)?.review_screen !== "sentences").reverse();
+  }
+
+  function selectedRequest() {
+    return importRequests().find(s => s.id === $("dd-link").value);
+  }
+
+  function describeRequest() {
+    const sent = selectedRequest();
+    $("dd-link-info").textContent = sent ? sent.toolTitle + " / " + sent.text.slice(0,140) :
+      "First copy a prompt from Ask tutor. Direct conversations are saved automatically. Use Paste a reply for sentence corrections.";
+    $("dd-collect").disabled = $("dd-preview").disabled = !sent;
+  }
+
+  function renderImport() {
+    const link = $("dd-link"), fields = ["dd-record", ...Object.values(testFields)];
+    let selected = link.value;
+    if (importOwner !== piece()) {
+      if (importOwner) importDrafts.set(importOwner,{selected,mode:!$("dd-import-body").hidden,
+        testing:$("dd-testing").open,values:fields.map(id => $(id).value)});
+      importOwner = piece();
+      const pending = importDrafts.get(importOwner);
+      selected = pending?.selected;
+      fields.forEach((id,i) => $(id).value = pending?.values[i] || "");
+      $("dd-testing").open = !!pending?.testing;
+      editRecord();
+      importMode(!!pending?.mode);
+    }
+    const requests = importRequests();
+    link.replaceChildren(...requests.map(s => new Option(s.toolCode+" / "+C.fmtDate(s.time)+" / "+s.text.slice(0,45),s.id)));
+    if (requests.some(s => s.id === selected)) link.value = selected;
+    else if (reviewed) editRecord();
+    describeRequest();
+  }
+
+  function readImport() {
+    const sent = selectedRequest();
+    if (!sent) throw Error("Choose the original request.");
+    const raw = $("dd-record").value;
+    const {turns,meta,complete,declarations} = C.parseCollector(raw);
+    if (meta.request && meta.request !== sent.id)
+      throw Error("This record belongs to a different request. Check the draft and original request.");
+    const named = meta["tool tested"]?.match(/^([A-Z]{2}\d+(?:-[A-Z])?)\b/)?.[1];
+    if (named && named !== sent.toolCode) throw Error("The record names a different tutor tool.");
+    const opening = turns[0].content;
+    const clean = text => text.replace(/\r\n?/g,"\n").trim();
+    let prompt;
+    try { prompt = chatPrompt(sent); } catch { /* Older requests may lack the original template. */ }
+    const sameText = [sent.text, sent.numberedText].some(t => t && clean(opening) === clean(t));
+    if (!sameText && (!prompt || clean(opening) !== clean(prompt)))
+      throw Error("The opening message differs from this request. Compare it with the original chat and check for missing text.");
+    if (!meta.request && importRequests().some(s => s !== sent && s.toolCode === sent.toolCode && s.text === sent.text))
+      throw Error("Multiple requests use this text. Collect the record with the original request reference.");
+    const saved = chatMessages(sent);
+    const replies = turns.slice(1);
+    if (saved.some((t,i) => t.role !== replies[i]?.role || clean(t.content) !== clean(replies[i].content)))
+      throw Error("The saved exchanges differ from this record. No messages have been replaced.");
+    if (saved.length === replies.length) throw Error("This conversation is already saved.");
+    return {sent,raw,meta,complete,declarations,opening,turns,added:replies.slice(saved.length)};
+  }
+
+  function reviewImport() {
+    editRecord();
+    try {
+      const record = readImport();
+      const log = $("dd-import-log");
+      for (const turn of record.turns) {
+        const user = turn.role === "user";
+        const row = el("article","dd-chat-message"+(user ? " dd-chat-you" : ""));
+        const who = el("strong",""), body = el("div","dd-fb-body");
+        who.textContent = user ? "You" : "Tutor";
+        body.textContent = turn.content;
+        row.append(who,body);
+        log.append(row);
+      }
+      $("dd-import-info").classList.toggle("dd-bad", !record.complete);
+      $("dd-import-info").textContent = (record.meta.request ? "" : "No request reference. Check the selected request. ") +
+        record.turns.length/2 + (record.turns.length === 2 ? " exchange. " : " exchanges. ") + (record.complete ?
+          "AI-reproduced record. Compare it with the original chat before saving." :
+          "Incomplete or unconfirmed record. Check the turn count and completeness against the original chat before importing.");
+      $("dd-accept").disabled = !record.complete;
+      $("dd-import-source").hidden = true;
+      $("dd-import-review").hidden = false;
+      reviewed = record;
+      log.scrollTop = 0;
+      log.focus();
+    } catch (e) { pasteStatus(e.message,true); }
+  }
+
+  function acceptImport() {
+    try {
+      const record = readImport();
+      const {sent,opening,meta,added,declarations} = record;
+      if (!record.complete || reviewed?.sent !== sent || reviewed.raw !== record.raw)
+        throw Error("Review the complete record first.");
+      const test = testDetails();
+      if (test.code && meta["test code"] && test.code !== meta["test code"])
+        throw Error("The test card differs from the record. Check Testing options.");
+      const imported = {opening,meta,declarations,test};
+      const feedback = saveFeedbackText(added.at(-1).content,sent,{imported,turns:added});
+      $("dd-record").value = "";
+      for (const id of Object.values(testFields)) $(id).value = "";
+      $("dd-testing").open = false;
+      editRecord();
+      importMode(false);
+      afterFeedbackSaved(feedback,"paste");
+      feedbackCards().find(card => card.dataset.reply === feedback.id)?.querySelector("[data-open-chat]")?.click();
+    } catch (e) { pasteStatus(e.message,true); }
+  }
+
+  function wireImport() {
+    $("dd-single").onclick = () => importMode(false);
+    $("dd-import").onclick = () => { renderImport(); importMode(true); };
+    $("dd-link").onchange = () => { editRecord(); describeRequest(); };
+    $("dd-collect").onclick = async () => {
+      const sent = selectedRequest();
+      if (!sent) return;
+      const test = testDetails();
+      if (test.code && !/^[a-z0-9_. -]+$/i.test(test.code)) return pasteStatus("Use a short test card code such as DD33.",true);
+      const instruction = C.collectorPrompt(sent,test.code ? test : null);
+      const ok = await copyText(instruction);
+      if (!ok) {
+        const dialog = popup("Copy collection prompt",'<textarea rows="12" readonly aria-label="Collection prompt"></textarea>');
+        dialog.add("Close",() => dialog.close());
+        const box = dialog.querySelector("textarea");
+        box.value = instruction;
+        box.select();
+        return;
+      }
+      pasteStatus("Copied. Paste this as the final message in the original chat.");
+    };
+    $("dd-load-record").onclick = () => $("dd-record-file").click();
+    $("dd-record-file").onchange = async e => {
+      const file = e.target.files[0], owner = piece();
+      e.target.value = "";
+      if (!file) return;
+      try {
+        const raw = await file.text();
+        if (owner !== piece()) return;
+        editRecord();
+        $("dd-record").value = raw;
+        reviewImport();
+      } catch { pasteStatus("Could not read this file. Paste the Markdown instead.",true); }
+    };
+    $("dd-record").oninput = editRecord;
+    $("dd-preview").onclick = reviewImport;
+    $("dd-recheck").onclick = editRecord;
+    $("dd-accept").onclick = acceptImport;
+  }
+
   function renderPasteFor() {
+    renderImport();
     const sel = $("dd-paste-for");
     const sent = sentSteps().slice().reverse().filter(s => s.scope !== "mistake");
     let previous = sel.value;
@@ -2664,11 +2845,11 @@
   /* Save an AI reply as a feedback step, the same way whether it was pasted or came back
      directly. Returns the step. */
   function saveFeedbackText(raw, sent, extra) {
-    const parsed = C.parseReply(raw, P && P.markers);
+    const parsed = extra.imported ? {kind:'feedback'} : C.parseReply(raw, P && P.markers);
     const compareWith = (sent ? sent.text + "\n" : "") + editorText();
     const check = C.rewriteCheck(compareWith, raw);
     const sentTool = sent ? toolByCodeAny(sent.toolCode) : null;
-    const wantsReview = (sentTool && sentTool.review_screen === "sentences") || S.looksLikeSentenceReview(raw, P && P.markers);
+    const wantsReview = !extra.imported && ((sentTool && sentTool.review_screen === "sentences") || S.looksLikeSentenceReview(raw, P && P.markers));
     const review = wantsReview && parsed.kind !== "summary" ? S.parseSentenceReview(raw, P && P.markers) : null;
     const step = {
       type: "feedback",
@@ -2689,6 +2870,11 @@
     const short = C.parseShortSummary(raw, P && P.markers);
     if (short) step.shortSummary = short;
     if (extra.studentTurn) step.studentTurn = extra.studentTurn;
+    if (extra.imported) {
+      step.imported = extra.imported;
+      step.turns = extra.turns;
+      step.text = raw;
+    }
     if (review && review.found) {
       step.kind = "sentence_review";
       step.review = {};
@@ -2949,17 +3135,18 @@
       const del = document.createElement("button");
       del.type = "button";
       del.className = "dd-btn dd-btn-quiet dd-btn-small";
-      const directChat = sentFor?.via && canChat(sentFor,f);
-      del.textContent = directChat ? "Remove conversation" : "Remove feedback";
+      const wholeChat = sentFor && canChat(sentFor,f) && (sentFor.via || importedRecord(sentFor));
+      del.textContent = wholeChat ? "Remove conversation" : "Remove feedback";
       del.addEventListener("click", async () => {
         if (sending) return flash("Finish or cancel the current request first.");
-        const question = directChat ? "Remove this conversation and all its replies?" : "Remove this feedback?";
+        const question = wholeChat ? "Remove this conversation and all its replies?" : "Remove this feedback?";
         if (!(await askFirst(question, "It will be removed from Draft Desk and from your AI-use record. This cannot be undone.", del.textContent))) return;
         const remove = new Set([f.id]);
-        if (directChat) {
-          for (const other of piece().steps) if (other.forSentId === sentFor.id && other.via) remove.add(other.id);
+        if (wholeChat) {
+          for (const other of piece().steps) if (other.forSentId === sentFor.id && !!other.via === !!sentFor.via) remove.add(other.id);
           sentFor.turns = [];
           delete sentFor.chatInput;
+          delete sentFor.chatPaste;
         }
         piece().steps = piece().steps.filter(s => !remove.has(s.id));
         if (Array.isArray(piece().feedbackOpen)) piece().feedbackOpen = piece().feedbackOpen.filter(id => !remove.has(id));
@@ -2976,7 +3163,7 @@
         const row = el("div", "dd-correction-start");
         const open = button(row, "Continue conversation", () => openChat(sentFor, f, open), true);
         open.dataset.openChat = "";
-        row.append(el("span","dd-small", sentFor.via ? C.escapeHtml(sentFor.via.model || sentFor.via.provider) : "Copy and paste"));
+        row.append(el("span","dd-small", sentFor.via ? C.escapeHtml(sentFor.via.model || sentFor.via.provider) : f.imported ? "Imported conversation" : "Manually recorded"));
         card.querySelector("summary").after(row);
       }
       host.appendChild(card);
@@ -3049,6 +3236,7 @@
     const turns = [];
     for (const f of piece().steps) {
       if (f.type !== "feedback" || f.forSentId !== sent.id || f.via) continue;
+      if (f.imported) { turns.push(...f.turns); continue; }
       if (f.studentTurn) turns.push({role:"user", content:f.studentTurn, time:f.time});
       turns.push({role:"assistant", content:f.text, time:f.time});
     }
@@ -3064,8 +3252,12 @@
     $("dd-chat-input").focus({preventScroll:true});
   }
 
+  function importedRecord(sent) {
+    return piece().steps.slice().reverse().find(f => f.forSentId === sent.id && f.imported)?.imported;
+  }
+
   function chatConnection(sent) {
-    if (!sent.via) return "Copy and paste";
+    if (!sent.via) return importedRecord(sent) ? "Imported conversation" : "Manually recorded";
     const {provider,model,mode} = sent.via;
     return [provider, model, mode === "signin" ? "Sign-in" : mode === "apikey" ? "API key" : ""].filter(Boolean).join(" · ");
   }
@@ -3112,7 +3304,7 @@
     if (!sent) return setTab("feedback");
     chatLayout();
     $("dd-chat-title").textContent = sent.toolTitle;
-    $("dd-chat-meta").textContent = [sent.toolCode,chatConnection(sent)].join(" · ");
+    $("dd-chat-meta").textContent = [sent.toolCode, sent.via ? "Directly recorded" : "",chatConnection(sent)].filter(Boolean).join(" · ");
     const log = $("dd-chat-log");
     log.replaceChildren();
     function message(who, text, student, time) {
@@ -3155,7 +3347,30 @@
   }
 
   function chatRecord(sent, test) {
-    const lines = ["# " + sent.toolCode + " — " + sent.toolTitle, chatConnection(sent), sent.time];
+    const imported = importedRecord(sent);
+    if (test && imported) {
+      const {test:fields,meta,opening,declarations} = imported;
+      const turns = [{role:"user",content:opening},...chatMessages(sent)];
+      const code = fields.code || meta["test code"] || sent.toolCode;
+      const rows = {
+        Date:sent.time.slice(0,10), Tester:fields.tester,
+        "AI tool/model":fields.model || meta["ai tool/model"],
+        "Plan/access level":fields.plan || meta["plan/access level"],
+        "Prompt-library file and version":"Draft Desk " + (sent.promptVersion || "unknown"),
+        "Opening message":opening.trim() === sent.text.trim() ? "Student writing only" : "Full prompt",
+        "Testing-pack version":meta["testing-pack version"], "Test code":code,
+        "Tool tested":sent.toolCode + " " + sent.toolTitle, Request:sent.id,
+        "Number of turns reproduced":turns.length/2, "Reproduction complete?":"Yes",
+        "Capture":"AI-reproduced, with any manually added exchanges"
+      };
+      return ["# Test record: "+code+" - "+sent.toolTitle,"","## Metadata","| Field | Value |","|---|---|",
+        ...Object.entries(rows).map(([k,v]) => "| "+k+" | "+String(v || "[tester to complete]").replace(/[|\r\n]/g," ")+" |"),
+        "","## Transcript",...turns.flatMap((t,i) => [
+          "### Turn "+(Math.floor(i/2)+1)+" - "+(i%2 ? "Toolkit" : "Student"),C.collectorBlock(t.content),""]),
+        "## Collector declarations",declarations ? C.collectorBlock(declarations) : "Completeness reported by the AI.",
+        "","## Tester notes",fields.notes,"","Spot-check done: "+(fields.check || "[tester to complete]")].join("\n");
+    }
+    const lines = ["# " + sent.toolCode + " - " + sent.toolTitle, chatConnection(sent), sent.time];
     if (test) {
       lines.push("Prompt version: " + (sent.promptVersion || "unknown"), "Request: " + sent.id,
         "Settings: " + JSON.stringify(sent.settings), "Options: " + JSON.stringify(sent.options || {}));
@@ -4497,6 +4712,7 @@
   // ---------------------------------------------------------------- wiring
   function wire() {
     wireChat();
+    wireImport();
     $("dd-piece-title").addEventListener("input", (e) => {
       piece().title = e.target.value || "Untitled draft";
       $("dd-options-title").textContent = piece().title;

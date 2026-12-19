@@ -382,6 +382,11 @@
   <section class="dd-page" id="dd-paste-page" aria-labelledby="dd-paste-heading" hidden>
     <div class="dd-page-inner">
       <h1 id="dd-paste-heading">Paste feedback</h1>
+      <div class="dd-paste-row" role="group" aria-label="What to save">
+        <button class="dd-btn" type="button" id="dd-single" aria-pressed="true">Paste a reply</button>
+        <button class="dd-btn" type="button" id="dd-import" aria-pressed="false">Import a conversation</button>
+      </div>
+      <div id="dd-single-body">
       <p id="dd-paste-note">Choose the prompt you used, or select <strong>No linked prompt</strong> for feedback from elsewhere.</p>
       <div class="dd-paste-row">
         <label for="dd-paste-for">Link to</label>
@@ -392,6 +397,46 @@
       <div class="dd-paste-row">
         <button class="dd-btn dd-btn-quiet" id="dd-paste-clear" type="button" title="Empty the box and start again">Clear</button>
         <button class="dd-btn dd-btn-primary" id="dd-paste-save" type="button">Save feedback</button>
+      </div>
+      </div>
+      <div id="dd-import-body" hidden>
+        <div class="dd-paste-row">
+          <label for="dd-link">Original request</label>
+          <select id="dd-link"></select>
+        </div>
+        <p id="dd-link-info" class="dd-small"></p>
+        <details id="dd-testing">
+          <summary>Testing options</summary>
+          <p class="dd-small">Enter a test card before copying to request the full opening prompt. Only the card code goes into the collection prompt. Compare the returned messages with the original before recording your observations.</p>
+          <div class="dd-paste-row">
+            <label>Test card <input id="dd-test-code" maxlength="50" placeholder="DD33"/></label>
+            <label>Tester <input id="dd-tester" maxlength="80"/></label>
+            <label>Model <input id="dd-test-model" maxlength="100"/></label>
+            <label>Plan <input id="dd-plan" maxlength="60"/></label>
+          </div>
+          <label>Tester observations<textarea id="dd-observations" rows="2"></textarea></label>
+          <label>Spot-check result <input id="dd-check" maxlength="200" placeholder="Which turns did you compare?"/></label>
+        </details>
+        <div id="dd-import-source">
+          <p>When you have finished, paste this instruction into the same AI chat. Check that the chat contains only this discussion.</p>
+          <div class="dd-paste-row">
+            <button class="dd-btn" type="button" id="dd-collect">Copy collection prompt</button>
+            <button class="dd-btn" type="button" id="dd-load-record">Open Markdown file</button>
+            <input type="file" id="dd-record-file" accept=".md,.markdown,text/markdown" hidden/>
+          </div>
+          <textarea id="dd-record" rows="8" aria-label="Conversation record" placeholder="Paste the complete Markdown record from your chat here."></textarea>
+          <div class="dd-paste-row">
+            <button class="dd-btn dd-btn-primary" type="button" id="dd-preview">Review conversation</button>
+          </div>
+        </div>
+        <div id="dd-import-review" hidden>
+          <p id="dd-import-info" role="status"></p>
+          <div class="dd-paste-row">
+            <button class="dd-btn" type="button" id="dd-recheck">Edit record</button>
+            <button class="dd-btn dd-btn-primary" type="button" id="dd-accept">Save conversation</button>
+          </div>
+          <div id="dd-import-log" tabindex="0" aria-label="Conversation preview"></div>
+        </div>
       </div>
       <p class="dd-status" id="dd-paste-status" role="status" aria-live="polite"></p>
     </div>

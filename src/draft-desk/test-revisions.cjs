@@ -346,6 +346,50 @@ function click(label,where = "#dd-review-body") {
     await submitChat(false);
     assert.match(chatRecord(manual,false),/A later bus would help/);
     assert.equal(calls.length,4);
+  }
+  {
+    const {chatRequest,chatRecord,buildPrompt} = w.api;
+    setTab("ask");
+    enter("#dd-topic","Who benefits?");
+    const request = buildPrompt("chat");
+    setTab("paste");
+    $("dd-import").click();
+    $("dd-link").value = request.step.id;
+    $("dd-link").dispatchEvent(new w.Event("change"));
+    const C = require("../../docs/draft-desk/js/core.js");
+    const example = require("../examples-tools/collector-to-snippet.js");
+    const record = ["# Test record: DD33", "## Metadata","| Request | "+request.step.id+" |",
+      "| Number of turns reproduced | 2 |","| Reproduction complete? | Yes |","## Transcript",
+      "### Turn 1 - Student",C.collectorBlock(request.prompt),"### Turn 1 - Toolkit",C.collectorBlock("Who pays?"),
+      "### Turn 2 - Student",C.collectorBlock("Taxpayers\n\nAnd donors."),"### Turn 2 - Toolkit",
+      C.collectorBlock("How much?")].join("\n");
+    const before = piece().steps.length;
+    for (const bad of [record.replace(request.step.id,"other"),record.replace(request.prompt,"Another question"),record.replace("Yes","No")]) {
+      enter("#dd-record",bad);
+      $("dd-preview").click();
+      assert.ok($("dd-import-review").hidden || $("dd-accept").disabled);
+      assert.equal(piece().steps.length,before);
+    }
+    enter("#dd-record",record);
+    enter("#dd-test-code","DD33");
+    enter("#dd-observations","Relevant response");
+    $("dd-preview").click();
+    assert.equal($("dd-import-log").children.length,4,$("dd-paste-status").textContent);
+    assert.equal(piece().steps.length,before);
+    $("dd-accept").click();
+    assert.equal(chatRequest(),request.step);
+    assert.match($("dd-chat-meta").textContent,/Imported/);
+    assert.match($("dd-chat-log").textContent,/Taxpayers/);
+    const exported = chatRecord(request.step,true);
+    assert.match(exported,/Relevant response/);
+    assert.deepEqual(C.parseCollector(exported).turns,C.parseCollector(record).turns);
+    assert.equal(example.convert(exported).turns.length,4);
+    setTab("paste");
+    $("dd-import").click();
+    enter("#dd-record",record);
+    $("dd-preview").click();
+    assert.match($("dd-paste-status").textContent,/already saved/);
+    assert.equal(piece().steps.length,before+1);
     if(errors.length) throw errors[0];
   }
   console.log("Draft Desk revision workflows passed.");

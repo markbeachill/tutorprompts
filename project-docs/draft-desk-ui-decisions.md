@@ -81,3 +81,9 @@ Use the [technical overview](draft-desk.md) for implementation details, [mainten
 Students may ask the same tutor about two different passages. Open the conversation from its feedback card so they never have to guess which question they are answering. Keep the discussion chronological, the reply box visible and unfinished replies with their own request. Let students bring the editable draft alongside when they need context. Showing the draft never adds its current contents to the request.
 
 A change of AI provider could send the entire discussion somewhere unexpected. Keep the stored discussion readable and pause sending until the original connection method, provider and model match. Copy and paste users record both sides themselves. Keep test exports separate from ordinary copying because they can contain the full tutor prompt and assignment details.
+
+### Import from an external chat
+
+Keep single replies and whole conversations on Paste reply. People using their own chat app should be able to finish a discussion without switching windows after each message. Give them the collection instruction only at the end so it cannot influence earlier tutor responses. Most people want their original writing and the discussion. Testers also need the full opening prompt, so entering a test card requests that version. Tester notes stay local until exported.
+
+Preview the returned Markdown as literal messages so formatting and unexpected content can be checked. Match the original request and protect existing exchanges from replacement. A collector can report success even when it missed a turn. Label imported discussions and ask the reader to compare them with the original. Direct connections already have the conversation. Sentence corrections have their own review workflow.

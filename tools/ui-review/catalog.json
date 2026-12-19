@@ -101,6 +101,8 @@
   "C1": ["Conversation", "Start with a topic", "ask", "review-topic"],
   "C2": ["Conversation", "Socratic Tutor", "conversation", "review-chat"],
   "C3": ["Conversation", "Conversation beside the draft", "conversation", "review-chat-side"],
+  "C4": ["Conversation", "Collect from an external chat", "paste", "review-import"],
+  "C5": ["Conversation", "Check the transcript before saving", "paste", "review-preview"],
   "V1": [
     "Versions",
     "Compare versions",

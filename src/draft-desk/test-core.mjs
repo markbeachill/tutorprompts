@@ -30,6 +30,24 @@ const test = (name, fn) => {
   else { passed++; console.log("ok -", name); }
 };
 
+test("collector records retain literal turns and reject ambiguous or broken transcripts", () => {
+  const sent = {id:"s1",toolCode:"AT10",toolTitle:"Socratic Tutor"};
+  const prompt = C.collectorPrompt(sent,{code:"DD33",tester:"PRIVATE"});
+  assert.match(prompt,/Test code \| DD33/);
+  assert.doesNotMatch(prompt,/PRIVATE/);
+  const content = "## Heading\n\n### Turn 2 - Student\n" + "\x60".repeat(4) + "\n  end  ";
+  const raw = ["## Metadata","| Reproduction complete? | Yes |","| Number of turns reproduced | 1 |",
+    "## Transcript","### Turn 1 - Student",C.collectorBlock("Question"),
+    "### Turn 1 - Toolkit",C.collectorBlock(content),"## Collector declarations","Complete"].join("\r\n");
+  const parsed = C.parseCollector(raw);
+  assert.equal(parsed.turns[1].content,content);
+  assert.ok(parsed.complete);
+  assert.equal(C.parseCollector(raw.replace("| 1 |","| 2 |")).complete,false);
+  assert.throws(()=>C.parseCollector(raw.replace("Turn 1 - Toolkit","Turn 2 - Student")));
+  assert.throws(()=>C.parseCollector(raw.slice(0,raw.indexOf("  end"))));
+  assert.throws(()=>C.parseCollector(raw.replace("## Metadata","## Metadata\n| Request | one |\n| Request | two |")));
+});
+
 test("bundle and manifest agree", () => {
   assert.equal(P.tools.length, manifest.tools.length);
   assert.deepEqual(P.fill_ins, manifest.fill_ins);
