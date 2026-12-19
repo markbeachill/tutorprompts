@@ -31,6 +31,7 @@ are in the folder above. Written by `scripts/archive_draft_desk_prompts.py`; do 
 | [0.21.0](v0.21.0/) | `desktop-v0.21.0` | 2026-12-18 | 4.5.0 | 44 | No |
 | [0.22.0](v0.22.0/) | `desktop-v0.22.0` | 2026-12-18 | 4.5.0 | 44 | No |
 | [0.23.0](v0.23.0/) | `desktop-v0.23.0` | 2026-12-18 | 4.5.0 | 44 | No |
+| [0.24.0](v0.24.0/) | `desktop-v0.24.0` | 2026-12-19 | 4.5.0 | 46 | Yes: 2 new |
 
 "Library rules" is the prompt-library version the app prompts were built from
 (`release_version` in that release's `app_manifest.json`).
