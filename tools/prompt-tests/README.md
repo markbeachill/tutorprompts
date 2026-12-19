@@ -21,6 +21,7 @@ It tests the **built** prompts (`docs/prompt-libraries/`), so after a rebuild th
 | [sources/](sources/) | Made-up essays, reports and articles to test with. Each ends with notes for testers saying what is planted in it. |
 | [cards/level-cards.md](cards/level-cards.md) | The level comparison: one master text at all six levels, side by side. |
 | [cards/draft-desk-cards.md](cards/draft-desk-cards.md) | Test cards for every Draft Desk prompt and for behaviour on any prompt. |
+| [records/](records/) | Worked test records from real runs on practice drafts, in the output collector's format. They show what a good result looks like; the AI judge does not read them. |
 | The audit pack's cards | The library is tested with the existing cards in `src/audit-library/files/`, run as written. |
 | [prompt-tests.example.ini](prompt-tests.example.ini) | Example settings: base model, comparison models, judge, budget, schedule. |
 | [run.mjs](run.mjs) | The runner (Node 22, no dependencies). |
