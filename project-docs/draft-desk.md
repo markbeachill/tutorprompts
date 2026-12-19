@@ -431,6 +431,8 @@ Default models (checked against provider docs, December 2026; providers retire m
 
 ## Saving
 
+The [SQLite feasibility study](draft-desk-sqlite-feasibility.md) compares the current save path with a targeted IndexedDB write and two SQLite prototypes at scale. It recommends improving backup reliability and tracking changed drafts before considering migration. The experiment does not change the app.
+
 Since 0.18.0 saving goes through `js/store.js`, after ChordMusic's web player (`audiences-and-specialist-libraries.md`, 12.3a; plan: `roadmaps/plans/draft-desk-storage-from-chordmusic-plan.md`):
 
 - **Where.** IndexedDB database `draft-desk`, store `records`: `meta` (everything in `state` except drafts and Recently deleted, plus `order`, the draft ids in order), `trash`, and `p:<id>` for each draft. Values are JSON text; a save compares each record with what was last written and writes only the ones that changed. The desktop app uses the same IndexedDB (Electron, `app://` origin). Where IndexedDB will not open or write (some private windows), Draft Desk falls back to `localStorage["draftDesk.v1"]` as before, and warns when it passes 4 MB. `<html data-storage>` says which (`indexeddb` or `local`); the desktop smoke test reports it.
