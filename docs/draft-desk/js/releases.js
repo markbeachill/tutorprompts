@@ -9,6 +9,14 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.24.1", tag: "desktop-v0.24.1", date: "19 December 2026", minor: true,
+    headline: "Minor updates: one feedback entry per conversation",
+    changes: [
+      "Choose Conversation in a feedback heading to see every exchange from that request. Follow-up replies no longer inflate the feedback count.",
+      "In the desktop app, switch libraries using the Library link on All drafts.",
+    ],
+  },
+  {
     version: "0.24.0", tag: "desktop-v0.24.0", date: "19 December 2026",
     headline: "Talk ideas through with the Socratic Tutor and keep separate libraries",
     changes: [
