@@ -14,7 +14,6 @@
 <!-- Top bar: the draft, its version and the few actions used all the time. -->
 <header class="dd-bar">
   <strong class="dd-home-name">Draft Desk</strong>
-  <button type="button" class="dd-btn" id="dd-library" aria-haspopup="dialog" hidden>Libraries</button>
   <button class="dd-btn dd-btn-quiet" id="dd-drafts-btn" type="button" data-icon="back" title="All your drafts">All drafts</button>
   <label class="dd-sr" for="dd-piece-title">Title of this draft</label>
   <input class="dd-title" id="dd-piece-title" type="text" maxlength="120" placeholder="Title of this draft"/>
@@ -522,6 +521,7 @@
     <div class="dd-page-inner dd-page-wide">
       <div class="dd-sheet-head dd-home-head">
         <h1 id="dd-drafts-heading">Your drafts</h1>
+        <button type="button" class="dd-linkbtn" id="dd-library" aria-haspopup="dialog" hidden>Library</button>
         <button class="dd-btn dd-btn-primary dd-btn-big" id="dd-new-piece" type="button" data-icon="plus">New draft</button>
         <label class="dd-btn dd-btn-big dd-file" data-icon="open">Open a file<input type="file" class="dd-open-file" accept=".docx,.txt,.md,.markdown,.draftdesk,text/plain,text/markdown"/></label>
         <span class="dd-home-backup-btns" data-feature="drafts-backup">

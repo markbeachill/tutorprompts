@@ -112,7 +112,7 @@
       if (lazy && recs.has("p:"+meta.currentPieceId) && id !== meta.currentPieceId && recs.has("i:"+id)) {
         let cached;
         try { cached = JSON.parse(recs.get("i:"+id)); } catch { /* rebuild a damaged catalogue row */ }
-        if (cached?.id === id && cached.schema === 1 && cached.length === t.length) row = cached;
+        if (cached?.id === id && cached.schema === 2 && cached.length === t.length) row = cached;
       }
       pieces.push(decode(t,row));
     }

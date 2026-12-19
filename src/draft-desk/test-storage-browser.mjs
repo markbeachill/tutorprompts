@@ -98,7 +98,11 @@ try {
         assert.equal(await started(),"ok");
         await pg.reload();
         assert.equal(await started(),"ok");
-        assert.match(await pg.innerText("#dd-library"),/Testing/);
+        if(await pg.isVisible("#dd-drafts-page"))await pg.locator(".dd-piece-tile,.dd-row-open").first().click();
+        await pg.waitForSelector("#dd-library",{state:"hidden"});
+        await pg.click("#dd-drafts-btn");
+        assert.equal(await pg.innerText("#dd-drafts-heading"),"Testing");
+        assert.equal(await pg.innerText("#dd-library"),"Library");
         const drafts=await pg.evaluate(async()=>{
           const rows=[];
           await window.copyLibrary(true,batch=>rows.push(...batch));
@@ -232,6 +236,45 @@ try {
     await context.close();
   });
 
+  await test("one conversation per send keeps every turn and separates repeat uses of the same tutor",async()=>{
+    const ctx=await browser.newContext();
+    const pg=await ctx.newPage();
+    pg.setDefaultTimeout(6000);
+    const fixture=structuredClone(old);
+    const p=fixture.pieces[0];
+    fixture.ui.tab="feedback";
+    for(const [id,count] of [["one",1],["two",1],["three",10]]){
+      const meta={time:p.created,toolTitle:"Socratic Tutor",toolCode:"AT10",via:{model:"test",provider:"test"}};
+      const turns=[];
+      p.steps.push({...meta,id,type:"sent",scope:"topic",text:id,settings:{},words:1,turns});
+      for(let n=0;n<count;n++){
+        const text=id+" reply "+n;
+        const studentTurn=n?"Answer "+n:"";
+        if(n)turns.push({role:"user",content:studentTurn});
+        turns.push({role:"assistant",content:text});
+        p.steps.push({...meta,type:"feedback",kind:"feedback",id:id+n,forSentId:id,text,studentTurn});
+      }
+    }
+    p.feedbackOpen=["three9"];
+    await pg.addInitScript(data=>localStorage.setItem("draftDesk.v1",JSON.stringify(data)),fixture);
+    await pg.goto(url);
+    await pg.waitForSelector("#dd-feedback-list > details[open]");
+    assert.equal(await pg.innerText("#dd-feedback-count"),"3");
+    assert.equal(await pg.locator("[data-open-chat]").count(),3);
+    await pg.click("#dd-collapse-feedback");
+    await pg.locator("[data-open-chat]").first().click();
+    await pg.waitForSelector("#dd-chat-log .dd-chat-message");
+    assert.equal(await pg.locator("#dd-chat-log .dd-chat-message").count(),20);
+    assert.match(await pg.innerText("#dd-chat-log"),/three reply 9/);
+    await pg.click("#dd-chat-back");
+    await pg.click("#dd-drafts-btn");
+    assert.ok(await pg.isHidden("#dd-library"));
+    const saved=await readIdb(pg);
+    assert.equal(JSON.parse(saved["i:"+p.id]).replies,3);
+    assert.equal(JSON.parse(saved["p:"+p.id]).steps.filter(s=>s.type==="feedback").length,12);
+    await ctx.close();
+  });
+
   await test("a pasted conversation keeps its thread and unfinished reply across reloads", async () => {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -266,6 +309,8 @@ try {
     assert.doesNotMatch(result, /Maybe retailers/);
     await page.click("#dd-chat-back");
     await page.waitForSelector("[data-open-chat]");
+    assert.equal(await page.locator("[data-open-chat]").count(),1);
+    assert.equal(await page.innerText("#dd-feedback-count"),"1");
     await context.close();
   });
 

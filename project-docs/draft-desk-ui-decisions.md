@@ -94,6 +94,12 @@ Put the space breakdown under Settings so it never competes with writing. Show t
 
 ## Desktop libraries
 
-A writer may test tutors against the same paragraph many times. Those drafts and results need their own search, project list, history and backups. Keep the current library name visible while writing so the writer can check where work is going without leaving the draft. Clicking it shows the location and the other libraries. File > Libraries opens the same dialog.
+A writer may test tutors against the same paragraph many times. Those drafts and results need their own search, project list, history and backups. Switching changes the entire collection. Keep the Library link beside the collection name on All drafts only. The window title still identifies the current library while writing. Keep the draft toolbar and desktop menu free of switching controls.
 
 Keep switching distinct from restoring. Switch opens an independent collection. Restore adds drafts to the open collection. Open backup as new library lets someone inspect an old snapshot without mixing it into current work. Save library as makes an independent working copy. No separate Save button is needed because edits already save automatically. Keep the original My Writing in place and show the folder controls only in the desktop app.
+
+## One conversation per send
+
+A long Socratic exchange can involve many short questions. Showing each turn as a feedback card obscures the other advice on the draft. Group chat replies by the original send ID, including pasted and imported exchanges. A second send to the same tutor starts a separate conversation. Keep the Conversation link visible in the collapsed heading. Preserve the transcript, AI-use history, separate unlinked feedback and sentence reviews.
+
+Regression check with synthetic data. Send three requests and continue one to ten tutor replies. Expect three entries in Feedback and on All drafts. Reopen the long conversation after a reload and check all twenty messages including the original question. Keep personal backups out of test fixtures.

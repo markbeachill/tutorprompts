@@ -446,10 +446,7 @@ function buildAppMenu() {
   const isMac = process.platform === "darwin";
   const template = [
     ...(isMac ? [{ role: "appMenu" }] : []),
-    { label:"File", submenu:[
-      {label:"Libraries...",click:()=>sendToPage("dd-menu:libraries")},
-      {type:"separator"}, {role:isMac?"close":"quit"}
-    ] },
+    { role: "fileMenu" },
     { role: "editMenu" },
     {
       label: "View",

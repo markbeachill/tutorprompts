@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld("draftDeskDesktop", {
   checkVersion: () => ipcRenderer.invoke("dd-app:check-version"),
   // Help in the menu bar: "guide", "about" or "check".
   onMenu: (callback) => {
-    for (const what of ["guide", "about", "check", "libraries"]) ipcRenderer.on("dd-menu:" + what, () => callback(what));
+    for (const what of ["guide", "about", "check"]) ipcRenderer.on("dd-menu:" + what, () => callback(what));
   },
   // Light or dark (js/theme.js): "auto", "light" or "dark", so the window frame matches.
   setTheme: (choice) => ipcRenderer.send("dd-theme:set", String(choice)),

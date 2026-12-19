@@ -470,11 +470,11 @@
     const steps = p.steps || [];
     const vs = steps.filter(x=>x.type==="snapshot");
     return {
-      schema:1, id:p.id, length:json.length, chars:p.text.length,
+      schema:2, id:p.id, length:json.length, chars:p.text.length,
       title:p.title || "Untitled draft", project:p.project || "",
       words:C.countWords(p.text), preview:C.feedbackPreview(p.text,120),
       versions:vs.length, latest:vs.length ? vs[vs.length-1].v : null,
-      replies:steps.filter(x=>x.type==="feedback").length, updated:p.updated || p.created || ""
+      replies:feedbackGroups(steps).length, updated:p.updated || p.created || ""
     };
   }
   function draftRows() {
@@ -547,7 +547,7 @@
       host.querySelectorAll(".dd-piece-tile,.dd-row-open")[limit]?.focus();
     };
     const versionText = (r) => (r.latest !== null ? "v" + r.latest : "no versions yet");
-    const repliesText = (r) => `${r.replies} repl${r.replies === 1 ? "y" : "ies"}`;
+    const feedbackText = (r) => `${r.replies} feedback item${r.replies === 1 ? "" : "s"}`;
     if (view === "tiles") {
       for (const r of rows) {
         const p = r.piece;
@@ -558,7 +558,7 @@
         b.innerHTML =
           (r.project ? `<span class="dd-piece-project">${C.escapeHtml(r.project)}</span>` : "") +
           `<span class="dd-piece-name">${C.escapeHtml(r.title)}</span>` +
-          `<span class="dd-small">${C.formatNumber(r.words)} words · ${versionText(r)} · ${repliesText(r)}</span>` +
+          `<span class="dd-small">${C.formatNumber(r.words)} words · ${versionText(r)} · ${feedbackText(r)}</span>` +
           `<span class="dd-small">Changed ${C.escapeHtml(C.fmtDate(r.updated))}</span>` +
           (r.preview ? `<span class="dd-piece-start">${C.escapeHtml(r.preview)}</span>` : "");
         b.addEventListener("click", openDraftFromList(p));
@@ -575,7 +575,7 @@
       ["project", "Project"],
       ["words", "Words", "num"],
       ["versions", "Versions", "num"],
-      ["replies", "Replies", "num"],
+      ["replies", "Feedback", "num"],
       ["updated", "Last changed"],
     ];
     const head = cols
@@ -2233,7 +2233,7 @@
     saveNow();
     sendStatus("Reply received. See Feedback.");
     afterFeedbackSaved(feedback,"direct");
-    if (step.toolCode === "AT10") feedbackCards().find(card => card.dataset.reply === feedback.id)?.querySelector("[data-open-chat]")?.click();
+    if (step.toolCode === "AT10") openSentConversation(feedback.forSentId);
   }
   function historyJob(li,step) {
     const job=step.job;
@@ -2800,7 +2800,7 @@
       editRecord();
       importMode(false);
       afterFeedbackSaved(feedback,"paste");
-      feedbackCards().find(card => card.dataset.reply === feedback.id)?.querySelector("[data-open-chat]")?.click();
+      openSentConversation(feedback.forSentId);
     } catch (e) { pasteStatus(e.message,true); }
   }
 
@@ -3074,8 +3074,8 @@
 
   function relatedTo(para) {
     if (!para) return [];
-    return piece().steps.filter(f => {
-      if (f.type !== "feedback" || f.setAside) return false;
+    return feedbackGroups(piece().steps).map(group=>group.first).filter(f => {
+      if (f.setAside) return false;
       const sent = piece().steps.find(s => s.id === f.forSentId);
       const range = passage(sent);
       return range && range.from < para.end && range.to > para.start;
@@ -3088,18 +3088,36 @@
     rememberFeedback();
   }
 
+  // Count a conversation once per send. Keep the opening reply as the stable
+  // card, move it up on new activity and leave the full history untouched.
+  function feedbackGroups(steps) {
+    const sent = new Map(steps.filter(s => s.type === "sent").map(s => [s.id,s]));
+    const groups = new Map();
+    for (const f of steps) {
+      if (f.type !== "feedback") continue;
+      const request = sent.get(f.forSentId);
+      const key = canChat(request,f) ? request : f;
+      const group = groups.get(key) || {first:f, ids:[]};
+      group.ids.push(f.id);
+      groups.delete(key);
+      groups.set(key,group);
+    }
+    return [...groups.values()];
+  }
+
   function renderFeedbackList() {
     const host = $("dd-feedback-list");
     host.innerHTML = "";
-    const items = piece().steps.filter((s) => s.type === "feedback").reverse();
+    const items = feedbackGroups(piece().steps).reverse();
     $("dd-feedback-count").textContent = items.length ? String(items.length) : "";
     $("dd-expand-feedback").hidden = $("dd-collapse-feedback").hidden = items.length < 2;
     if (!items.length) {
       host.innerHTML = '<p class="dd-empty">Choose <strong>Ask tutor</strong> to get feedback. If you use a separate chat, bring the answer back with <strong>Paste reply</strong>.</p>';
       return;
     }
-    const expanded = new Set(Array.isArray(piece().feedbackOpen) ? piece().feedbackOpen : [items[0].id]);
-    items.forEach(f => {
+    const expanded = new Set(Array.isArray(piece().feedbackOpen) ? piece().feedbackOpen : [items[0].first.id]);
+    items.forEach(({first:f,ids}) => {
+      if (ids.some(id=>expanded.has(id))) expanded.add(f.id);
       const card = document.createElement("details");
       card.className = "dd-fb" + (f.kind === "summary" ? " dd-fb-summary" : "");
       card.dataset.reply = f.id;
@@ -3218,7 +3236,7 @@
       const del = document.createElement("button");
       del.type = "button";
       del.className = "dd-btn dd-btn-quiet dd-btn-small";
-      const wholeChat = sentFor && canChat(sentFor,f) && (sentFor.via || importedRecord(sentFor));
+      const wholeChat = sentFor && canChat(sentFor,f) && (ids.length > 1 || sentFor.via || importedRecord(sentFor));
       del.textContent = wholeChat ? "Remove conversation" : "Remove feedback";
       del.addEventListener("click", async () => {
         if (sending) return flash("Finish or cancel the current request first.");
@@ -3226,7 +3244,7 @@
         if (!(await askFirst(question, "It will be removed from Draft Desk and from your AI-use record. This cannot be undone.", del.textContent))) return;
         const remove = new Set([f.id]);
         if (wholeChat) {
-          for (const other of piece().steps) if (other.forSentId === sentFor.id && !!other.via === !!sentFor.via) remove.add(other.id);
+          for (const other of piece().steps) if (other.type === "feedback" && other.forSentId === sentFor.id && canChat(sentFor,other)) remove.add(other.id);
           sentFor.turns = [];
           delete sentFor.chatInput;
           delete sentFor.chatPaste;
@@ -3243,11 +3261,15 @@
       const short = shortSummaryBox(f);
       if (short) card.insertBefore(short, actions);
       if (canChat(sentFor, f)) {
-        const row = el("div", "dd-correction-start");
-        const open = button(row, "Continue conversation", () => openChat(sentFor, f, open), true);
+        card.dataset.chat = sentFor.id;
+        const meta = card.querySelector(".dd-fb-meta");
+        const open = button(meta, "Conversation", event => {
+          event.preventDefault();
+          openChat(sentFor, f, open);
+        });
+        open.className = "dd-linkbtn";
         open.dataset.openChat = "";
-        row.append(el("span","dd-small", sentFor.via ? C.escapeHtml(sentFor.via.model || sentFor.via.provider) : f.imported ? "Imported conversation" : "Manually recorded"));
-        card.querySelector("summary").after(row);
+        open.title = sentFor.via ? sentFor.via.model || sentFor.via.provider : f.imported ? "Imported conversation" : "Manually recorded";
       }
       host.appendChild(card);
     });
@@ -3324,6 +3346,10 @@
       turns.push({role:"assistant", content:f.text, time:f.time});
     }
     return turns;
+  }
+
+  function openSentConversation(sentId) {
+    feedbackCards().find(card => card.dataset.chat === sentId)?.querySelector("[data-open-chat]")?.click();
   }
 
   function openChat(sent, f, opener) {
@@ -5151,7 +5177,7 @@
     $("dd-check-open").addEventListener("click", () => openAbout(true));
     $("dd-check-btn").addEventListener("click", checkNewVersion);
     if (IS_DESKTOP && window.draftDeskDesktop.onMenu) {
-      window.draftDeskDesktop.onMenu((what) => (what === "libraries" ? libraryDialog() : what === "guide" ? openHelp() : openAbout(what === "check")));
+      window.draftDeskDesktop.onMenu((what) => (what === "guide" ? openHelp() : openAbout(what === "check")));
     }
   }
   // ---------------------------------------------------------------- Settings page
@@ -5360,7 +5386,7 @@
   const LIB=window.draftDeskDesktop?.libraries;
   let library;
   function libraryDialog(){
-    if(!LIB || !library || document.querySelector("dialog[open]"))return;
+    if(!LIB || !library || $("dd-drafts-page").hidden || document.querySelector("dialog[open]"))return;
     const d=popup("Libraries",'<div class="dd-lib-list"></div><div class="dd-lib-actions"></div><form hidden><label>New library name <input required maxlength="70" type="text" autocomplete="off"></label><p class="dd-small"></p><button class="dd-btn dd-btn-primary" type="submit"></button></form><p role="status"></p>');
     const list=d.querySelector(".dd-lib-list"), actions=d.querySelector(".dd-lib-actions");
     const form=d.querySelector("form"), input=form.querySelector("input"), status=d.querySelector('[role="status"]');
@@ -5469,13 +5495,11 @@
     });
     const trigger=$("dd-library");
     trigger.hidden=false;
-    trigger.textContent=library.name+" \u25be";
-    trigger.setAttribute("aria-label","Libraries: "+library.name);
-    trigger.title="Libraries: "+library.name+" ("+library.folder+")";
+    trigger.title="Switch library ("+library.folder+")";
     trigger.onclick=libraryDialog;
     document.title="Draft Desk - "+library.name;
     $("dd-drafts-heading").textContent=library.name;
-    $("dd-restore-hint").textContent="Restore adds drafts to "+library.name+". To keep them separate, use Libraries > Open backup as new library.";
+    $("dd-restore-hint").textContent="Restore adds drafts to "+library.name+". To keep them separate, use Library > Open backup as new library.";
   }
 
   async function start() {

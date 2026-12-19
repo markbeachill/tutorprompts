@@ -683,7 +683,7 @@
     project: { label: "Project", dir: "asc" },
     words: { label: "Words", dir: "desc" },
     versions: { label: "Versions", dir: "desc" },
-    replies: { label: "Replies", dir: "desc" },
+    replies: { label: "Feedback", dir: "desc" },
     updated: { label: "Last changed", dir: "desc" },
   };
 

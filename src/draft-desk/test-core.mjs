@@ -951,13 +951,16 @@ test("targeted edits skip unrelated histories and preserve retries, deletion and
   const [a,b]=state.pieces;
   a.steps=[]; b.steps=[{type:"sent",id:"s",chatInput:"unfinished"}];
   state.currentPieceId="a";
-  const catalogue=(p,json)=>({schema:1,id:p.id,chars:p.text.length,length:json.length});
+  const catalogue=(p,json)=>({schema:2,id:p.id,chars:p.text.length,length:json.length});
   const save=()=>ST.save(store,state,{current:a,catalogue});
   const first=save();
   writes.at(-1).commit();await first.done;
   const raw=store.written.get("p:b");
   const cold=ST.join(store.written,true);
   assert.ok(ST.summary(cold.pieces[1]));
+  const stale = new Map(store.written);
+  stale.set("i:b", JSON.stringify({...ST.summary(cold.pieces[1]),schema:1,replies:12}));
+  assert.ok(!ST.summary(ST.join(stale,true).pieces[1]),"recalculate legacy per-turn counts");
   assert.equal(ST.encoded(cold.pieces[1]),raw);
   assert.equal(ST.activate(cold.pieces[1]).steps[0].chatInput,"unfinished");
   Object.defineProperty(b,"toJSON",{configurable:true,value(){throw Error("Unrelated history was read");}});

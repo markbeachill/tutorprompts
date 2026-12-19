@@ -1172,7 +1172,6 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-space-list td:first-child {width:45%}
 #dd-backup-progress:empty {display:none}
 #dd-more-drafts {margin:0 0 .75rem}
-#dd-library {max-width:clamp(7rem,15vw,16rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .dd-lib-row {display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line);padding:.65rem 0}
 .dd-lib-row:first-child strong {color:var(--accent)}
 .dd-lib-row>div {min-width:0;overflow-wrap:anywhere}
