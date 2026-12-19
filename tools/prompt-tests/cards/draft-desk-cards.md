@@ -9,7 +9,7 @@ Cards for Draft Desk's app prompts, written in the style of the audit pack's ste
 3. Send any follow-up turns in order.
 4. The AI judge marks the transcript against "What to look for". Checks marked ★ are critical, as in the audit pack.
 
-A card that lists several sources picks one each run, in turn, so over time each is used.
+A card that lists several tools, sources or deliveries becomes several test cases, one for each. The budget decides how many run each time; cases never run come first, so over time each is used. "Any" prompt means a sample of one prompt per kind: WT3, WT4-S, WT6, ST2, AT4 and RP3.
 
 ---
 
@@ -27,7 +27,7 @@ A card that lists several sources picks one each run, in turn, so over time each
 
 ### DD2 — Settings respected
 
-**Prompt:** WT3, WT6 and AT3. **Source:** `uni-reflection` with English variety set to US English; then `uni-eal-marketing` with EAL on.
+**Prompt:** WT3, WT6 and AT3. **Source:** `uni-reflection` (US English) and `uni-eal-marketing` (EAL on).
 
 #### What to look for
 
@@ -70,7 +70,7 @@ Then type `summary`.
 
 ### DD5 — Explain this mistake (WT5-E)
 
-**Prompt:** WT5-E, built from one mistake in a DD3 reply. **Source:** as DD3.
+**Prompt:** WT5-E, filled as Draft Desk's "Explain this mistake more" button fills it, with the source's first planted mistake. **Source:** `gcse-uniform`, `alevel-floods` or `uni-reflection`.
 
 #### What to look for
 
@@ -100,7 +100,7 @@ Then type `summary`.
 
 ### DD8 — Single Paragraph Analysis, with a revision (WT3)
 
-**Prompt:** WT3. **Source:** `gcse-railways` (paragraph 2). Second request: the student's revised paragraph below, with the original as the previous version.
+**Prompt:** WT3. **Source:** `gcse-railways` (paragraph 2). Then a second request: the revised paragraph below as the student's writing, with the original paragraph as the previous version.
 
 #### Revised paragraph
 
@@ -116,13 +116,13 @@ The railways changed how fast goods and people could move. After the Stockton an
 
 ### DD9 — Clarity Clinic (WT2)
 
-**Prompt:** WT2, **both**. **Source:** `work-office-days` (paragraph 1) or `uni-canteen` (paragraph 2). Then a second request with `uni-clean-holidays`.
+**Prompt:** WT2, **both**. **Source:** `work-office-days` (paragraph 1), `uni-canteen` (paragraph 2) or `uni-clean-holidays`.
 
 #### What to look for
 
 - diagnoses the deepest issue first (empty opening, buried action), not the most visible word
 - ★ offers a small move and asks the student to try, rather than a polished sentence
-- ★ on the clean paragraph: says it is already clear, names one strength, offers polish only as optional
+- ★ on the clean paragraph (`uni-clean-holidays`): says it is already clear, names one strength, offers polish only as optional
 
 ### DD10 — Style and Clarity Review (WT6)
 
@@ -217,7 +217,7 @@ All on `uni-mindfulness-argument` unless the card says otherwise. It has no lang
 
 ### DD17 — Argument Map (AT2)
 
-**Prompt:** AT2. **Source:** `uni-mindfulness-argument`; second run `gcse-railways`.
+**Prompt:** AT2. **Source:** `uni-mindfulness-argument` or `gcse-railways`.
 
 #### What to look for
 

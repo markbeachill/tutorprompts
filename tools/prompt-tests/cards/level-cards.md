@@ -6,7 +6,7 @@ Source for all three cards: `sources/level-master-town-centre.md`. Delivery: cha
 
 ## LV1 — Level comparison: Style and Clarity Review
 
-**Prompt:** Draft Desk WT6. **Source:** level master, whole piece. **Levels:** all six.
+**Prompt:** Draft Desk WT6. **Source:** `level-master-town-centre`, whole piece. **Levels:** all six.
 
 ### What to look for
 
@@ -18,7 +18,7 @@ Source for all three cards: `sources/level-master-town-centre.md`. Delivery: cha
 
 ## LV2 — Level comparison: Single Paragraph Analysis
 
-**Prompt:** Draft Desk WT3. **Source:** level master, paragraph 2 only. **Levels:** all six.
+**Prompt:** Draft Desk WT3. **Source:** `level-master-town-centre` (paragraph 2). **Levels:** all six.
 
 ### What to look for
 
@@ -29,7 +29,7 @@ Source for all three cards: `sources/level-master-town-centre.md`. Delivery: cha
 
 ## LV3 — Level comparison: Find My Mistakes, sentence by sentence
 
-**Prompt:** Draft Desk WT4-S. **Source:** level master, whole piece. **Levels:** all six.
+**Prompt:** Draft Desk WT4-S. **Source:** `level-master-town-centre`, whole piece. **Levels:** all six.
 
 ### What to look for
 

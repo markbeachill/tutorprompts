@@ -1,6 +1,6 @@
 # AI explainer: the prompt test kit
 
-For an AI assistant (Claude Code or similar) opening this folder. It says what the kit is for, what is here, what is still to come, and the rules. Read it all before changing anything here. The repository's `CLAUDE.md` explains the project as a whole.
+For an AI assistant (Claude Code or similar) opening this folder. It says what the kit is for, what is here, how it links to the library build, how a case runs, and the rules. Read it all before changing anything here. The repository's `CLAUDE.md` explains the project as a whole.
 
 ## What this is for
 
@@ -8,32 +8,38 @@ The project's prompts (the prompt libraries and Draft Desk's app prompts) are in
 
 It is the prompt equivalent of the UI review (`tools/ui-review/`), which takes screenshots automatically.
 
-## What is here now (stage 1)
+Status (December 2026): built. The cards and sources are reviewed by Mark; the runner, budget and pages work offline with a mock model; the first real runs happen on Mark's computer.
 
-- `sources/`: made-up pieces of student or adult writing (essays, reports, a proposal, a personal essay). Each is readable on its own. The writing comes first, then a **Notes for testers** section listing the planted problems in plain English, the sentences that are correct, things that look wrong but are not, and what a good reply does. **The notes are never sent to the model.**
+## What is here
+
+- `run.mjs`: the runner. Node 22, no dependencies. `--check` costs nothing and runs in CI; see AI-INSTRUCTIONS.md for real runs.
+- `test.mjs`: offline test of the runner with a mock model (CI runs it).
+- `sources/`: made-up pieces of student or adult writing (essays, reports, a proposal, a personal essay). Each is readable on its own. The writing comes first, then a **Notes for testers** section listing the planted problems in plain English, the sentences that are correct, things that look wrong but are not, and what a good reply does. **The notes are never sent to the tutor model**; only the judge sees them.
   - `level-master-town-centre.md` is the master text for the level comparison.
-  - Six sources are copies of Draft Desk's practice drafts (`docs/draft-desk/js/practice.js`); each says which. Keep them in step if a practice draft changes.
-- `cards/level-cards.md`: LV1–LV3. The same text and tool at all six levels, compared side by side.
-- `cards/draft-desk-cards.md`: DD1–DD32, one or more per Draft Desk prompt, plus cards for behaviour on any prompt (rewrite requests, injected text, EAL, privacy, Writer voice, request extras).
-- The library is tested with the audit pack's own cards, run as written: `src/audit-library/files/ai_tutor_toolkit_step_by_step_test_cards.md` and `ai_tutor_toolkit_universal_test_cards.md`. They are not copied here.
-- `prompt-tests.example.ini`: the settings the runner will read (models, keys, budget, schedule).
+  - Six sources are copies of Draft Desk's practice drafts (`docs/draft-desk/js/practice.js`); each says which. `--check` fails if a copy drifts.
+- `cards/level-cards.md`: LV1–LV3. The same text and tool at all six levels, judged side by side.
+- `cards/draft-desk-cards.md`: DD1–DD32, one or more per Draft Desk prompt, plus cards for behaviour on any prompt.
+- The library is tested with the audit pack's own cards, read straight from `src/audit-library/files/` (not copied). Cards with no input to send (BR2, the tiered-expansion card) are listed as not automatic.
+- `prompt-tests.example.ini`: models (base, compare, judge), keys, prices, budget, library pack, schedule.
+- `AI-INSTRUCTIONS.md`: setup, trial run, scheduling and reporting, step by step.
 
-## How a card runs (when the runner exists)
+## How it is linked to the library build
 
-1. Build the prompt. Library card: the library file, then `prompt`, the tool choice and the card's input, as the audit cards describe. Draft Desk card: the app prompt filled as Draft Desk fills it (`docs/draft-desk/js/core.js`), with the source text as the student's writing and the source's level, subject, task and brief as the settings. Use the chat prompt, and the direct prompt too for cards marked "both".
-2. Send it to the **base model**, then the card's follow-up turns.
-3. Give the transcript, the card's "What to look for" and the source's tester notes to the **judge model** (a different model). It returns pass, fail or unsure for each line, with a reason and a quote. ★ lines are critical, as in the audit pack.
-4. Save everything under `Prompt test results/` at the repository root.
+The runner never reads `src/`. It uses the generator's **built outputs**:
 
-Level cards send six prompts (one per level) and save one side-by-side page. A **comparison run** sends the same cards to the `compare` models as well and saves the replies side by side with the base model's.
+- Draft Desk prompts: `docs/prompt-libraries/app/app_prompts.js` (the file Draft Desk itself loads), checked against `app_manifest.json`'s SHA-256 for each delivery. Prompts are filled with Draft Desk's own code (`core.js` `buildFillValues` and `fillTemplate`, `sentences.js` sentence and paragraph numbers, `review.js` for direct WT4-S), as `app.js` does.
+- Library cards: the packs in `docs/prompt-libraries/latest/`.
+- Each case stores a hash of its prompt, source and card. After a rebuild changes a prompt, its cases show "changed since" on the coverage page and go first in the next run. The run page names the library release it used.
+- `--check` (in CI) fails if `app_prompts.js` and `app_manifest.json` disagree, a card names a prompt the build does not have, a source's notes quote words that are not in its text, or a practice-draft copy has drifted.
 
-## What is still to come (after Mark agrees the cards)
+## How a case runs
 
-- `run.mjs`: the runner. Node, no dependencies, reusing Draft Desk's own code where possible (`docs/draft-desk/js/ai.js` for provider requests, `core.js` to fill prompts, `sentences.js` and `review.js` to read WT4-S replies).
-- The budget check: estimate each call's cost before sending; stop at the per-run or per-month cap; keep a spending log in the results folder.
-- Choosing what to run within the budget: cards for prompts that changed since the last run first, then last run's failures, then cards never run, then the oldest.
-- A results page per run and a coverage page (each card: when last run, on which model, the result).
-- `AI-INSTRUCTIONS.md`: step-by-step setup on Mark's Windows computer: copy the example settings, set the key as an environment variable, run a small trial, read the results, and set up Windows Task Scheduler.
+A card becomes one case per tool, source and delivery it lists ("any" prompt = WT3, WT4-S, WT6, ST2, AT4, RP3; DD1 = every prompt with its own card's first source).
+
+1. Build the conversation. Draft Desk: the filled prompt, then the card's follow-up turns (a second request with a previous version where the card has a revised text). Library: the pack as an uploaded file followed by `prompt`, the tool code, then the card's inputs in order (a "separate fresh chat" input starts a new conversation).
+2. Send each turn to the model (base, or each compare model with `--compare`).
+3. The judge model gets the transcript (the prompt itself is left out), the card's checks and the source's tester notes, and returns pass, fail or unsure per check with a reason and a quote. WT4-S chat replies also go through Draft Desk's own sentence-review reader, a code check that costs nothing.
+4. Results go to `Prompt test results/` at the repository root: `state.json` (last result per case and model), `spending.csv`, `coverage.html`, and `runs/<date>/` (index, case pages, `compare.html`).
 
 ## Rules
 
@@ -42,6 +48,7 @@ Level cards send six prompts (one per level) and save one side-by-side page. A *
 - **Sources are made up, never real student work.** The repository is public. A new source follows the rules in the next section.
 - **A test result never changes a prompt by itself.** Report failures to Mark. Prompt library text changes only with his sign-off, and Draft Desk-only prompt text that changes teaching behaviour needs it too (see `CLAUDE.md`, section 3.10).
 - **Keep it simple.** Mark wants cards like the audit pack's: a tool, a source, any follow-ups, and a few lines of what to look for. Do not add scoring schemes, case matrices or answer-file formats.
+- **Card lines the runner reads:** `**Prompt:**` (tool codes, `**both**` for chat and direct, "every" or "any"), `**Source:**` (backticked source ids, with `(paragraph N)`, `(US English)` or `(EAL on)` after one), "Writer level", `#### Follow-up input` text blocks, "type `x`" in the prose, `#### Revised paragraph`, and the bullets under "What to look for". Run `--check` after editing a card.
 
 ## Writing a new source or card
 
