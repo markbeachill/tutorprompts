@@ -4465,7 +4465,7 @@
     try {
       progress.textContent="Preparing compressed backup...";
       const stamp=new Date().toISOString().slice(0,10);
-      const name=project===undefined ? "draft-desk-backup" : "draft-desk-"+Z.safeName(project,"unfiled");
+      const name=project===undefined ? (library ? library.name+"-backup" : "draft-desk-backup") : "draft-desk-"+Z.safeName(project,"unfiled");
       const result=await Archive.download(backupSnapshot(project),recordForBackup,(i,n)=>{
         progress.textContent=i===n ? "Verifying backup..." : "Backing up draft "+i+" of "+n;
       });
@@ -5151,7 +5151,7 @@
     $("dd-check-open").addEventListener("click", () => openAbout(true));
     $("dd-check-btn").addEventListener("click", checkNewVersion);
     if (IS_DESKTOP && window.draftDeskDesktop.onMenu) {
-      window.draftDeskDesktop.onMenu((what) => (what === "guide" ? openHelp() : openAbout(what === "check")));
+      window.draftDeskDesktop.onMenu((what) => (what === "libraries" ? libraryDialog() : what === "guide" ? openHelp() : openAbout(what === "check")));
     }
   }
   // ---------------------------------------------------------------- Settings page
@@ -5356,12 +5356,135 @@
     if (note) note.textContent = "Everything is saved in the Draft Desk app on this computer only. Back up regularly with Back up all drafts at the top of this page, or set up Automatic backup to a folder in Settings: uninstalling or resetting the app can delete your drafts.";
   }
 
+  // Desktop only. One editor, storage session and backup queue per window.
+  const LIB=window.draftDeskDesktop?.libraries;
+  let library;
+  function libraryDialog(){
+    if(!LIB || !library || document.querySelector("dialog[open]"))return;
+    const d=popup("Libraries",'<div class="dd-lib-list"></div><div class="dd-lib-actions"></div><form hidden><label>New library name <input required maxlength="70" type="text" autocomplete="off"></label><p class="dd-small"></p><button class="dd-btn dd-btn-primary" type="submit"></button></form><p role="status"></p>');
+    const list=d.querySelector(".dd-lib-list"), actions=d.querySelector(".dd-lib-actions");
+    const form=d.querySelector("form"), input=form.querySelector("input"), status=d.querySelector('[role="status"]');
+    let busy=false;
+    const showError=e=>{status.classList.add("dd-bad");status.textContent=e.message;};
+    const row=(item,current)=>{
+      const line=el("div","dd-lib-row"), label=el("div",""), name=el("strong",""), path=el("div","dd-small");
+      name.textContent=item.name;
+      path.textContent=item.folder;
+      label.append(name,path);
+      line.append(label);
+      if(current || item.missing)line.append(el("span","dd-small",current?"In use":"Folder missing"));
+      else button(line,"Switch",()=>change("recent",item.id));
+      list.append(line);
+    };
+    row(library,true);
+    LIB.list().then(items=>{
+      for(const item of items)if(item.id!==library.id)row(item,false);
+    }).catch(showError);
+    function choose(action,label,note){
+      button(actions,label,()=>{
+        form.hidden=false;
+        form.dataset.action=action;
+        form.querySelector("p").textContent=note+" Choose a location for the new folder. Automatic backups start in its Backups subfolder.";
+        form.querySelector("button").textContent=action==="backup"?"Choose backup":"Choose location";
+        input.focus();
+      });
+    }
+    choose("create","New library","Start with a blank draft.");
+    button(actions,"Open library",()=>change("open"));
+    choose("copy","Save library as","Copy all current drafts and their histories. Recently deleted drafts stay here.");
+    choose("backup","Open backup as new library","Start a separate library from a ZIP or JSON backup. Your current library stays intact.");
+    form.onsubmit=e=>{e.preventDefault();change(form.dataset.action);};
+    d.add("Close",()=>d.close());
+    d.oncancel=e=>{if(busy)e.preventDefault();};
+    async function change(action,id){
+      if(busy)return;
+      busy=true;
+      status.classList.remove("dd-bad");
+      const controls=d.querySelectorAll("button,input");
+      controls.forEach(b=>b.disabled=true);
+      try {
+        if(sending || downloading)throw Error("Finish the current request or backup first.");
+        const unsaved=state.pieces.some(p=>pendingPastes.get(p)?.text || importDrafts.get(p)?.values?.some(Boolean));
+        if(unsaved || $("dd-paste-text").value || $("dd-import-text").value || Object.values(testDetails()).some(Boolean) ||
+           (!$("dd-newdraft").hidden && ($("dd-new-text").value || $("dd-new-title").value)))
+          throw Error("Finish or clear the unsaved new draft, pasted reply or import before switching.");
+        status.textContent="Saving "+library.name+"...";
+        const result=saveNow();
+        if(!result?.ok)throw Error(storageProblem || SAVE_FAILED);
+        await result.done;
+        status.textContent="Opening library...";
+        const {autoBackup:unused,...settings}=state.settings;
+        const opened=await LIB.open({action,id,name:input.value.trim(),settings,theme:TH.get()});
+        if(!opened)status.textContent="";
+      } catch(e){showError(e);}
+      finally {busy=false;controls.forEach(b=>b.disabled=false);}
+    }
+  }
+
+  async function initialiseLibrary(opened){
+    library=await LIB.info();
+    if(library.id!=="default"){
+      if(storageProblem)throw Error(storageProblem);
+      if(store.kind!=="indexeddb")throw Error("Storage is unavailable for this library.");
+      if(library.fresh ? opened.state : opened.state?.libraryId!==library.id)
+        throw Error("This folder does not contain the expected library data. Check the location or open a backup.");
+      if(!library.fresh && state.libraryId!==library.id)throw Error("Could not read the drafts in this library.");
+      state.libraryId=library.id;
+    }
+    if(library.settings)Object.assign(state.settings,library.settings);
+    if(library.theme)TH.set(library.theme);
+    if(state.settings.autoBackup.folder!==library.backup)state.settings.autoBackup={folder:library.backup || ""};
+    if(library.importing){
+      const pieces=[],ids=new Set();
+      for(;;){
+        const batch=await LIB.batch();
+        if(!batch.length)break;
+        for(const raw of batch){
+          const draft=JSON.parse(raw);
+          if(ids.has(draft.id))throw Error("Duplicate draft in the source library.");
+          ids.add(draft.id);
+          migratePiece(draft,state.settings);
+          numberVersions(draft);
+          const json=JSON.stringify(draft);
+          pieces.push(pieces.length?ST.decode(json,catalogue(draft,json)):draft);
+        }
+      }
+      if(!pieces.length)throw Error("No drafts found.");
+      state.pieces=pieces;
+      state.currentPieceId=pieces[0].id;
+      state.ui.tab="drafts";
+    }
+    LIB.onPrepare(async (copy,send)=>{
+      await backupQueue;
+      await autoBackup(true);
+      if(!copy)return;
+      let batch=[],size=0;
+      for(const p of state.pieces){
+        const json=ST.encoded(p);
+        batch.push(json);
+        size+=json.length;
+        if(size>=2000000){await send(batch);batch=[];size=0;}
+      }
+      if(batch.length)await send(batch);
+    });
+    const trigger=$("dd-library");
+    trigger.hidden=false;
+    trigger.textContent=library.name+" \u25be";
+    trigger.setAttribute("aria-label","Libraries: "+library.name);
+    trigger.title="Libraries: "+library.name+" ("+library.folder+")";
+    trigger.onclick=libraryDialog;
+    document.title="Draft Desk - "+library.name;
+    $("dd-drafts-heading").textContent=library.name;
+    $("dd-restore-hint").textContent="Restore adds drafts to "+library.name+". To keep them separate, use Libraries > Open backup as new library.";
+  }
+
   async function start() {
     const opened = await ST.open({lazy:true});
     store = opened.store;
     document.documentElement.dataset.storage = store.kind; // "indexeddb" or "local" (tests read it)
     if (store.problem) storageProblem = store.problem;
     state = loadState(opened.state);
+    if (LIB) await initialiseLibrary(opened);
     if (window.DraftDeskIcons) window.DraftDeskIcons.apply(document);
     applyDesktopWording();
     wireEditorChrome();
@@ -5383,13 +5506,15 @@
     await takeHandoff();
     // Older saved work was moved to the current layout when it was read: save it in that form.
     // The first time IndexedDB is used, this also copies the work across from localStorage.
-    if (!storageProblem && opened.state) {
+    if (!storageProblem && (opened.state || LIB)) {
       const r = saveNow({ allowEmpty: true,full:true });
+      if(LIB){if(!r?.ok)throw Error(storageProblem || SAVE_FAILED);await r.done;}
       if (opened.store.moved && r && r.ok && r.done) r.done.then(ST.noteMoved, () => {});
     }
     ST.keep().then(() => renderStorageUse());
     if (storageProblem) showSaved(storageProblem, true);
     else if (!saveSequence) showSaved(SAVED_LABEL);
+    if(LIB)await LIB.ready("");
     let signedIn = null;
     try {
       signedIn = await AIC.start();
@@ -5406,5 +5531,6 @@
     }
   }
 
-  start();
+  if(LIB)start().catch(e=>LIB.ready(e.message || "Could not start Draft Desk."));
+  else start();
 })();

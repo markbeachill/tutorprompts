@@ -91,3 +91,9 @@ Preview the returned Markdown as literal messages so formatting and unexpected c
 ## Storage and project backups
 
 Put the space breakdown under Settings so it never competes with writing. Show the largest drafts first, separating versions and conversations so a short draft with a long history makes sense. Use the existing project filter to choose an export. Label the action Back up this project to distinguish it from the all-drafts copy. Keep the source in place and restore additively. Writers can keep separate collections without needing to understand a database or risk losing work by switching projects.
+
+## Desktop libraries
+
+A writer may test tutors against the same paragraph many times. Those drafts and results need their own search, project list, history and backups. Keep the current library name visible while writing so the writer can check where work is going without leaving the draft. Clicking it shows the location and the other libraries. File > Libraries opens the same dialog.
+
+Keep switching distinct from restoring. Switch opens an independent collection. Restore adds drafts to the open collection. Open backup as new library lets someone inspect an old snapshot without mixing it into current work. Save library as makes an independent working copy. No separate Save button is needed because edits already save automatically. Keep the original My Writing in place and show the folder controls only in the desktop app.

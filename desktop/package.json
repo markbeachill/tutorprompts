@@ -41,6 +41,7 @@
       "ai-bridge.js",
       "safe-write.js",
       "backup-writer.js",
+      "libraries.js",
       "web/**/*",
       "package.json"
     ],

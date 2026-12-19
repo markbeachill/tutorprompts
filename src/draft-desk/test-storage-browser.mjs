@@ -72,6 +72,60 @@ const readIdb = (pg) => pg.evaluate(() => new Promise((resolve) => {
 
 const browser = await chromium.launch();
 try {
+  await test("desktop libraries preserve imported histories and reject a missing database",async()=>{
+    for(const mode of ["backup","blank","missing"]){
+      const ctx=await browser.newContext();
+      const pg=await ctx.newPage();
+      pg.setDefaultTimeout(5000);
+      pg.on("pageerror",err=>console.error(err.message));
+      await pg.addInitScript(({mode,pieces})=>{
+        const first=mode!=="missing" && !localStorage.done;
+        window.draftDeskDesktop={isDesktop:true,libraries:{
+          info:async()=>({id:"test",name:"Testing",folder:"Testing",fresh:first,importing:first && mode==="backup",backup:"Testing/Backups"}),
+          ready:async error=>{window.started=error||"ok";if(!error)localStorage.done="yes";},
+          batch:async()=>pieces.splice(0).map(p=>JSON.stringify(p)),
+          list:async()=>[{name:"My Writing",id:"default",folder:""}],
+          onPrepare:cb=>window.copyLibrary=cb,
+          open:async request=>{window.change=request;return false;}
+        }};
+      },{mode,pieces:old.pieces});
+      await pg.goto(url);
+      const started=async()=> (await pg.waitForFunction(()=>window.started)).jsonValue();
+      if(mode==="missing"){
+        assert.match(await started(),/expected library data/);
+        assert.deepEqual(await readIdb(pg),{});
+      }else{
+        assert.equal(await started(),"ok");
+        await pg.reload();
+        assert.equal(await started(),"ok");
+        assert.match(await pg.innerText("#dd-library"),/Testing/);
+        const drafts=await pg.evaluate(async()=>{
+          const rows=[];
+          await window.copyLibrary(true,batch=>rows.push(...batch));
+          return rows.map(s=>JSON.parse(s));
+        });
+        if(mode==="backup"){
+          assert.equal(drafts.length,2);
+          assert.equal(drafts[0].steps[0].text,old.pieces[0].steps[0].text);
+        }else{
+          assert.equal(drafts.length,1);
+          assert.equal(drafts[0].text,"");
+        }
+        await pg.setViewportSize({width:900,height:600});
+        assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth),900);
+        await pg.click("#dd-library");
+        await pg.locator(".dd-lib-actions").getByText("New library",{exact:true}).click();
+        await pg.fill("dialog input","Examples");
+        await pg.click("dialog button[type=submit]");
+        await pg.waitForFunction(()=>window.change||document.querySelector("dialog .dd-bad"));
+        const change=await pg.evaluate(()=>window.change);
+        assert.equal(change?.name,"Examples",await pg.innerText("dialog[open]"));
+        assert.equal(change.action,"create");
+        assert.ok(!("autoBackup" in change.settings));
+      }
+      await ctx.close();
+    }
+  });
   await test("desktop bridge streams a compressed archive and refreshes it on close", async()=>{
     const context=await browser.newContext();
     const page=await context.newPage();

@@ -81,6 +81,8 @@ jobs:
         run: npm install --no-save --no-package-lock playwright@1.56.1 jsdom@26.1.0
       - name: Test compressed backups, restoration and desktop rotation
         run: node src/draft-desk/test-archive.cjs
+      - name: Test desktop libraries and backup isolation
+        run: node src/draft-desk/test-libraries.cjs
       - name: Test revision workflows in jsdom
         run: node src/draft-desk/test-revisions.cjs
       - name: Install Chromium and its system dependencies

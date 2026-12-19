@@ -16,7 +16,7 @@ for (const script of doc.scripts) {
   const path = script.getAttribute("src");
   if (!path) continue;
   let code = fs.readFileSync(base+path,"utf8");
-  if (path === "js/app.js") code = code.replace(/  start\(\);\s*\}\)\(\);/, "  window.ready = start(); window.api = {AIC,submitChat,chatRecord,chatRequest,sendDirect,buildPrompt,saveFeedbackText,createDraft,switchPiece,piece,setTab,renderAll,afterFeedbackSaved,saveNow}; })();");
+  if (path === "js/app.js") code = code.replace(/  else start\(\);\s*\}\)\(\);/, "  else window.ready = start(); window.api = {AIC,submitChat,chatRecord,chatRequest,sendDirect,buildPrompt,saveFeedbackText,createDraft,switchPiece,piece,setTab,renderAll,afterFeedbackSaved,saveNow}; })();");
   w.eval(code);
   if (path === "js/editor.js") w.DraftDeskEditor.createEditor = w.DraftDeskEditor.textareaEditor;
 }

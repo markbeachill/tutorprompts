@@ -14,6 +14,7 @@
 <!-- Top bar: the draft, its version and the few actions used all the time. -->
 <header class="dd-bar">
   <strong class="dd-home-name">Draft Desk</strong>
+  <button type="button" class="dd-btn" id="dd-library" aria-haspopup="dialog" hidden>Libraries</button>
   <button class="dd-btn dd-btn-quiet" id="dd-drafts-btn" type="button" data-icon="back" title="All your drafts">All drafts</button>
   <label class="dd-sr" for="dd-piece-title">Title of this draft</label>
   <input class="dd-title" id="dd-piece-title" type="text" maxlength="120" placeholder="Title of this draft"/>
@@ -574,6 +575,7 @@
       </section>
       <section class="dd-home-backup" aria-labelledby="dd-backup-heading">
         <h2 id="dd-backup-heading">Back up your drafts</h2>
+        <p class="dd-small" id="dd-restore-hint"></p>
         <p class="dd-small" id="dd-storage-note">Everything is saved in this browser on this computer only, and clearing browser data deletes it. Back up regularly with Back up all drafts at the top of this page: one .zip file holds all your drafts, with their versions and feedback, and a readable copy of each. Restore a backup adds the drafts from that file.</p>
       </section>
       <datalist id="dd-project-names"></datalist>
@@ -771,7 +773,7 @@
       <h3 class="dd-h3">Automatic backup to a folder</h3>
       <p class="dd-small" id="dd-autobackup-web">In the desktop app, Draft Desk can keep a backup of all your drafts in a folder you choose, such as a OneDrive, Google Drive or Dropbox folder, so it is copied to your other computers too. In a browser, use Back up all drafts at the top of the Drafts page.</p>
       <div id="dd-autobackup-desk" hidden>
-        <p class="dd-small">Each time you save a version, and when you close Draft Desk, it writes <code>draft-desk-backup.zip</code> to the folder, and keeps one copy a day for the last 14 days. Each holds every draft, with a readable copy of each draft's text, versions and AI-use record. Restore one with Restore a backup, at the top of the Drafts page.</p>
+        <p class="dd-small">Draft Desk writes a ZIP named after this library when you save a version, switch libraries or close the app. It keeps the latest backup and up to 14 dated copies. Each holds every draft, with a readable copy of each draft's text, versions and AI-use record. Restore one with Restore a backup, at the top of the Drafts page.</p>
         <p class="dd-ai-state" id="dd-autobackup-state"></p>
         <div class="dd-sheet-buttons">
           <button class="dd-btn dd-btn-quiet" id="dd-autobackup-choose" type="button">Choose a folder…</button>

@@ -122,9 +122,7 @@ Still open from that list:
 
 ## Libraries and storage
 
-A library could contain several projects, their writing, saved versions, conversations and test evidence. One person might maintain a writing library and a separate prompt-testing library with many runs against the same source. Choose a library from Drafts, show its name throughout, and reopen the last one. Loading only its catalogue would bound startup and backup work. Keep personal sign-in details and machine-specific folder preferences outside portable libraries.
-
-Start by testing the existing project backup workflow. If people mainly want to put finished projects away, consider an archive action that verifies a restorable copy before offering to remove anything. Export alone must never remove work. If people regularly switch between independent sets of projects, prototype Create library, Open library, Recent libraries and Copy project to library. Distinguish opening from merging. Preserve draft identities and conversation links, preview conflicts and leave the source untouched. Avoid two writers or live editing of a database in a synchronised folder.
+The desktop app now uses a separate IndexedDB storage folder for each named library. See [Draft Desk](../../project-docs/draft-desk.md#desktop-libraries). Project backups can already be restored into another library. Consider a direct project copy only if this proves inconvenient. Keep opening a library separate from adding drafts to one.
 
 **Stage 2 candidate.** A native SQLite file per desktop library could support indexed searches and comparisons without loading other libraries. Require restoration tests, separate verified snapshots, transactional migration and a way back to the original store. Compare this with separate IndexedDB collections before committing.
 

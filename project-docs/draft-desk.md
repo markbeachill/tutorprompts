@@ -233,7 +233,7 @@ Run `node tools/ui-review/run.mjs` for the local screenshot gallery. See [UI rev
 - **Easy to read font.** The layout font "Easy to read (Atkinson Hyperlegible)" uses the bundled Atkinson Hyperlegible Next (`fonts/`, SIL Open Font Licence, the same family ChordMusic uses), so it looks the same everywhere; Verdana is the fallback.
 - **Simple view** (Settings, Simple view): `js/features.js` lists every tab, ribbon group and Settings section (`data-feature` in `app.html`); with the simple view on, unticked rows get `data-feature-off` and are hidden. **Nothing is hidden by default** (`DEFAULT_HIDDEN = []`), and rows marked `keep` (File and Write tabs, new draft, save) can never be hidden. Mark's plan: later a parent or teacher chooses what to hide, settings included, and can lock it. A new control goes in an existing row or a new one; `test-ui.mjs` checks every tab, ribbon group and Settings section has a row and every row is used once.
 - **Help.** The top bar's **Help ▾** is a menu: **How to use Draft Desk** (also **F1**) opens `guide.html`, the student guide; **Check for new versions** and **About Draft Desk** open the About box (below). The desktop app's Help menu has the same three. Its pictures are UI review captures (`node tools/ui-review/run.mjs laptop D1 D4 R2 T1 T3 T5 T6 T7 V1 S1` and `dark D1`, then `node tools/ui-review/run.mjs --guide`); retake them when those screens change, and check the guide's words still match.
-- **Automatic backup to a folder** (desktop Settings). The system folder picker sets the destination. The main process retains it in `backup-folder.json`. Saving a version, Back up now and closing the window request a compressed ZIP. Keep the latest and 14 dated copies. Restore from Drafts. A synced folder can transfer snapshots between computers. It does not merge changes.
+- **Automatic backup to a folder** (desktop Settings). The system folder picker sets the destination. The main process retains the location per library. Saving a version, Back up now, switching libraries and closing the window request a compressed ZIP. Keep the latest and 14 dated copies. Restore from Drafts. A synced folder can transfer snapshots between computers. It does not merge changes.
 
 ### Ribbon layout rules
 
@@ -428,6 +428,16 @@ Default models (checked against provider docs, December 2026; providers retire m
 4. **Continue with ChatGPT** (desktop, Plus or Pro account): the browser opens OpenAI's consent page; after it, Settings says signed in with plan use; WT2 answers; after an hour a send still works (token refresh); sign out.
 5. **Ollama**: desktop with Ollama running answers with no setting; website answers only after `OLLAMA_ORIGINS` is set.
 6. **Backups**: Back up everything, open the JSON, and check no key or token is in it.
+
+## Desktop libraries
+
+My Writing uses the existing default Electron session. There is no migration. For each additional library, the user chooses a parent folder and a name. The desktop app creates a directory with Draft Desk.library.json (name, UUID and format version), Storage (a persistent Electron session with its own IndexedDB) and Backups. Keep the directory together. Close the app before moving it. Open library can reconnect a moved folder. Use a ZIP for transfer to another computer.
+
+The desktop userData directory holds libraries.json (last and recent libraries), the original backup-folder.json and backup-folder-UUID.json for each additional library. A new library defaults to its own Backups subfolder. Automatic backups use the library name, a latest ZIP and up to 14 dated ZIPs. Older generic backups remain readable. Make a separate copy on another drive for protection from drive failure.
+
+A switch saves the source, completes configured backups, opens a second window with the target session and waits for the first confirmed write before retiring the original. Check the database identity against the marker before saving. Settings and theme follow the user during a switch, except for the backup destination. The desktop connection uses the existing credential store. Save library as and Open backup as new library copy active drafts with their histories. They omit trash and leave the source intact. Normal Restore still adds drafts to the current collection. The website retains one browser store.
+
+Run node src/draft-desk/test-libraries.cjs for filesystem and simulated window tests. The desktop smoke test creates, backs up and reopens a named library in a temporary profile.
 
 ## Saving
 
