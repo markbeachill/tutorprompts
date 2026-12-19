@@ -30,8 +30,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 }
 
-function serveWebFiles() {
-  protocol.handle("app", (request) => {
+function serveWebFiles(handler) {
+  handler.handle("app", (request) => {
     const url = new URL(request.url);
     const rel = decodeURIComponent(url.pathname).replace(/^\/+/, "");
     const file = path.normalize(path.join(WEB_ROOT, rel));
@@ -91,7 +91,7 @@ function buildContextMenu(win, params) {
   return Menu.buildFromTemplate(items);
 }
 
-function createWindow() {
+function createWindow(ses) {
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
@@ -101,6 +101,7 @@ function createWindow() {
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#15191e" : "#ffffff",
     show: false,
     webPreferences: {
+      session: ses,
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       sandbox: true,
@@ -108,8 +109,6 @@ function createWindow() {
       spellcheck: true,
     },
   });
-
-  win.once("ready-to-show", () => win.show());
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     const ext = toExternal(url);
@@ -128,8 +127,7 @@ function createWindow() {
     buildContextMenu(win, params).popup({ window: win });
   });
 
-  if (SMOKE) win.webContents.once("did-finish-load", () => smokeCheck(win));
-  win.loadURL(START_URL);
+  closeAfterBackup(win);
   return win;
 }
 
@@ -147,8 +145,23 @@ async function smokeCheck(win) {
     if (result) break;
     await new Promise((r) => setTimeout(r, 200));
   }
-  console.log(result ? "Draft Desk smoke test passed: " + result : "Draft Desk smoke test FAILED: the app did not start in 30 seconds");
-  app.exit(result ? 0 : 1);
+  if(!result)throw Error("The editor did not start.");
+  const item=libraries.create(app.getPath("userData"),"Smoke library");
+  const init={fresh:true};
+  await prepareSwitch(win.webContents,init,true);
+  await openWindow(item,init);
+  win.destroy();
+  const named=activeWindow;
+  if(named.webContents.session===session.defaultSession)throw Error("Library session was shared.");
+  await prepareSwitch(named.webContents,{},false);
+  if(!fs.existsSync(path.join(item.folder,"Backups","Smoke library-backup.zip")))throw Error("Missing library backup.");
+  await openWindow(libraries.original);
+  named.destroy();
+  const original=activeWindow;
+  await openWindow(libraries.recent(item.id));
+  original.destroy();
+  console.log("Draft Desk smoke test passed: "+result+" and reopened a named library");
+  app.exit(0);
 }
 
 // ---------------------------------------------------------------- light or dark (js/theme.js)
@@ -163,57 +176,254 @@ ipcMain.on("dd-theme:set", (_e, choice) => {
   try { fs.writeFileSync(themeFile(), String(choice)); } catch (e) { /* not kept */ }
 });
 
-// ---------------------------------------------------------------- automatic backup to a folder
-// Only to the folder the student chose in the system's own folder box (kept in
-// backup-folder.json here, never taken from the page): draft-desk-backup.json (or .zip, when
-// the page sends bytes), plus one copy a day, the last 14 days kept. Written with ChordMusic's
-// safe write (safe-write.js): a temporary file swapped in, retried while OneDrive or
-// antivirus holds the file.
-const { writeFileSafe, explain } = require("./safe-write");
-const BACKUP_NAME = "draft-desk-backup";
-const KEEP_DAYS = 14;
-const folderFile = () => path.join(app.getPath("userData"), "backup-folder.json");
-function backupFolder() {
-  try { return JSON.parse(fs.readFileSync(folderFile(), "utf8")).folder || ""; } catch (e) { return ""; }
+// Each BrowserWindow stays bound to one session. Do not retire the old
+// window until the target has mounted its editor and confirmed its first save.
+const {catalogue}=require("./libraries");
+const {writeFileSafe}=require("./safe-write");
+const contexts=new Map();
+const configured=new WeakSet();
+let libraries,activeWindow,launching=false;
+function configureSession(ses){
+  if(configured.has(ses))return;
+  serveWebFiles(ses.protocol);
+  const allowed=new Set(["clipboard-read","clipboard-sanitized-write"]);
+  ses.setPermissionRequestHandler((_wc,permission,callback)=>callback(allowed.has(permission)));
+  ses.setPermissionCheckHandler((_wc,permission)=>allowed.has(permission));
+  if(process.platform!=="darwin")ses.setSpellCheckerLanguages(["en-GB","en-US"].filter(l=>ses.availableSpellCheckerLanguages.includes(l)));
+  configured.add(ses);
 }
-function writeBackup(data) {
-  const folder = backupFolder();
-  if (!folder) throw new Error("Choose a folder in Settings first.");
-  const text = typeof data === "string";
-  if (!text && !(data instanceof Uint8Array)) throw new Error("The backup could not be written.");
-  if (data.length > 500 * 1024 * 1024) throw new Error("The backup is too large.");
-  const ext = text ? ".json" : ".zip";
-  const day = new Date().toISOString().slice(0, 10);
+function context(sender){
+  const c=contexts.get(sender);
+  if(!c)throw Error("Library window is no longer active.");
+  return c;
+}
+function openWindow(item,init={}){
+  const ses=item.folder?session.fromPath(path.join(item.folder,"Storage")):session.defaultSession;
+  configureSession(ses);
+  const win=createWindow(ses);
+  const sender=win.webContents;
+  const c={item,init,win,loading:true,offset:0};
+  contexts.set(sender,c);
+  win.once("closed",()=>{contexts.delete(sender);if(activeWindow===win)activeWindow=null;});
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>c.finish("Opening the library timed out."),180000);
+    c.finish=error=>{
+      if(!c.loading)return;
+      clearTimeout(timer);
+      if(!error)try {
+        if(init.fresh)writeFileSafe(libraries.config(item),JSON.stringify({insideLibrary:true}));
+        libraries.remember(item,init.fresh);
+      } catch(e){error=e.message;}
+      c.loading=false;
+      c.init={};
+      delete init.drafts;
+      delete init.settings;
+      if(error){
+        reject(Error(error));
+        if(!win.isDestroyed())win.destroy();
+      }else{
+        activeWindow=win;
+        win.show();
+        resolve(true);
+      }
+    };
+    win.once("closed",()=>c.finish("The library window closed before opening."));
+    sender.on("render-process-gone",()=>c.finish("The library stopped while opening."));
+    win.loadURL(START_URL).catch(e=>c.finish(e.message));
+  });
+}
+async function launch(){
+  if(launching)return;
+  launching=true;
   try {
-    writeFileSafe(path.join(folder, BACKUP_NAME + ext), data);
-    writeFileSafe(path.join(folder, `${BACKUP_NAME}-${day}${ext}`), data);
-  } catch (err) {
-    throw new Error(explain(err, "The backup file"));
-  }
-  // Daily copies of either kind, oldest first by date; the newest KEEP_DAYS days are kept.
-  const daily = fs.readdirSync(folder).filter((n) => /^draft-desk-backup-\d{4}-\d{2}-\d{2}\.(json|zip)$/.test(n));
-  const days = [...new Set(daily.map((n) => n.slice(BACKUP_NAME.length + 1, BACKUP_NAME.length + 11)))].sort();
-  const keep = new Set(days.slice(-KEEP_DAYS));
-  for (const n of daily) if (!keep.has(n.slice(BACKUP_NAME.length + 1, BACKUP_NAME.length + 11))) fs.rmSync(path.join(folder, n), { force: true });
-  // Today's copy of the other kind is out of date once this one is written.
-  const other = text ? ".zip" : ".json";
-  fs.rmSync(path.join(folder, `${BACKUP_NAME}-${day}${other}`), { force: true });
-  fs.rmSync(path.join(folder, BACKUP_NAME + other), { force: true });
-  return { folder, time: new Date().toISOString() };
+    if(!libraries)libraries=catalogue(app.getPath("userData"));
+    let item;
+    try {
+      item=libraries.latest();
+      await openWindow(item);
+    } catch(e){
+      if(item===libraries.original)throw e;
+      dialog.showErrorBox("Could not open the last library",e.message+"\nOpening My Writing instead.");
+      await openWindow(libraries.original);
+    }
+  }finally{launching=false;}
 }
+ipcMain.handle("dd-lib:info",e=>{
+  const {item,init}=context(e.sender);
+  return {...item,fresh:!!init.fresh,importing:!!init.drafts,settings:init.settings,theme:init.theme,
+    folder:item.folder || app.getPath("userData"),backup:init.fresh?path.join(item.folder,"Backups"):backupFolder(e.sender)};
+});
+ipcMain.handle("dd-lib:list",()=>libraries.list().map(item=>({...item,folder:item.folder || app.getPath("userData")})));
+ipcMain.handle("dd-lib:ready",(e,error)=>context(e.sender).finish(error));
+ipcMain.handle("dd-lib:batch",e=>{
+  const c=context(e.sender),source=c.init.drafts;
+  if(!source)throw Error("No import in progress.");
+  const batch=[];
+  let chars=0;
+  while(c.offset<source.length && chars<2000000){
+    const json=source[c.offset++];
+    chars+=json.length;
+    batch.push(json);
+  }
+  return batch;
+});
+ipcMain.handle("dd-lib:receive",(e,batch)=>{
+  const c=context(e.sender);
+  if(!c.copying || !Array.isArray(batch) || batch.some(x=>typeof x!=="string"))throw Error("No copy in progress.");
+  for(const json of batch)c.copying.push(json);
+});
+function prepareSwitch(sender,init,copy){
+  const c=context(sender);
+  if(copy)c.copying=init.drafts=[];
+  return new Promise((resolve,reject)=>{
+    function done(e,error){
+      if(e.sender!==sender)return;
+      ipcMain.off("dd-lib:copied",done);
+      sender.off("destroyed",gone);
+      sender.off("render-process-gone",gone);
+      sender.off("did-start-loading",gone);
+      c.copying=null;
+      if(error)reject(Error(error));else resolve();
+    }
+    function gone(){done({sender},"The source library closed.");}
+    sender.once("destroyed",gone);
+    sender.once("render-process-gone",gone);
+    sender.once("did-start-loading",gone);
+    ipcMain.on("dd-lib:copied",done);
+    sender.send("dd-lib:prepare",copy);
+  });
+}
+ipcMain.handle("dd-lib:open",async(e,{action,id,name,settings,theme})=>{
+  const sender=e.sender,c=context(sender);
+  if(c.win!==activeWindow || c.busy || c.loading)throw Error("A library is already opening.");
+  c.busy=true;
+  try {
+    const pick=async options=>{
+      const r=await dialog.showOpenDialog(c.win,options);
+      return !r.canceled && r.filePaths[0];
+    };
+    const init={settings,theme};
+    let next;
+    if(action==="recent")next=libraries.recent(id);
+    else if(action==="open"){
+      const chosen=await pick({title:"Open a Draft Desk library folder",properties:["openDirectory"]});
+      if(!chosen)return false;
+      next=libraries.open(chosen);
+    } else if(["create","backup","copy"].includes(action)){
+      if(action==="backup"){
+        const file=await pick({title:"Open backup as a new library",properties:["openFile"],
+          filters:[{name:"Draft Desk backups",extensions:["zip","json"]}]});
+        if(!file)return false;
+        init.drafts=[];
+        const archive=require("./web/draft-desk/js/archive.js");
+        await archive.read(await fs.openAsBlob(file),p=>init.drafts.push(JSON.stringify(p)));
+      }
+      const parent=await pick({title:"Choose where to create "+name,properties:["openDirectory","createDirectory"]});
+      if(!parent)return false;
+      await prepareSwitch(sender,init,action==="copy");
+      next=libraries.create(parent,name);
+      init.fresh=true;
+    }else throw Error("Unknown library action.");
+    if(next.id===c.item.id)return false;
+    if(!init.fresh)await prepareSwitch(sender,init,false);
+    await openWindow(next,init);
+    c.win.destroy();
+    return true;
+  }finally{c.busy=false;}
+});
+
+// ---------------------------------------------------------------- automatic backup to a folder
+const writer = require("./backup-writer");
+const streams = new Map();
+const ready = new Set();
+const folderFile = sender => libraries.config(context(sender).item);
+function backupFolder(sender) {
+  try {
+    const config=JSON.parse(fs.readFileSync(folderFile(sender),"utf8"));
+    if(config.insideLibrary)return path.join(context(sender).item.folder,"Backups");
+    return config.folder || "";
+  } catch {return "";}
+}
+// How long closing waits for the automatic backup before offering to close without it.
+const CLOSE_BACKUP_WAIT = 60000;
+function closeAfterBackup(win) {
+  const sender=win.webContents;
+  let waiting=false,finished=false;
+  win.on("close",e=>{
+    if(finished || !ready.has(sender) || !backupFolder(sender) || sender.isCrashed())return;
+    e.preventDefault();
+    if(waiting)return;
+    waiting=true;
+    win.setEnabled(false);
+    sender.send("dd-backup:closing");
+    wait();
+  });
+  // A page that stops answering without crashing must not leave a window that cannot close.
+  let timer=null;
+  function wait(){
+    clearTimeout(timer);
+    timer=setTimeout(async()=>{
+      if(!waiting || finished || win.isDestroyed())return;
+      win.setEnabled(true);
+      const result=await dialog.showMessageBox(win,{type:"warning",message:"The automatic backup is taking a long time",
+        detail:"Draft Desk is still writing the backup. You can keep waiting, or close now and keep the last backup.",
+        buttons:["Keep waiting","Close without a backup"],cancelId:0});
+      if(!waiting || finished || win.isDestroyed())return;
+      if(!result.response){win.setEnabled(false);wait();return;}
+      finished=true;
+      streams.get(sender)?.abort().catch(()=>{});
+      streams.delete(sender);
+      win.close();
+    },CLOSE_BACKUP_WAIT);
+  }
+  async function complete(e,error){
+    if(e.sender!==sender || !waiting || win.isDestroyed())return;
+    clearTimeout(timer);
+    win.setEnabled(true);
+    if(error){
+      const result=await dialog.showMessageBox(win,{type:"warning",message:"Automatic backup failed",
+        detail:String(error),buttons:["Keep Draft Desk open","Close without a backup"],cancelId:0});
+      if(!result.response){waiting=false;return;}
+    }
+    finished=true;
+    win.close();
+  }
+  ipcMain.on("dd-backup:closed",complete);
+  function cleanup(){
+    ready.delete(sender);
+    streams.get(sender)?.abort().catch(()=>{});
+    streams.delete(sender);
+    if(waiting && !finished && !win.isDestroyed()){waiting=false;win.setEnabled(true);}
+  }
+  sender.on("render-process-gone",cleanup);
+  sender.on("did-start-navigation",(_e,_url,inPlace,main)=>{if(main&&!inPlace)cleanup();});
+  win.once("closed",()=>{clearTimeout(timer);ipcMain.off("dd-backup:closed",complete);cleanup();});
+}
+ipcMain.on("dd-backup:ready",e=>ready.add(e.sender));
+ipcMain.handle("dd-backup:begin",async e=>{
+  if(streams.has(e.sender))throw Error("A backup is already in progress.");
+  const archive=require("./web/draft-desk/js/archive.js");
+  streams.set(e.sender,await writer.begin(backupFolder(e.sender),archive,context(e.sender).item.name));
+});
+ipcMain.handle("dd-backup:append",(e,bytes)=>streams.get(e.sender).append(bytes));
+ipcMain.handle("dd-backup:commit",async(e,count)=>{
+  try {return await streams.get(e.sender).commit(count);}
+  finally {streams.delete(e.sender);}
+});
+ipcMain.handle("dd-backup:abort",async e=>{
+  const job=streams.get(e.sender);
+  streams.delete(e.sender);
+  await job?.abort();
+});
 ipcMain.handle("dd-backup:choose", async (e) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const r = await dialog.showOpenDialog(win, { title: "Choose a folder for Draft Desk backups", properties: ["openDirectory", "createDirectory"] });
   if (r.canceled || !r.filePaths[0]) return "";
-  fs.writeFileSync(folderFile(), JSON.stringify({ folder: r.filePaths[0] }));
+  writeFileSafe(folderFile(e.sender), JSON.stringify({ folder: r.filePaths[0] }));
   return r.filePaths[0];
 });
-ipcMain.handle("dd-backup:write", (_e, data) => writeBackup(data));
-ipcMain.on("dd-backup:write-sync", (e, data) => {
-  try { writeBackup(data); e.returnValue = true; } catch (err) { e.returnValue = false; }
-});
-ipcMain.handle("dd-backup:stop", () => {
-  fs.rmSync(folderFile(), { force: true });
+ipcMain.handle("dd-backup:stop", e => {
+  fs.rmSync(folderFile(e.sender), { force: true });
   return true;
 });
 
@@ -236,7 +446,10 @@ function buildAppMenu() {
   const isMac = process.platform === "darwin";
   const template = [
     ...(isMac ? [{ role: "appMenu" }] : []),
-    { role: "fileMenu" },
+    { label:"File", submenu:[
+      {label:"Libraries...",click:()=>sendToPage("dd-menu:libraries")},
+      {type:"separator"}, {role:isMac?"close":"quit"}
+    ] },
     { role: "editMenu" },
     {
       label: "View",
@@ -268,7 +481,7 @@ function buildAppMenu() {
 }
 
 app.on("second-instance", () => {
-  const win = BrowserWindow.getAllWindows()[0];
+  const win = activeWindow;
   if (win) {
     if (win.isMinimized()) win.restore();
     win.focus();
@@ -276,27 +489,20 @@ app.on("second-instance", () => {
 });
 
 app.whenReady().then(() => {
-  // Allow clipboard use for the app's own Copy and Paste buttons; refuse everything else
-  // (camera, microphone, location, notifications and so on).
-  const allowed = new Set(["clipboard-read", "clipboard-sanitized-write"]);
-  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(allowed.has(permission)));
-  session.defaultSession.setPermissionCheckHandler((_wc, permission) => allowed.has(permission));
-  if (process.platform !== "darwin") {
-    session.defaultSession.setSpellCheckerLanguages(["en-GB", "en-US"].filter((l) =>
-      session.defaultSession.availableSpellCheckerLanguages.includes(l)));
-  }
-
   try { setThemeSource(fs.readFileSync(themeFile(), "utf8").trim()); } catch (e) { /* follow the computer */ }
-  serveWebFiles();
   aiBridge.register(WEB_ROOT);
   buildAppMenu();
-  createWindow();
+  launch().then(()=>SMOKE && smokeCheck(activeWindow)).catch(e=>{
+    if(SMOKE){console.error("Draft Desk smoke test FAILED: "+e.message);app.exit(1);return;}
+    dialog.showErrorBox("Could not open Draft Desk",e.message);
+    app.quit();
+  });
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) launch().catch(e=>{dialog.showErrorBox("Could not open Draft Desk",e.message);app.quit();});
   });
 });
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+  if (!launching && process.platform !== "darwin") app.quit();
 });

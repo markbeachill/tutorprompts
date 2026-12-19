@@ -75,3 +75,25 @@ node tools/ui-review/run.mjs steady
 | Review questions and replay steps | `tools/ui-review/catalog.json` and `tools/ui-review/working.js` |
 
 Use the [technical overview](draft-desk.md) for implementation details, [maintenance tasks](draft-desk-tasks.md) for build and test commands, [gallery instructions](../tools/ui-review/README.md) for capture options and [UI review papers](draft-desk-ui-review.md) for historical findings. Earlier screenshots and proposals may show controls that were subsequently removed.
+
+## Conversations
+
+Students may ask the same tutor about two different passages. Open the conversation from its feedback card so they never have to guess which question they are answering. Keep the discussion chronological, the reply box visible and unfinished replies with their own request. Let students bring the editable draft alongside when they need context. Showing the draft never adds its current contents to the request.
+
+A change of AI provider could send the entire discussion somewhere unexpected. Keep the stored discussion readable and pause sending until the original connection method, provider and model match. Copy and paste users record both sides themselves. Keep test exports separate from ordinary copying because they can contain the full tutor prompt and assignment details.
+
+### Import from an external chat
+
+Keep single replies and whole conversations on Paste reply. People using their own chat app should be able to finish a discussion without switching windows after each message. Give them the collection instruction only at the end so it cannot influence earlier tutor responses. Most people want their original writing and the discussion. Testers also need the full opening prompt, so entering a test card requests that version. Tester notes stay local until exported.
+
+Preview the returned Markdown as literal messages so formatting and unexpected content can be checked. Match the original request and protect existing exchanges from replacement. A collector can report success even when it missed a turn. Label imported discussions and ask the reader to compare them with the original. Direct connections already have the conversation. Sentence corrections have their own review workflow.
+
+## Storage and project backups
+
+Put the space breakdown under Settings so it never competes with writing. Show the largest drafts first, separating versions and conversations so a short draft with a long history makes sense. Use the existing project filter to choose an export. Label the action Back up this project to distinguish it from the all-drafts copy. Keep the source in place and restore additively. Writers can keep separate collections without needing to understand a database or risk losing work by switching projects.
+
+## Desktop libraries
+
+A writer may test tutors against the same paragraph many times. Those drafts and results need their own search, project list, history and backups. Keep the current library name visible while writing so the writer can check where work is going without leaving the draft. Clicking it shows the location and the other libraries. File > Libraries opens the same dialog.
+
+Keep switching distinct from restoring. Switch opens an independent collection. Restore adds drafts to the open collection. Open backup as new library lets someone inspect an old snapshot without mixing it into current work. Save library as makes an independent working copy. No separate Save button is needed because edits already save automatically. Keep the original My Writing in place and show the folder controls only in the desktop app.

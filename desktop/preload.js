@@ -11,15 +11,37 @@ contextBridge.exposeInMainWorld("draftDeskDesktop", {
   checkVersion: () => ipcRenderer.invoke("dd-app:check-version"),
   // Help in the menu bar: "guide", "about" or "check".
   onMenu: (callback) => {
-    for (const what of ["guide", "about", "check"]) ipcRenderer.on("dd-menu:" + what, () => callback(what));
+    for (const what of ["guide", "about", "check", "libraries"]) ipcRenderer.on("dd-menu:" + what, () => callback(what));
   },
   // Light or dark (js/theme.js): "auto", "light" or "dark", so the window frame matches.
   setTheme: (choice) => ipcRenderer.send("dd-theme:set", String(choice)),
-  // Automatic backup to a folder the student chose (desktop/main.js).
+  // Only the main process selects or resolves library folders.
+  libraries: {
+    info: () => ipcRenderer.invoke("dd-lib:info"),
+    list: () => ipcRenderer.invoke("dd-lib:list"),
+    open: request => ipcRenderer.invoke("dd-lib:open",request),
+    batch: () => ipcRenderer.invoke("dd-lib:batch"),
+    ready: error => ipcRenderer.invoke("dd-lib:ready",error),
+    onPrepare: callback => { ipcRenderer.on("dd-lib:prepare",async(_event,copy)=>{
+      try {
+        await callback(copy,batch=>ipcRenderer.invoke("dd-lib:receive",batch));
+        ipcRenderer.send("dd-lib:copied","");
+      } catch(e){ipcRenderer.send("dd-lib:copied",String(e.message||e));}
+    }); },
+  },
   backup: {
     choose: () => ipcRenderer.invoke("dd-backup:choose"),
-    write: (data) => ipcRenderer.invoke("dd-backup:write", data),
-    writeOnClose: (data) => ipcRenderer.sendSync("dd-backup:write-sync", data),
+    begin: () => ipcRenderer.invoke("dd-backup:begin"),
+    append: bytes => ipcRenderer.invoke("dd-backup:append",bytes),
+    commit: count => ipcRenderer.invoke("dd-backup:commit",count),
+    abort: () => ipcRenderer.invoke("dd-backup:abort"),
+    onClose: callback => {
+      ipcRenderer.on("dd-backup:closing",async ()=>{
+        try { await callback(); ipcRenderer.send("dd-backup:closed",""); }
+        catch(e){ipcRenderer.send("dd-backup:closed",String(e.message || e));}
+      });
+      ipcRenderer.send("dd-backup:ready");
+    },
     stop: () => ipcRenderer.invoke("dd-backup:stop"),
   },
   ai: {

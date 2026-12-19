@@ -133,7 +133,7 @@
     const s = input.settings || {};
     const words = countWords(input.text);
     const scope =
-      input.scope === "whole"
+      input.scope === "topic" ? "A topic or question for discussion" : input.scope === "whole"
         ? `The whole piece (${formatNumber(words)} words)`
         : `A selected passage (${formatNumber(words)} words) from a longer piece`;
     const ret =
@@ -242,7 +242,7 @@
     if (!words) {
       out.push({
         level: "stop",
-        text: scope === "selection" ? "Select some of your writing first, or choose Whole piece." : "Your draft is empty.",
+        text: scope === "topic" ? "Type a topic or question first." : scope === "selection" ? "Select some of your writing first, or choose Whole piece." : "Your draft is empty.",
       });
       return out;
     }
@@ -553,7 +553,7 @@
         L.push(`### ${fmtDate(step.time)}: sent to the AI with ${step.toolCode} ${step.toolTitle}`);
         L.push("");
         L.push(
-          `- What was sent: ${step.scope === "whole" ? "the whole piece" : step.scope === "mistake" ? "one mistake from a sentence review, to have it explained" : "a selected passage"} (${formatNumber(step.words)} words)`
+          `- What was sent: ${step.scope === "topic" ? "a topic or question" : step.scope === "whole" ? "the whole piece" : step.scope === "mistake" ? "one mistake from a sentence review, to have it explained" : "a selected passage"} (${formatNumber(step.words)} words)`
         );
         if (step.previousText) L.push("- Included the previous version, as a revision for the tutor to review");
         const ex = step.options || {};
@@ -590,6 +590,12 @@
           L.push(`Received directly from ${viaLine(step.via).replace(/^sent by Draft Desk to /, "")}.`);
           L.push("");
         }
+        if (step.imported) {
+          L.push("Imported conversation reproduced by the external AI. Check against the original chat.", "");
+          for (const t of step.turns) {
+            L.push(t.role === "user" ? "Student" : "Tutor", "", quoteBlock(t.content), "");
+          }
+        }
         if (step.studentTurn) {
           L.push("The student's reply to the tutor before this:");
           L.push("");
@@ -602,7 +608,7 @@
           );
           L.push("");
         }
-        L.push(quoteBlock(step.text));
+        if (!step.imported) L.push(quoteBlock(step.text));
         if (step.shortSummary && step.shortSummary.text) {
           L.push("");
           L.push(`Short summary Draft Desk kept from this reply (the AI's own account${step.shortSummary.edited ? ", changed by the student" : ""}):`);
@@ -740,7 +746,73 @@
     );
   }
 
+  // The testing kit's output collector uses paired, numbered, fenced Markdown turns.
+  function collectorPrompt(sent, test) {
+    return [
+      "The tutoring session is finished. Produce a Markdown record of this session only. Do not answer as the tutor.",
+      "Start at the Draft Desk prompt for " + sent.toolCode + ". Exclude this instruction and unrelated chats.",
+      test ? "Include the entire opening prompt as the first Student message." :
+        "For the first Student message include only the text between <<<STUDENT WRITING START>>> and <<<STUDENT WRITING END>>> in the opening request, without the markers or template.",
+      "Include every reply and follow-up through the answer immediately before this instruction.",
+      "Reproduce each message verbatim, including errors, blank lines and formatting. Never summarise or invent missing text. If anything is unavailable, mark the reproduction No and say where it stops.",
+      "Use the format below. Repeat the Student and Toolkit pair for each exchange, increasing the number by one per pair. Use four backticks around each message, or more than the longest run inside it. No outer code block.",
+      test ? "Include the actual AI model and plan if known, otherwise write unknown. Finish with collector declarations about any omissions and blank tester notes." : "Return only the record. Leave out commentary.",
+      "",
+      "# Test record: " + (test?.code || sent.toolCode) + " - " + sent.toolTitle,
+      "## Metadata", "| Field | Value |", "|---|---|",
+      "| Request | " + sent.id + " |", "| Tool tested | " + sent.toolCode + " |",
+      ...(test ? ["| Test code | " + test.code + " |","| AI tool/model | unknown |","| Plan/access level | unknown |"] : []),
+      "| Number of turns reproduced | [number of pairs] |", "| Reproduction complete? | Yes or No |",
+      "## Transcript", "### Turn 1 - Student","~~~~",test ? "[original Draft Desk prompt]" : "[original student writing]","~~~~",
+      "### Turn 1 - Toolkit","~~~~","[original reply]","~~~~"
+    ].join("\n").replace(/^~~~~$/gm, "\u0060".repeat(4));
+  }
+
+  function parseCollector(raw) {
+    const lines = raw.replace(/\r\n?/g,"\n").split("\n");
+    const start = lines.findIndex(line => /^##\s+Transcript\s*$/i.test(line.trim()));
+    if (start < 0) throw Error("Paste the complete Markdown record including the Transcript heading.");
+    const meta = Object.create(null);
+    for (const line of lines.slice(0,start)) {
+      const row = line.match(/^\s*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|\s*$/);
+      if (!row) continue;
+      const key = row[1].toLowerCase();
+      if (key in meta) throw Error("Duplicate metadata field: " + key);
+      meta[key] = row[2];
+    }
+    const turns = [];
+    let i = start + 1;
+    const skip = () => { while (i < lines.length && !lines[i].trim()) i++; };
+    skip();
+    while (i < lines.length && !/^##\s+(?:Collector declarations|Tester notes)/i.test(lines[i])) {
+      const head = lines[i++].trim().match(/^###\s+Turn\s+(\d+)\s*[-\u2013\u2014]\s*(Student|Toolkit|User|Tutor|Assistant)$/i);
+      const user = turns.length % 2 === 0;
+      if (!head || Number(head[1]) !== Math.floor(turns.length/2)+1 || /^(Student|User)$/i.test(head[2]) !== user)
+        throw Error("Check the order and numbering of the Student and Toolkit pairs.");
+      skip();
+      const fence = (lines[i++] || "").trim();
+      if (!/^(?:\x60{3,}|~{3,})$/.test(fence)) throw Error("Each message needs its own fenced block.");
+      const first = i;
+      while (i < lines.length && lines[i].trim() !== fence) i++;
+      const content = lines.slice(first,i).join("\n");
+      if (i === lines.length || !content.trim()) throw Error("A message is empty or cut off. Check the original chat.");
+      turns.push({role:user ? "user" : "assistant",content});
+      i++;
+      skip();
+    }
+    if (!turns.length || turns.length % 2) throw Error("The record needs a complete student and tutor pair.");
+    const count = Number(meta["number of turns reproduced"]);
+    const complete = /^yes[.!]?$/i.test(meta["reproduction complete?"] || "") && count === turns.length/2;
+    return {meta, turns, complete, declarations:lines.slice(i).join("\n").trim()};
+  }
+
+  function collectorBlock(text) {
+    const fence = "\u0060".repeat((String(text).match(/\x60{4,}/g) || []).reduce((n,x)=>Math.max(n,x.length+1),4));
+    return fence + "\n" + text + "\n" + fence;
+  }
+
   return {
+    collectorPrompt, parseCollector, collectorBlock,
     webPage,
     DRAFT_SORTS,
     sortDrafts,

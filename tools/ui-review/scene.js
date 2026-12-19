@@ -29,7 +29,9 @@
   const piece = { id:"example", title:"Access to study spaces", project:"Education module 1", created:time, updated:time, text, steps, options:{subject:"Education", level:"university"} };
   const ui = { tab, scope:"whole", tool:"ST2", askStep:typeof action === "number" ? action : 1, cmpA:"0", cmpB:"1" };
   // R: Feedback and Corrections on a version with mistakes.
-  const reviewMode = typeof action === "string" && action.startsWith("review-") ? action.slice(7) : "";
+  const importing = ["review-import","review-preview"].includes(action);
+  const chatScene = importing || ["review-topic","review-chat","review-chat-side"].includes(action);
+  const reviewMode = !chatScene && typeof action === "string" && action.startsWith("review-") ? action.slice(7) : "";
   // V4: the analysis report, with the same sample sentence review.
   if (reviewMode || action === "dd-view-report") {
     piece.text = text.replace("The library stays", "The library stay").replace("bus to the village leaves", "bus to the village leave").replace("hours make little", "hours makes little").replace("usually wait.", "usually waits.");
@@ -56,6 +58,28 @@
       piece.steps.find(s => s.id === "f2").correctionN = 4;
     }
   }
+  if (chatScene) {
+    const topic = "Would keeping the library open later make access fairer?";
+    piece.discussionTopic = topic;
+    Object.assign(ui,{tab:"ask",askStep:2,scope:"topic",tool:"AT10",chatDraft:action==="review-chat-side"});
+    if (importing) {
+      ui.tab = "paste";
+      steps.push({type:"sent",id:"s4",toolCode:"AT10",toolTitle:"Socratic Tutor",scope:"topic",text:topic,time,words:10,settings:{}});
+    }
+    if (tab === "conversation") {
+      const t = window.DRAFT_DESK_PROMPTS.tools.find(t=>t.code==="AT10");
+      const via = {mode:"apikey",provider:"ollama",model:"practice"};
+      const turns = [
+        {role:"assistant",content:"Which students would be able to use the extra hours?"},
+        {role:"user",content:"Students who live nearby. The last bus leaves before the library closes."},
+        {role:"assistant",content:"How could you find out whether transport is the main barrier?"}
+      ];
+      steps.push({type:"sent",id:"s3",toolCode:t.code,toolTitle:t.title,scope:"topic",text:topic,time,via,turns,
+        settings:{},directSha256:t.deliveries.direct.sha256,delivery:"direct"},
+        {type:"feedback",id:"f3",forSentId:"s3",time,via,toolCode:t.code,toolTitle:t.title,kind:"feedback",text:turns[2].content});
+      ui.tab="feedback";
+    }
+  }
   // Start the focused edit in prose rather than the document heading.
   if (action === "dd-edit-focus") piece.text = text.slice(text.indexOf("Students"));
   // D9: the Word-like writing area (Milkdown), with a table and a footnote.
@@ -63,7 +87,7 @@
   if (word) piece.text = text.replace("leaves at six.", "leaves at six.[^1]") + "\n\n| Place | Open until |\n| - | - |\n| Library | 8 pm |\n| Bus station room | 6 pm |\n\n[^1]: Made-up timetable, for this example.";
   // D6: a draft in Recently deleted, deleted yesterday.
   const trash = action === "trash" ? [{deleted:new Date(Date.now()-864e5).toISOString(), piece:{id:"old", title:"Essay plan (old)", created:time, updated:time, text:"An earlier plan.", steps:[]}}] : [];
-  localStorage.setItem("draftDesk.v1", JSON.stringify({version:1, pieces:[piece], currentPieceId:piece.id, ui, trash, ...(word ? {settings:{editor:"word"}} : {})}));
+  localStorage.setItem("draftDesk.v1", JSON.stringify({version:1, pieces:[piece], currentPieceId:piece.id, ui, trash, settings:word ? {editor:"word"} : chatScene ? {ai:{mode:"apikey",apiProvider:"ollama",models:{ollama:"practice"}}} : {}}));
   // The "dark" size is the desktop size in the dark theme; every other size is light.
   window.DraftDeskTheme?.set(window.reviewKey.startsWith("dark-") ? "dark" : "light");
 
@@ -79,6 +103,20 @@
     if (!get("dd-main").dataset.view) throw Error("Draft Desk did not initialise its main view");
     if (word) while (!document.querySelector(".dd-milkdown table") && performance.now() < deadline) await wait(50);
     if (!document.querySelector(word ? ".dd-milkdown table" : ".cm-editor") || !get("dd-tool-WT9")) throw Error("Editor or app prompts failed to load");
+    if (chatScene && tab === "conversation") document.querySelector("[data-open-chat]").click();
+    if (importing) {
+      get("dd-import").click();
+      if (action === "review-preview") {
+        const block = text => "~~~~\n"+text+"\n~~~~";
+        get("dd-import-text").value = ["# Test record: AT10","## Metadata","| Request | s4 |","| Number of turns reproduced | 2 |",
+          "| Reproduction complete? | Yes |","## Transcript","### Turn 1 - Student",block(piece.discussionTopic),
+          "### Turn 1 - Toolkit",block("Who would be able to use the extra hours?"),
+          "### Turn 2 - Student",block("Students who live nearby. The last bus leaves early."),
+          "### Turn 2 - Toolkit",block("What else could improve access?")].join("\n");
+        get("dd-preview").click();
+        if (get("dd-accept").disabled || get("dd-import-log").children.length !== 4) throw Error("Incomplete preview");
+      }
+    }
     if (action === "steady") return steady();
     if (reviewMode && tab === "review") document.querySelector("[data-open-review]").click();
     if (action === "better-voices") {
@@ -89,7 +127,7 @@
       pick.dispatchEvent(new Event("change"));
       if (!document.querySelector("dialog.dd-pop[open]")) throw Error("Better voices did not open");
     }
-    if (typeof action === "string" && action !== "trash" && action !== "better-voices" && !word && !reviewMode) {
+    if (typeof action === "string" && action !== "trash" && action !== "better-voices" && !word && !reviewMode && !chatScene) {
       // "button#part": press the button, then show that part (for example a Settings section).
       const [button, part] = action.split("#");
       const target = button === "showHistory" ? document.querySelector('[data-act="showHistory"]') : get(button);
@@ -100,6 +138,10 @@
       if (part) {
         if (!get(part)) throw Error("Missing " + part);
         get(part).scrollIntoView({block:"start"});
+        if(part==="dd-manage-storage"){
+          get(part).click();
+          if(!document.querySelector(".dd-space-list tbody tr"))throw Error("Missing storage rows");
+        }
       }
     }
     if (action === "trash" && get("dd-trash").hidden) throw Error("Recently deleted is not shown");
@@ -120,6 +162,9 @@
     if (tab === "ask" && get("dd-wiz-content").getBoundingClientRect().bottom > document.querySelector(".dd-wiz-nav").getBoundingClientRect().top + 1) throw Error("Tutor navigation overlaps content");
     if (action === "dd-fold" && Math.abs(get("dd-unfold").offsetTop - get("dd-save").offsetTop) > 5) throw Error("Focus header wrapped");
     if (action === "dd-edit-focus" && !get("dd-focus-copy")?.offsetWidth) throw Error("Missing focused copy");
+    if (chatScene && tab==="ask" && !get("dd-topic").offsetWidth) throw Error("Missing topic field");
+    if (tab==="conversation" && (document.querySelectorAll(".dd-chat-message").length!==4 ||
+      !get("dd-chat-send").offsetWidth || !!get("dd-draft-pane").offsetWidth!==ui.chatDraft)) throw Error("Incomplete conversation");
     if (get("dd-main").dataset.tab !== tab) throw Error("Wrong tab");
     if (reviewMode && tab === "review" && !document.querySelector(".dd-ed-info .dd-mi")) throw Error("Missing corrections");
     if (tab === "drafts" && document.body.dataset.home !== "yes") throw Error("The Drafts page shows a draft's top bar");

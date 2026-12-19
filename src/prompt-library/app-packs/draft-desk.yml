@@ -37,6 +37,7 @@ include_tools:
   - AT6
   - AT7
   - AT9
+  - AT10
   - RP2
   - RP3
 # Tools that work best on the whole piece although they are not tiered reviews (tiered

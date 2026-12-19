@@ -30,6 +30,24 @@ const test = (name, fn) => {
   else { passed++; console.log("ok -", name); }
 };
 
+test("collector records retain literal turns and reject ambiguous or broken transcripts", () => {
+  const sent = {id:"s1",toolCode:"AT10",toolTitle:"Socratic Tutor"};
+  const prompt = C.collectorPrompt(sent,{code:"DD33",tester:"PRIVATE"});
+  assert.match(prompt,/Test code \| DD33/);
+  assert.doesNotMatch(prompt,/PRIVATE/);
+  const content = "## Heading\n\n### Turn 2 - Student\n" + "\x60".repeat(4) + "\n  end  ";
+  const raw = ["## Metadata","| Reproduction complete? | Yes |","| Number of turns reproduced | 1 |",
+    "## Transcript","### Turn 1 - Student",C.collectorBlock("Question"),
+    "### Turn 1 - Toolkit",C.collectorBlock(content),"## Collector declarations","Complete"].join("\r\n");
+  const parsed = C.parseCollector(raw);
+  assert.equal(parsed.turns[1].content,content);
+  assert.ok(parsed.complete);
+  assert.equal(C.parseCollector(raw.replace("| 1 |","| 2 |")).complete,false);
+  assert.throws(()=>C.parseCollector(raw.replace("Turn 1 - Toolkit","Turn 2 - Student")));
+  assert.throws(()=>C.parseCollector(raw.slice(0,raw.indexOf("  end"))));
+  assert.throws(()=>C.parseCollector(raw.replace("## Metadata","## Metadata\n| Request | one |\n| Request | two |")));
+});
+
 test("bundle and manifest agree", () => {
   assert.equal(P.tools.length, manifest.tools.length);
   assert.deepEqual(P.fill_ins, manifest.fill_ins);
@@ -925,6 +943,40 @@ test("paragraph numbers: whole draft or a selection, numbered as in the whole dr
   assert.equal(S.numberParagraphs(t, t.indexOf("Third"), t.length), "[P4] Third.");
   assert.equal(S.numberParagraphs(t, t.indexOf("\n\nSecond"), t.indexOf("Second") + 6), "\n\n[P2] Second");
   assert.equal(S.numberParagraphs(""), "");
+});
+
+test("targeted edits skip unrelated histories and preserve retries, deletion and wipe protection",async()=>{
+  const {state,store,writes}=storageFixture();
+  state.trash=[];
+  const [a,b]=state.pieces;
+  a.steps=[]; b.steps=[{type:"sent",id:"s",chatInput:"unfinished"}];
+  state.currentPieceId="a";
+  const catalogue=(p,json)=>({schema:1,id:p.id,chars:p.text.length,length:json.length});
+  const save=()=>ST.save(store,state,{current:a,catalogue});
+  const first=save();
+  writes.at(-1).commit();await first.done;
+  const raw=store.written.get("p:b");
+  const cold=ST.join(store.written,true);
+  assert.ok(ST.summary(cold.pieces[1]));
+  assert.equal(ST.encoded(cold.pieces[1]),raw);
+  assert.equal(ST.activate(cold.pieces[1]).steps[0].chatInput,"unfinished");
+  Object.defineProperty(b,"toJSON",{configurable:true,value(){throw Error("Unrelated history was read");}});
+  a.text="new";
+  const second=save();
+  assert.ok(second.ok);
+  assert.deepEqual(writes.at(-1).ops.put.map(x=>x[0]),["p:a"]);
+  writes.at(-1).abort();await assert.rejects(second.done);
+  const third=save();
+  assert.equal(third.wrote,1);
+  writes.at(-1).commit();await third.done;
+  assert.equal(store.written.get("p:b"),raw);
+  delete b.toJSON;
+  state.pieces.pop();
+  const fourth=save();
+  assert.ok(writes.at(-1).ops.del.includes("p:b"));
+  writes.at(-1).commit();await fourth.done;
+  a.text="";
+  assert.ok(save().refused);
 });
 
 await Promise.all(pending);

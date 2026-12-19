@@ -2,6 +2,51 @@
 
 How to run every job that keeps Draft Desk working: the tests, the UI review, the guide's pictures, the desktop app and a release. After ChordMusic's `docs/how-to/maintenance-tasks.md`. Run commands from the repository root. In PowerShell type **one command per line** (PowerShell does not understand `&&`).
 
+## Desktop library testing
+
+### Why this changed
+
+A writer can run several tutor tests on the same source without filling their everyday draft list and backups with test copies. A project groups drafts within one library. A library changes the whole set of drafts, histories, conversations, recently deleted items and automatic backups in use. These are personal workspaces, distinct from the generated tutor prompt libraries.
+
+Keeping the original database as **My Writing** avoids moving existing work on upgrade. Separate IndexedDB folders reuse the existing saving and recovery code. A ZIP is the portable copy. The live folder depends on Electron. See [storage design](draft-desk.md#desktop-libraries) and [why the controls work this way](draft-desk-ui-decisions.md#desktop-libraries).
+
+### Evidence from 19 December 2026
+
+Local checks for `2c7a371` passed 67 core, 16 screen and 20 browser tests across Draft Desk. The archive, revision, release, desktop library and packaged web file checks also passed. Chrome ran the browser tests through Playwright. The UI review validated 50 scene definitions and 36 assets. That check does not inspect rendered screens.
+
+**Outstanding at that commit**. Electron exited before displaying a window on the local Windows machine, including with a temporary profile. Native switching, a full restart and the Windows installer still need evidence. Preserve this baseline and record later results separately.
+
+### Repeatable checks
+
+Run from the repository root after changes to saving, switching, import, backups or the desktop bridge. See [setup](#before-the-first-time) for dependencies.
+
+| Command | What it demonstrates |
+| --- | --- |
+| `node src/draft-desk/test-libraries.cjs` | Real temporary folders and simulated Electron windows. Checks name collisions, moving a folder, a failed first save, switching, copying, ZIP recovery and separate rotation in a shared destination. |
+| `node src/draft-desk/test-storage-browser.mjs` | Real Chromium IndexedDB with a simulated desktop bridge. Checks blank and imported libraries after reload, preserved history and refusal to initialise a missing database. Also covers ordinary web saving and recovery. |
+| `node src/draft-desk/test-archive.cjs` | Backup compatibility, project isolation, corrupt archives, low space and rotation. Add `--large` for changes to large backup handling on a machine with sufficient free space. |
+| `npm --prefix desktop run check` | Checks the web files copied into the desktop build. |
+| `npm --prefix desktop run smoke` | Opens real Electron windows with a temporary profile, copies a library, checks session separation and backup creation, switches back and reopens the copy within the same process. |
+
+The generator workflow runs the library, archive and browser tests on pushes to main. The separate **Build Draft Desk desktop app** workflow runs the real window smoke test on Linux only. To test before publishing, run that workflow on the candidate branch with `release_tag` empty. Use its Windows installer artifact for the checks below. A passing Linux run leaves the Windows checks open.
+
+### Windows release checklist
+
+Use a disposable Windows profile and synthetic drafts. Never move or damage a real library for a test. Use the same title in both libraries with distinctive text such as WRITING-01 and TEST-02. Include a saved version, feedback, a pasted conversation and a deleted draft. No paid AI call is needed.
+
+1. **Upgrade and create.** Save the writing fixture in the previous desktop version and configure automatic backup. Install the candidate over it. Confirm My Writing still has the original history, trash and backup location. Create Testing in a chosen folder. It starts with one blank draft. Save the testing fixture there.
+2. **Switch and restart.** Type a final line and switch immediately. Check the name, search results, versions, conversation and trash on each side. Quit completely and relaunch. The last library and final edit must return. Check that the theme follows a switch and each library keeps its own backup destination.
+3. **Copy and restore.** Use Save library as, edit the copy and reopen the source. The source stays unchanged and its trash stays behind. Restore a ZIP into an existing library and confirm it adds drafts. Open that ZIP and an older JSON backup as new libraries. Compare the text, versions and conversation turns against the fixtures. Verify project exports contain only the selected project.
+4. **Check backups.** Check the default Backups folder first. Then point both libraries at one test folder. Save a version, switch and close. Inspect each named latest and dated ZIP by restoring it separately. Confirm the other library's drafts are absent. The automated rotation test checks the 14-copy limit.
+5. **Exercise failure and recovery.** Cancel a picker and try a duplicate name. The source must remain available. With the app closed, move the last library folder. Relaunch and check for a warning and fallback to My Writing. Reconnect with Open library and verify the original history. On a disposable copy, test an unavailable backup destination during switching. A failed backup must leave the source open and the previous ZIP readable.
+6. **Check presentation.** At 900 x 600 and normal laptop size, try a long name and path. Verify keyboard access to the library picker, action buttons and errors. Check that the website still hides the desktop controls.
+
+Record the commit, OS, installer version, workflow link, fixture, expected and actual outcome, and pass, fail or untested for each check. Link failures to a reproduction and add a regression test when fixing one. Treat lost drafts, a silent empty replacement, mixed libraries or overwritten backups as release blockers.
+
+### Future coverage
+
+Prioritise automated Windows tests of a full process restart, upgrade with existing data, interrupted switching and an unavailable backup drive. For large libraries, measure opening, copying, switching and restoring with realistic conversation histories. Record draft count, total size, elapsed time and peak memory alongside a previous build. A large ZIP test alone cannot establish how much memory a library copy uses. Before changing storage engines, prove that an old backup restores and that reverting to the original store preserves the fixture histories.
+
 ## Integration checks for 0.21.0
 
 Run the revision workflow tests below. They also cover importing 0.20.0 copies, declining and accepting a near match, older review verdicts, setting aside and restoring a review, combined changes and reassignment of a pasted reply. Check the remote 0.20.0 version and the preserved local branch are both ancestors of the release. The desktop-v0.21.0 tag triggers the installer workflow.
@@ -58,7 +103,7 @@ The core tests simulate failed and overlapping writes, including retrying unchan
 
 1. Raise the version in `desktop/package.json` and `desktop/package-lock.json` (`npm version X.Y.Z --no-git-tag-version` in `desktop/`).
 2. Add an entry at the top of `docs/draft-desk/js/releases.js`: a headline in plain words, the date, and one line per change saying what the student can now do (rules at the top of the file). A release of fixes only is `minor: true`, headline "Minor updates: …".
-3. Run `test-release.mjs`, `test-ui.mjs`, `test-core.mjs` and the UI review.
+3. Run `test-release.mjs`, `test-ui.mjs`, `test-core.mjs` and the UI review. For desktop library or storage changes, complete the [library checks](#desktop-library-testing) and record the [Windows results](#windows-release-checklist).
 4. After the change is on `main`, publish a GitHub release (tag `vX.Y.Z` or `desktop-vX.Y.Z`: either works). Then raise `FALLBACK` in `js/downloads.js` and the links in `index.html` to it in the next change, so the page starts at a release that exists. The **Build Draft Desk desktop app** workflow builds the Windows and Linux installers, after a smoke test on Linux, and attaches them. The intro page offers the new downloads once both files are there. If the release was published before the workflow could attach files, or a run failed, use Actions > Build Draft Desk desktop app > Run workflow with `release_tag` set to the release's tag.
 
 ## Before the first time

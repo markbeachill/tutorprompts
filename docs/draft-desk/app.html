@@ -14,6 +14,7 @@
 <!-- Top bar: the draft, its version and the few actions used all the time. -->
 <header class="dd-bar">
   <strong class="dd-home-name">Draft Desk</strong>
+  <button type="button" class="dd-btn" id="dd-library" aria-haspopup="dialog" hidden>Libraries</button>
   <button class="dd-btn dd-btn-quiet" id="dd-drafts-btn" type="button" data-icon="back" title="All your drafts">All drafts</button>
   <label class="dd-sr" for="dd-piece-title">Title of this draft</label>
   <input class="dd-title" id="dd-piece-title" type="text" maxlength="120" placeholder="Title of this draft"/>
@@ -245,9 +246,11 @@
         <div class="dd-wiz" data-wiz="2" hidden>
           <h2 class="dd-step-title">What should the tutor look at?</h2>
           <div class="dd-scope-cards">
+            <label id="dd-topic-choice" class="dd-scope-card" hidden><input type="radio" name="dd-scope" value="topic"/> <strong>A topic or question</strong><span class="dd-small">Start a conversation without sending your draft.</span></label>
             <label class="dd-scope-card"><input type="radio" name="dd-scope" value="selection" checked/> <strong>The passage I select</strong><span class="dd-small">Highlight it in your draft on the left. You can change the selection while this step is open.</span></label>
             <label class="dd-scope-card"><input type="radio" name="dd-scope" value="whole"/> <strong>The whole draft</strong><span class="dd-small">Everything in your draft.</span></label>
           </div>
+          <textarea id="dd-topic" aria-label="Topic or question" rows="3" placeholder="What would you like to think through?" hidden></textarea>
           <p class="dd-scope-status" id="dd-scope-status" aria-live="polite"></p>
           <label class="dd-check" id="dd-revision-wrap" hidden><input type="checkbox" id="dd-revision"/> This is a revision: include the version I sent last time with this tool, so the tutor can review my attempt</label>
           <div id="dd-exclusions" hidden>
@@ -323,6 +326,28 @@
       <p class="dd-status" id="dd-fb-status" role="status" aria-live="polite"></p>
       <div class="dd-feedback-list" id="dd-feedback-list"></div>
     </div>
+    <section id="dd-chat" aria-labelledby="dd-chat-title" hidden>
+      <header class="dd-chat-head">
+        <button type="button" class="dd-btn dd-btn-small" id="dd-chat-back">Back to feedback</button>
+        <div><h2 id="dd-chat-title"></h2><span class="dd-small" id="dd-chat-meta"></span></div>
+        <button type="button" class="dd-btn dd-btn-small" id="dd-chat-draft" aria-controls="dd-draft-pane">Show draft</button>
+        <button type="button" class="dd-btn dd-btn-small" id="dd-chat-copy">Copy conversation</button>
+        <button type="button" class="dd-btn dd-btn-small" id="dd-chat-export" title="Download a Markdown file with the prompt, settings and exchanges">Save test result</button>
+      </header>
+      <div id="dd-chat-log" role="log" aria-label="Conversation" tabindex="0"></div>
+      <div class="dd-chat-compose">
+        <div>
+          <p id="dd-chat-note" class="dd-small"></p>
+          <textarea id="dd-chat-input" rows="2" aria-label="Your reply" placeholder="Type your reply…"></textarea>
+          <textarea id="dd-chat-paste" rows="2" aria-label="Tutor reply" placeholder="Paste the tutor’s answer here…" hidden></textarea>
+          <div class="dd-chat-actions">
+            <button type="button" class="dd-btn dd-btn-small" id="dd-chat-summary">Ask for a summary</button>
+            <span class="dd-status" id="dd-chat-status" role="status"></span>
+            <button type="button" class="dd-btn dd-btn-primary" id="dd-chat-send">Send reply</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </section>
 
   <section class="dd-page" role="tabpanel" id="dd-panel-history" aria-labelledby="dd-tab-history" hidden>
@@ -358,6 +383,11 @@
   <section class="dd-page" id="dd-paste-page" aria-labelledby="dd-paste-heading" hidden>
     <div class="dd-page-inner">
       <h1 id="dd-paste-heading">Paste feedback</h1>
+      <div class="dd-paste-row" role="group" aria-label="What to save">
+        <button class="dd-btn" type="button" id="dd-single" aria-pressed="true">Paste a reply</button>
+        <button class="dd-btn" type="button" id="dd-import" aria-pressed="false">Import a conversation</button>
+      </div>
+      <div id="dd-single-body">
       <p id="dd-paste-note">Choose the prompt you used, or select <strong>No linked prompt</strong> for feedback from elsewhere.</p>
       <div class="dd-paste-row">
         <label for="dd-paste-for">Link to</label>
@@ -368,6 +398,46 @@
       <div class="dd-paste-row">
         <button class="dd-btn dd-btn-quiet" id="dd-paste-clear" type="button" title="Empty the box and start again">Clear</button>
         <button class="dd-btn dd-btn-primary" id="dd-paste-save" type="button">Save feedback</button>
+      </div>
+      </div>
+      <div id="dd-import-body" hidden>
+        <div class="dd-paste-row">
+          <label for="dd-link">Original request</label>
+          <select id="dd-link"></select>
+        </div>
+        <p id="dd-link-info" class="dd-small"></p>
+        <details id="dd-testing">
+          <summary>Testing options</summary>
+          <p class="dd-small">Enter a test card before copying to request the full opening prompt. Only the card code goes into the collection prompt. Compare the returned messages with the original before recording your observations.</p>
+          <div class="dd-paste-row">
+            <label>Test card <input id="dd-test-code" maxlength="50" placeholder="DD33"/></label>
+            <label>Tester <input id="dd-tester" maxlength="80"/></label>
+            <label>Model <input id="dd-test-model" maxlength="100"/></label>
+            <label>Plan <input id="dd-plan" maxlength="60"/></label>
+          </div>
+          <label>Tester observations<textarea id="dd-observations" rows="2"></textarea></label>
+          <label>Spot-check result <input id="dd-check" maxlength="200" placeholder="Which turns did you compare?"/></label>
+        </details>
+        <div id="dd-import-source">
+          <p>When you have finished, paste this instruction into the same AI chat. Check that the chat contains only this discussion.</p>
+          <div class="dd-paste-row">
+            <button class="dd-btn" type="button" id="dd-collect">Copy collection prompt</button>
+            <button class="dd-btn" type="button" id="dd-load-record">Open Markdown file</button>
+            <input type="file" id="dd-record-file" accept=".md,.markdown,text/markdown" hidden/>
+          </div>
+          <textarea id="dd-import-text" rows="8" aria-label="Conversation record" placeholder="Paste the complete Markdown record from your chat here."></textarea>
+          <div class="dd-paste-row">
+            <button class="dd-btn dd-btn-primary" type="button" id="dd-preview">Review conversation</button>
+          </div>
+        </div>
+        <div id="dd-import-review" hidden>
+          <p id="dd-import-info" role="status"></p>
+          <div class="dd-paste-row">
+            <button class="dd-btn" type="button" id="dd-recheck">Edit record</button>
+            <button class="dd-btn dd-btn-primary" type="button" id="dd-accept">Save conversation</button>
+          </div>
+          <div id="dd-import-log" tabindex="0" aria-label="Conversation preview"></div>
+        </div>
       </div>
       <p class="dd-status" id="dd-paste-status" role="status" aria-live="polite"></p>
     </div>
@@ -456,6 +526,7 @@
         <label class="dd-btn dd-btn-big dd-file" data-icon="open">Open a file<input type="file" class="dd-open-file" accept=".docx,.txt,.md,.markdown,.draftdesk,text/plain,text/markdown"/></label>
         <span class="dd-home-backup-btns" data-feature="drafts-backup">
           <button class="dd-btn" type="button" data-icon="backup" data-act="backup" title="Download one .zip file that holds all your drafts, with their versions and feedback">Back up all drafts</button>
+          <button class="dd-btn" id="dd-project-backup" type="button" hidden>Back up this project</button>
           <label class="dd-btn dd-file" data-icon="restore" title="Add the drafts from a backup file">Restore a backup<input id="dd-restore" type="file" accept=".zip,.json,application/zip,application/json"/></label>
         </span>
         <span class="dd-bar-gap"></span>
@@ -494,7 +565,9 @@
           <div class="dd-practice-list" id="dd-practice-list"></div>
         </section>
       </form>
+      <p id="dd-backup-progress" class="dd-status" role="status"></p>
       <div class="dd-piece-grid" id="dd-piece-grid"></div>
+      <button class="dd-btn" id="dd-more-drafts" type="button" hidden>Show more drafts</button>
       <section class="dd-trash" id="dd-trash" aria-labelledby="dd-trash-heading" hidden>
         <h2 id="dd-trash-heading">Recently deleted</h2>
         <p class="dd-small">Deleted drafts stay here for 30 days, with their versions and feedback. Bring one back, or delete it for good.</p>
@@ -502,6 +575,7 @@
       </section>
       <section class="dd-home-backup" aria-labelledby="dd-backup-heading">
         <h2 id="dd-backup-heading">Back up your drafts</h2>
+        <p class="dd-small" id="dd-restore-hint"></p>
         <p class="dd-small" id="dd-storage-note">Everything is saved in this browser on this computer only, and clearing browser data deletes it. Back up regularly with Back up all drafts at the top of this page: one .zip file holds all your drafts, with their versions and feedback, and a readable copy of each. Restore a backup adds the drafts from that file.</p>
       </section>
       <datalist id="dd-project-names"></datalist>
@@ -695,10 +769,11 @@
     <section class="dd-sheet-section dd-set-group" data-feature="set-backup" id="dd-autobackup-section">
       <h2>Storage and backup</h2>
       <p class="dd-small" id="dd-storage-use" aria-live="polite"></p>
+      <button id="dd-manage-storage" class="dd-btn" type="button">Manage storage</button>
       <h3 class="dd-h3">Automatic backup to a folder</h3>
       <p class="dd-small" id="dd-autobackup-web">In the desktop app, Draft Desk can keep a backup of all your drafts in a folder you choose, such as a OneDrive, Google Drive or Dropbox folder, so it is copied to your other computers too. In a browser, use Back up all drafts at the top of the Drafts page.</p>
       <div id="dd-autobackup-desk" hidden>
-        <p class="dd-small">Each time you save a version, and when you close Draft Desk, it writes <code>draft-desk-backup.zip</code> to the folder, and keeps one copy a day for the last 14 days. Each holds every draft, with a readable copy of each draft's text, versions and AI-use record. Restore one with Restore a backup, at the top of the Drafts page.</p>
+        <p class="dd-small">Draft Desk writes a ZIP named after this library when you save a version, switch libraries or close the app. It keeps the latest backup and up to 14 dated copies. Each holds every draft, with a readable copy of each draft's text, versions and AI-use record. Restore one with Restore a backup, at the top of the Drafts page.</p>
         <p class="dd-ai-state" id="dd-autobackup-state"></p>
         <div class="dd-sheet-buttons">
           <button class="dd-btn dd-btn-quiet" id="dd-autobackup-choose" type="button">Choose a folder…</button>
@@ -812,7 +887,9 @@
 <script src="js/report.js"></script>
 <script src="js/revisions.js"></script>
 <script src="js/store.js"></script>
+<script src="vendor/zip.min.js"></script>
 <script src="js/zip.js"></script>
+<script src="js/archive.js"></script>
 <script src="js/features.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/app.js"></script>

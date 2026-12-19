@@ -5,7 +5,8 @@ const assert = require("node:assert/strict");
 const base = "docs/draft-desk/";
 const dom = new JSDOM(fs.readFileSync(base+"app.html","utf8"), {runScripts:"outside-only",url:"https://draft.test",pretendToBeVisual:true});
 const w = dom.window, doc = w.document, $ = id => doc.getElementById(id);
-Object.assign(w,{TextDecoder,TextEncoder,DecompressionStream,Blob});
+assert.equal(doc.querySelectorAll("[id]").length,new Set([...doc.querySelectorAll("[id]")].map(n=>n.id)).size,"Duplicate element IDs");
+Object.assign(w,{ReadableStream,WritableStream,TransformStream,CompressionStream,Response,TextDecoder,TextEncoder,DecompressionStream,Blob});
 w.HTMLElement.prototype.scrollIntoView = () => {};
 w.HTMLDialogElement.prototype.showModal = function(){this.open = true};
 w.HTMLDialogElement.prototype.close = function(){this.open = false; this.dispatchEvent(new w.Event("close"))};
@@ -15,7 +16,7 @@ for (const script of doc.scripts) {
   const path = script.getAttribute("src");
   if (!path) continue;
   let code = fs.readFileSync(base+path,"utf8");
-  if (path === "js/app.js") code = code.replace(/  start\(\);\s*\}\)\(\);/, "  window.ready = start(); window.api = {createDraft,switchPiece,piece,setTab,renderAll,afterFeedbackSaved,saveNow}; })();");
+  if (path === "js/app.js") code = code.replace(/  else start\(\);\s*\}\)\(\);/, "  else window.ready = start(); window.api = {AIC,submitChat,chatRecord,chatRequest,sendDirect,buildPrompt,saveFeedbackText,createDraft,switchPiece,piece,setTab,renderAll,afterFeedbackSaved,saveNow}; })();");
   w.eval(code);
   if (path === "js/editor.js") w.DraftDeskEditor.createEditor = w.DraftDeskEditor.textareaEditor;
 }
@@ -280,5 +281,117 @@ function click(label,where = "#dd-review-body") {
   assert.ok(!cards()[0].textContent.includes("How to follow up"));
   await new Promise(resolve => setTimeout(resolve,80));
   if (errors.length) throw errors[0];
+  {
+    // No network. A held topic and two requests with the same tool must stay separate.
+    await createDraft("Socratic discussion","Private draft that must not be sent.");
+    setTab("ask");
+    const {AIC,submitChat,chatRecord,chatRequest,sendDirect,buildPrompt,saveFeedbackText} = w.api;
+    const connection = {ready:true,provider:"chatgpt",model:"test-model",mode:"signin",name:"Test"};
+    AIC.status = () => connection;
+    const calls = [];
+    AIC.ask = async messages => {
+      calls.push(messages);
+      return {...connection,text:"Question "+calls.length+"?"};
+    };
+    $("dd-tool-AT10").click();
+    enter("#dd-topic","Would a later bus help students?");
+    await sendDirect();
+    for(let i=0;i<50 && $("dd-chat").hidden;i++) await new Promise(resolve=>setTimeout(resolve,10));
+    assert.equal($("dd-chat").hidden,false);
+    assert.match(calls[0][0].content,/Would a later bus/);
+    assert.doesNotMatch(calls[0][0].content,/Private draft/);
+    const first = chatRequest();
+    enter("#dd-chat-input","Only for some students.");
+    await submitChat(false);
+    assert.equal(first.turns.length,3);
+    assert.equal(calls[1][0].content,calls[0][0].content);
+    assert.equal(calls[1][2].content,"Only for some students.");
+    assert.equal(piece().text,"Private draft that must not be sent.");
+    enter("#dd-chat-input","My unfinished answer");
+    $("dd-chat-back").click();
+    setTab("ask");
+    enter("#dd-topic","Another topic");
+    await sendDirect();
+    for(let i=0;i<50 && $("dd-chat").hidden;i++) await new Promise(resolve=>setTimeout(resolve,10));
+    assert.notEqual(chatRequest().id,first.id);
+    assert.equal($("dd-chat-input").value,"");
+    $("dd-chat-back").click();
+    cards().at(-1).querySelector("[data-open-chat]").click();
+    assert.equal(chatRequest(),first);
+    assert.equal($("dd-chat-input").value,"My unfinished answer");
+    for (const key of ["mode","provider","model"]) {
+      const saved=connection[key];
+      connection[key]="changed";
+      await submitChat(false);
+      assert.equal(calls.length,3);
+      assert.match($("dd-chat-status").textContent,/switch back/);
+      connection[key]=saved;
+    }
+    await submitChat(true);
+    assert.equal(calls[3].at(-1).content,"summary");
+    assert.equal($("dd-chat-input").value,"My unfinished answer");
+    const record=chatRecord(first,true);
+    assert.match(record,/Only for some students/);
+    assert.doesNotMatch(record,/My unfinished answer|Another topic|Private draft/);
+    AIC.ask=async()=>{throw Error("Offline")};
+    await submitChat(false);
+    assert.equal(first.turns.length,5);
+    assert.equal($("dd-chat-input").value,"My unfinished answer");
+    setTab("ask");
+    const manual=buildPrompt("chat").step;
+    const saved=saveFeedbackText("What is your claim?",manual,{});
+    afterFeedbackSaved(saved,"paste");
+    cards()[0].querySelector("[data-open-chat]").click();
+    enter("#dd-chat-input","A later bus would help.");
+    enter("#dd-chat-paste","How would you check?");
+    await submitChat(false);
+    assert.match(chatRecord(manual,false),/A later bus would help/);
+    assert.equal(calls.length,4);
+  }
+  {
+    const {chatRequest,chatRecord,buildPrompt} = w.api;
+    setTab("ask");
+    enter("#dd-topic","Who benefits?");
+    const request = buildPrompt("chat");
+    setTab("paste");
+    $("dd-import").click();
+    $("dd-link").value = request.step.id;
+    $("dd-link").dispatchEvent(new w.Event("change"));
+    const C = require("../../docs/draft-desk/js/core.js");
+    const example = require("../examples-tools/collector-to-snippet.js");
+    const record = ["# Test record: DD33", "## Metadata","| Request | "+request.step.id+" |",
+      "| Number of turns reproduced | 2 |","| Reproduction complete? | Yes |","## Transcript",
+      "### Turn 1 - Student",C.collectorBlock(request.prompt),"### Turn 1 - Toolkit",C.collectorBlock("Who pays?"),
+      "### Turn 2 - Student",C.collectorBlock("Taxpayers\n\nAnd donors."),"### Turn 2 - Toolkit",
+      C.collectorBlock("How much?")].join("\n");
+    const before = piece().steps.length;
+    for (const bad of [record.replace(request.step.id,"other"),record.replace(request.prompt,"Another question"),record.replace("Yes","No")]) {
+      enter("#dd-import-text",bad);
+      $("dd-preview").click();
+      assert.ok($("dd-import-review").hidden || $("dd-accept").disabled);
+      assert.equal(piece().steps.length,before);
+    }
+    enter("#dd-import-text",record);
+    enter("#dd-test-code","DD33");
+    enter("#dd-observations","Relevant response");
+    $("dd-preview").click();
+    assert.equal($("dd-import-log").children.length,4,$("dd-paste-status").textContent);
+    assert.equal(piece().steps.length,before);
+    $("dd-accept").click();
+    assert.equal(chatRequest(),request.step);
+    assert.match($("dd-chat-meta").textContent,/Imported/);
+    assert.match($("dd-chat-log").textContent,/Taxpayers/);
+    const exported = chatRecord(request.step,true);
+    assert.match(exported,/Relevant response/);
+    assert.deepEqual(C.parseCollector(exported).turns,C.parseCollector(record).turns);
+    assert.equal(example.convert(exported).turns.length,4);
+    setTab("paste");
+    $("dd-import").click();
+    enter("#dd-import-text",record);
+    $("dd-preview").click();
+    assert.match($("dd-paste-status").textContent,/already saved/);
+    assert.equal(piece().steps.length,before+1);
+    if(errors.length) throw errors[0];
+  }
   console.log("Draft Desk revision workflows passed.");
 })().catch(e=>{console.error(errors[0] || e);process.exitCode=1}).finally(()=>w.close());

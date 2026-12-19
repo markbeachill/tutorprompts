@@ -72,6 +72,203 @@ const readIdb = (pg) => pg.evaluate(() => new Promise((resolve) => {
 
 const browser = await chromium.launch();
 try {
+  await test("desktop libraries preserve imported histories and reject a missing database",async()=>{
+    for(const mode of ["backup","blank","missing"]){
+      const ctx=await browser.newContext();
+      const pg=await ctx.newPage();
+      pg.setDefaultTimeout(5000);
+      pg.on("pageerror",err=>console.error(err.message));
+      await pg.addInitScript(({mode,pieces})=>{
+        const first=mode!=="missing" && !localStorage.done;
+        window.draftDeskDesktop={isDesktop:true,libraries:{
+          info:async()=>({id:"test",name:"Testing",folder:"Testing",fresh:first,importing:first && mode==="backup",backup:"Testing/Backups"}),
+          ready:async error=>{window.started=error||"ok";if(!error)localStorage.done="yes";},
+          batch:async()=>pieces.splice(0).map(p=>JSON.stringify(p)),
+          list:async()=>[{name:"My Writing",id:"default",folder:""}],
+          onPrepare:cb=>window.copyLibrary=cb,
+          open:async request=>{window.change=request;return false;}
+        }};
+      },{mode,pieces:old.pieces});
+      await pg.goto(url);
+      const started=async()=> (await pg.waitForFunction(()=>window.started)).jsonValue();
+      if(mode==="missing"){
+        assert.match(await started(),/expected library data/);
+        assert.deepEqual(await readIdb(pg),{});
+      }else{
+        assert.equal(await started(),"ok");
+        await pg.reload();
+        assert.equal(await started(),"ok");
+        assert.match(await pg.innerText("#dd-library"),/Testing/);
+        const drafts=await pg.evaluate(async()=>{
+          const rows=[];
+          await window.copyLibrary(true,batch=>rows.push(...batch));
+          return rows.map(s=>JSON.parse(s));
+        });
+        if(mode==="backup"){
+          assert.equal(drafts.length,2);
+          assert.equal(drafts[0].steps[0].text,old.pieces[0].steps[0].text);
+        }else{
+          assert.equal(drafts.length,1);
+          assert.equal(drafts[0].text,"");
+        }
+        await pg.setViewportSize({width:900,height:600});
+        assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth),900);
+        await pg.click("#dd-library");
+        await pg.locator(".dd-lib-actions").getByText("New library",{exact:true}).click();
+        await pg.fill("dialog input","Examples");
+        await pg.click("dialog button[type=submit]");
+        await pg.waitForFunction(()=>window.change||document.querySelector("dialog .dd-bad"));
+        const change=await pg.evaluate(()=>window.change);
+        assert.equal(change?.name,"Examples",await pg.innerText("dialog[open]"));
+        assert.equal(change.action,"create");
+        assert.ok(!("autoBackup" in change.settings));
+      }
+      await ctx.close();
+    }
+  });
+  await test("desktop bridge streams a compressed archive and refreshes it on close", async()=>{
+    const context=await browser.newContext();
+    const page=await context.newPage();
+    page.setDefaultTimeout(8000);
+    await page.addInitScript(data=>{
+      localStorage.setItem("draftDesk.v1",JSON.stringify(data));
+      window.files=[];
+      let chunks;
+      window.draftDeskDesktop={isDesktop:true,backup:{
+        choose:async()=>"Simulated folder",
+        begin:async()=>{chunks=[];},
+        append:async b=>chunks.push(b),
+        commit:async()=>{window.files.push(new Blob(chunks));return {time:new Date().toISOString()};},
+        abort:async()=>{},onClose:cb=>window.backupClose=cb
+      }};
+    },old);
+    await page.goto(url);
+    await page.click("#dd-settings-btn");
+    await page.click("#dd-autobackup-choose");
+    await page.waitForFunction(()=>window.files.length===1);
+    await page.evaluate(()=>window.backupClose());
+    const result=await page.evaluate(async()=>{
+      const drafts=[];
+      await window.DraftDeskArchive.read(window.files[1],p=>drafts.push(p.id),{verify:true});
+      return drafts;
+    });
+    assert.deepEqual(result,["pold1","pold2"]);
+    await context.close();
+  });
+
+  await test("catalogue reload, project-only export, storage manager and corrupt restore",async()=>{
+    const context=await browser.newContext();
+    const page=await context.newPage();
+    page.setDefaultTimeout(8000);
+    const seed=structuredClone(old);
+    seed.pieces[0].project="Alpha";
+    seed.pieces[1].project="Beta";
+    for(let i=0;i<135;i++)seed.pieces.push({...seed.pieces[1],id:"other"+i,title:"More "+i});
+    await page.addInitScript(data=>localStorage.setItem("draftDesk.v1",JSON.stringify(data)),seed);
+    await page.goto(url);
+    await page.waitForFunction(()=>document.getElementById("dd-saved").textContent==="Saved in this browser");
+    await page.reload();
+    await page.click("#dd-settings-btn");
+    await page.click("#dd-manage-storage");
+    await page.waitForSelector(".dd-space-list tbody tr");
+    assert.equal(await page.locator(".dd-space-list tbody tr").count(),50);
+    await page.selectOption(".dd-space select","Alpha");
+    assert.equal(await page.locator(".dd-space-list tbody tr").count(),1);
+    const download=page.waitForEvent("download");
+    await page.locator(".dd-space").getByRole("button",{name:"Back up this project",exact:true}).click();
+    const bytes=await readBytes(await (await download).path());
+    const data=await Z.readBackup(bytes,"alpha.zip");
+    assert.equal(data.pieces.length,1);
+    assert.equal(data.pieces[0].project,"Alpha");
+    assert.equal(data.trash,undefined);
+    assert.equal(data.settings,undefined);
+    await page.setInputFiles("#dd-restore",{name:"cut.zip",mimeType:"application/zip",buffer:bytes.subarray(0,bytes.length-40)});
+    await page.getByText("Could not restore",{exact:true}).waitFor();
+    await page.keyboard.press("Escape");
+    assert.equal(Object.keys(await readIdb(page)).filter(k=>k.startsWith("p:")).length,137);
+    assert.equal(await page.locator(".dd-piece-tile").count(),100);
+    await page.click("#dd-more-drafts");
+    assert.equal(await page.locator(".dd-piece-tile").count(),137);
+    await page.getByText("Second draft",{exact:true}).first().click();
+    await page.waitForFunction(()=>document.querySelector(".cm-content")?.textContent.includes("Another draft."));
+    await context.close();
+  });
+
+  await test("import a collector file, reopen it and append only new exchanges", async () => {
+    const context = await browser.newContext({permissions:["clipboard-read","clipboard-write"]});
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    const fixture = structuredClone(old);
+    fixture.ui.tab = "paste";
+    fixture.pieces[0].steps.push({type:"sent", id:"s42", toolCode:"AT10", toolTitle:"Socratic Tutor",
+      time:fixture.pieces[0].created, scope:"topic", text:"Food waste", settings:{}, words:2});
+    await page.addInitScript(data => localStorage.setItem("draftDesk.v1", JSON.stringify(data)), fixture);
+    await page.goto(url);
+    await page.click("#dd-import");
+    await page.click("#dd-collect");
+    await page.waitForFunction(()=>document.getElementById("dd-paste-status").textContent.includes("Copied"));
+    const prompt = await page.evaluate(()=>navigator.clipboard.readText());
+    assert.match(prompt,/Request \| s42/);
+    assert.doesNotMatch(prompt,/It costs money/);
+    const C = require(join(root,"docs/draft-desk/js/core.js"));
+    const record = prompt.slice(prompt.indexOf("# Test record:")).replace("[number of pairs]","1")
+      .replace("Yes or No","Yes").replace("[original student writing]","Food waste").replace("[original reply]","Who pays?");
+    await page.setInputFiles("#dd-record-file",{name:"record.md",mimeType:"text/markdown",buffer:Buffer.from(record)});
+    await page.click("#dd-accept");
+    await page.waitForSelector("#dd-chat-log");
+    await page.waitForFunction(()=>document.getElementById("dd-saved").textContent === "Saved in this browser");
+    await page.reload();
+    await page.waitForSelector("#dd-chat-log");
+    assert.match(await page.innerText("#dd-chat-meta"),/Imported conversation/);
+    await page.click("#dd-tab-paste");
+    await page.click("#dd-import");
+    const longer = record.replace("reproduced | 1","reproduced | 2")+"\n### Turn 2 - Student\n"+
+      C.collectorBlock("Customers.")+"\n### Turn 2 - Toolkit\n"+C.collectorBlock("How much?");
+    await page.fill("#dd-import-text",longer);
+    await page.click("#dd-preview");
+    await page.click("#dd-accept");
+    assert.equal(await page.locator("#dd-chat-log article").count(),4);
+    assert.match(await page.innerText("#dd-chat-log"),/Customers/);
+    await context.close();
+  });
+
+  await test("a pasted conversation keeps its thread and unfinished reply across reloads", async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    const fixture = structuredClone(old);
+    fixture.ui.tab = "feedback";
+    const meta = {toolCode:"AT10", toolTitle:"Socratic Tutor", time:fixture.pieces[0].created, version:0};
+    fixture.pieces[0].steps.push(
+      {...meta, type:"sent", id:"s1", scope:"topic", text:"Food waste", settings:{}, words:2},
+      {...meta, type:"feedback", kind:"feedback", id:"f1", forSentId:"s1", text:"Who pays?"}
+    );
+    await page.addInitScript(data => localStorage.setItem("draftDesk.v1", JSON.stringify(data)), fixture);
+    await page.goto(url);
+    await page.click("[data-open-chat]");
+    await page.fill("#dd-chat-input", "The household");
+    await page.fill("#dd-chat-paste", "Who else?");
+    await page.click("#dd-chat-send");
+    await page.locator("#dd-chat-log").getByText("Who else?", {exact:true}).waitFor();
+    await page.fill("#dd-chat-input", "Maybe retailers");
+    await page.click("#dd-chat-draft");
+    await page.waitForFunction(() => document.getElementById("dd-saved").textContent === "Saved in this browser");
+    await page.reload();
+    await page.waitForSelector("#dd-chat-input");
+    assert.equal(await page.inputValue("#dd-chat-input"), "Maybe retailers");
+    assert.equal(await page.getAttribute("#dd-chat-draft", "aria-expanded"), "true");
+    assert.match(await page.innerText("#dd-chat-log"), /Who pays\?[\s\S]*The household[\s\S]*Who else\?/);
+    const pending = page.waitForEvent("download");
+    await page.click("#dd-chat-export");
+    const result = await readFile(await (await pending).path(), "utf8");
+    assert.match(result, /Request: s1/);
+    assert.match(result, /Who else\?/);
+    assert.doesNotMatch(result, /Maybe retailers/);
+    await page.click("#dd-chat-back");
+    await page.waitForSelector("[data-open-chat]");
+    await context.close();
+  });
+
   const ctx = await browser.newContext();
   const pg = await ctx.newPage();
   const errors = [];

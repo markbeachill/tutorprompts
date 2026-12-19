@@ -112,11 +112,10 @@
       }
       for (const key of ["reviewOpen","rewriteOpen","batch","reviewMode","reviewP","paraReview","paraView"]) delete s.ui[key];
       if (!TABS.includes(s.ui.tab) && !PAGES.includes(s.ui.tab)) s.ui.tab = "draft";
-      for (const p of s.pieces) migratePiece(p, s.settings);
+      for (const p of s.pieces) if (!ST.summary(p)) { migratePiece(p, s.settings); numberVersions(p); }
       for (const t of s.trash) migratePiece(t.piece, s.settings);
       for (const k of OPTION_KEYS) delete s.settings[k];
       s.settings.defaultLevel = C.levelId(s.settings.defaultLevel) || C.DEFAULT_LEVEL;
-      s.pieces.forEach(numberVersions);
       return s;
     } catch (e) {
       console.warn("Draft Desk: could not read saved work", e);
@@ -128,10 +127,10 @@
   // The tabs, in order. "drafts" (the home page) and "review" are pages without a tab.
   const RV = window.DraftDeskRevisions;
   const TABS = ["file", "draft", "ask", "paste", "feedback", "history", "options"];
-  const PAGES = ["drafts", "review"];
+  const PAGES = ["drafts", "review", "conversation"];
   const shownTabs = () => TABS.filter(n => !$("dd-tab-" + n).hidden && $("dd-tab-" + n).getClientRects().length);
   // What each tab shows: the draft alone, the draft with a panel beside it, or a full page.
-  const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "page", paste: "page", options: "page", drafts: "page", review: "review" };
+  const TAB_VIEW = { file: "alone", draft: "alone", ask: "side", feedback: "side", history: "page", paste: "page", options: "page", drafts: "page", review: "review", conversation: "side" };
   const RIBBONS = { file: "dd-rb-file", draft: "dd-rb-draft", history: "dd-rb-history" };
 
   /* Versions are the "snapshot" steps, numbered v0, v1, v2 ... in order. Older saved work
@@ -160,7 +159,7 @@
     saveTimer = null;
     if (!store) return null;
     const sequence = ++saveSequence;
-    const r = ST.save(store, state, opts || {});
+    const r = ST.save(store, state, {current:piece(),catalogue,...opts});
     if (r.ok) {
       const confirmed = () => {
         if (sequence !== saveSequence) return;
@@ -228,7 +227,7 @@
   const AIC = CN.create({
     getSettings: () => state.settings.ai || (state.settings.ai = CN.defaults()),
     save: saveSoon,
-    onChange: () => renderSendOptions(),
+    onChange: () => { renderSendOptions(); chatControls(); },
   });
 
   // ---------------------------------------------------------------- editor
@@ -467,21 +466,19 @@
 
   /* The Drafts page: every draft as a tile or a table row, in the chosen order
      (C.sortDrafts), optionally only one project's drafts. */
+  function catalogue(p,json) {
+    const steps = p.steps || [];
+    const vs = steps.filter(x=>x.type==="snapshot");
+    return {
+      schema:1, id:p.id, length:json.length, chars:p.text.length,
+      title:p.title || "Untitled draft", project:p.project || "",
+      words:C.countWords(p.text), preview:C.feedbackPreview(p.text,120),
+      versions:vs.length, latest:vs.length ? vs[vs.length-1].v : null,
+      replies:steps.filter(x=>x.type==="feedback").length, updated:p.updated || p.created || ""
+    };
+  }
   function draftRows() {
-    return state.pieces.map((p) => {
-      numberVersions(p);
-      const vs = p.steps.filter((x) => x.type === "snapshot");
-      return {
-        piece: p,
-        title: p.title || "Untitled draft",
-        project: p.project || "",
-        words: C.countWords(p.text),
-        versions: vs.length,
-        latest: vs.length ? vs[vs.length - 1].v : null,
-        replies: p.steps.filter((x) => x.type === "feedback").length,
-        updated: p.updated || p.created || "",
-      };
-    });
+    return state.pieces.map(p=>({piece:p,...(ST.summary(p) || catalogue(p,""))}));
   }
 
   function draftsSort() {
@@ -508,7 +505,8 @@
     const sel = $("dd-project-filter");
     let want = state.ui.draftsProject || "";
     if (want && !names.some((n) => n.toLocaleLowerCase() === want.toLocaleLowerCase())) want = state.ui.draftsProject = "";
-    sel.innerHTML = '<option value="">All projects</option>' + names.map((n) => `<option>${C.escapeHtml(n)}</option>`).join("") + (names.length ? '<option value="\u0000none">No project</option>' : "");
+    sel.innerHTML = '<option value="">All projects</option>' + names.map((n) => `<option>${C.escapeHtml(n)}</option>`).join("");
+    if(names.length)sel.add(new Option("No project","\u0000none"));
     sel.value = want;
     $("dd-project-filter-wrap").hidden = !names.length;
     return want;
@@ -521,7 +519,7 @@
     };
   }
 
-  function renderPieceGrid() {
+  function renderPieceGrid(limit=100) {
     const host = $("dd-piece-grid");
     host.innerHTML = "";
     const view = state.ui.draftsView === "list" ? "list" : "tiles";
@@ -529,15 +527,25 @@
     document.querySelectorAll("[data-dview]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dview === view)));
     const all = draftRows();
     const project = renderProjectChoices(all);
+    $("dd-project-backup").hidden = !project;
+    $("dd-project-backup").onclick = () => backup(project==="\u0000none" ? "" : project);
     const { key, dir } = draftsSort();
     const sortSel = $("dd-drafts-sort");
     if (!sortSel.options.length) for (const [k, v] of Object.entries(C.DRAFT_SORTS)) sortSel.add(new Option(v.label, k));
     sortSel.value = key;
-    const rows = C.sortDrafts(
+    const sorted = C.sortDrafts(
       all.filter((r) => !project || (project === "\u0000none" ? !r.project.trim() : r.project.trim().toLocaleLowerCase() === project.toLocaleLowerCase())),
       key,
       dir
     );
+    const rows=sorted.slice(0,limit);
+    const more=$("dd-more-drafts");
+    more.hidden=sorted.length<=limit;
+    more.textContent="Show more drafts ("+rows.length+" of "+sorted.length+")";
+    more.onclick=()=>{
+      renderPieceGrid(limit+100);
+      host.querySelectorAll(".dd-piece-tile,.dd-row-open")[limit]?.focus();
+    };
     const versionText = (r) => (r.latest !== null ? "v" + r.latest : "no versions yet");
     const repliesText = (r) => `${r.replies} repl${r.replies === 1 ? "y" : "ies"}`;
     if (view === "tiles") {
@@ -552,7 +560,7 @@
           `<span class="dd-piece-name">${C.escapeHtml(r.title)}</span>` +
           `<span class="dd-small">${C.formatNumber(r.words)} words · ${versionText(r)} · ${repliesText(r)}</span>` +
           `<span class="dd-small">Changed ${C.escapeHtml(C.fmtDate(r.updated))}</span>` +
-          (p.text.trim() ? `<span class="dd-piece-start">${C.escapeHtml(C.feedbackPreview(p.text, 120))}</span>` : "");
+          (r.preview ? `<span class="dd-piece-start">${C.escapeHtml(r.preview)}</span>` : "");
         b.addEventListener("click", openDraftFromList(p));
         host.appendChild(b);
       }
@@ -595,7 +603,7 @@
       if (p.id === state.currentPieceId) tr.setAttribute("aria-current", "true");
       tr.innerHTML =
         `<td><button type="button" class="dd-row-open">${C.escapeHtml(r.title)}</button>` +
-        (p.text.trim() ? `<span class="dd-piece-start">${C.escapeHtml(C.feedbackPreview(p.text, 110))}</span>` : "") +
+        (r.preview ? `<span class="dd-piece-start">${C.escapeHtml(r.preview)}</span>` : "") +
         "</td>" +
         `<td>${C.escapeHtml(r.project)}</td>` +
         `<td class="dd-num">${C.formatNumber(r.words)}</td>` +
@@ -618,7 +626,14 @@
     if (state.ui.tab === "review") endRevision();
     focusFeedback(false);
     $("dd-panel-feedback").scrollTop = 0;
-    Object.assign(state.ui, {reviewN:0, reviewId:""});
+    if (state.ui.tab === "conversation") setTab("draft");
+    feedbackReturn = null;
+    Object.assign(state.ui, {reviewN:0, reviewId:"", chatId:""});
+    const target = state.pieces.find(p=>p.id===id);
+    if (ST.summary(target)) {
+      try { ST.activate(target); migratePiece(target,state.settings); numberVersions(target); }
+      catch (e) { return tell("Could not open this draft",e.message); }
+    }
     state.currentPieceId = id;
     saveNow();
     renderPieceTitle();
@@ -1377,7 +1392,7 @@
       const label = document.createElement("label");
       label.className = "dd-tool";
       label.htmlFor = id;
-      const scopeNote = t.recommended_scope === "whole" ? "Best with the whole piece" : "Best with a selected passage";
+      const scopeNote = t.code === "AT10" ? "Start with a topic, question or draft" : t.recommended_scope === "whole" ? "Best with the whole piece" : "Best with a selected passage";
       label.innerHTML =
         `<input type="radio" name="dd-tool" id="${id}" value="${C.escapeHtml(t.code)}">` +
         `<span class="dd-tool-name"><span class="dd-code">${C.escapeHtml(t.code)}</span> ${C.escapeHtml(t.title)}</span>` +
@@ -1394,7 +1409,7 @@
     state.ui.tool = code;
     const t = currentTool();
     // Steer scope to what the tool is built for; the student can still change it.
-    state.ui.scope = t.recommended_scope === "whole" ? "whole" : "selection";
+    state.ui.scope = code === "AT10" && !editor?.getSelection().text ? "topic" : t.recommended_scope === "whole" ? "whole" : "selection";
     document.querySelectorAll('input[name="dd-scope"]').forEach((r) => (r.checked = r.value === state.ui.scope));
     const o = piece().options;
     if (!o.returnModeTouched) {
@@ -1408,6 +1423,7 @@
   }
 
   function chosenText() {
+    if (state.ui.scope === "topic") return currentTool().code === "AT10" ? (piece().discussionTopic || "").trim() : "";
     if (state.ui.scope === "whole") return editorText();
     return editor ? editor.getSelection().text : "";
   }
@@ -1420,17 +1436,21 @@
   function updateScopeStatus() {
     if (!tools.length) return;
     const t = currentTool();
+    const topic = t.code === "AT10" && state.ui.scope === "topic";
+    $("dd-topic-choice").hidden = t.code !== "AT10";
+    $("dd-topic").hidden = !topic;
+    if (topic && $("dd-topic").value !== (piece().discussionTopic || "")) $("dd-topic").value = piece().discussionTopic || "";
     const {text,offset} = reviewScope(t);
     const words = C.countWords(text);
     $("dd-exclusions").hidden=t.code!=="WT4-S";
     $("dd-numbered").textContent=t.code==="WT4-S"?S.numberSentences(text,S.splitDraftSentences(text)):"";
     $("dd-scope-status").textContent =
-      state.ui.scope === "whole"
+      topic ? (words ? "Sending your topic only. Your draft stays here." : "Type a topic or question below the choices.") : state.ui.scope === "whole"
         ? `Sending from the draft: ${C.formatNumber(words)} words.`
         : words
           ? `Sending your selection: ${C.formatNumber(words)} words.`
           : "Nothing selected yet. Highlight a passage in your draft.";
-    const prev = lastSentWithTool(t.code);
+    const prev = topic ? null : lastSentWithTool(t.code);
     $("dd-revision-wrap").hidden = !prev;
     if (!prev) $("dd-revision").checked = false;
     const ul = $("dd-warnings");
@@ -1714,6 +1734,7 @@
     return state.ui.extras;
   }
   function offersOption(t, name) {
+    if (state.ui.scope === "topic") return false;
     return !!(t && Array.isArray(t.options) && t.options.includes(name) && (P.options || []).some((o) => o.name === name));
   }
   /* Feedback in this draft with a short summary kept, newest first. */
@@ -1860,6 +1881,11 @@
     touch();
     saveNow();
     renderAll();
+    if (delivery === "chat" && !$("dd-import-text").value && $("dd-import-body").hidden &&
+        importRequests().includes(step)) {
+      $("dd-link").value = step.id;
+      describeRequest();
+    }
     return { prompt, step, tool: t };
   }
 
@@ -1883,7 +1909,7 @@
     if (!built) return;
     showFallback(null);
     if (await copyText(built.prompt)) {
-      sendStatus(`Copied the ${built.tool.code} prompt (${C.formatNumber(built.prompt.length)} characters). Paste it into your AI chat, then paste the reply under Feedback.`);
+      sendStatus(`Copied the ${built.tool.code} prompt (${C.formatNumber(built.prompt.length)} characters). Paste it into your AI chat, then use Paste reply for one response or the full conversation.`);
     } else {
       sendStatus("Your browser blocked copying. Use Save prompt as a file instead, then attach or paste the file.", true);
     }
@@ -1899,7 +1925,7 @@
     const where = link ? A.chatAppName(state.settings.ai) : "your AI chat";
     if (ok) {
       sendStatus(
-        `Copied the ${toolCode} prompt${link ? ` and opened ${where} in a new tab` : ""}. Paste it into the chat (Ctrl+V or Cmd+V), then paste the tutor's reply under Feedback.`
+        `Copied the ${toolCode} prompt${link ? ` and opened ${where} in a new tab` : ""}. Paste it into the chat (Ctrl+V or Cmd+V), then use Paste reply for one response or the full conversation.`
       );
     } else {
       sendStatus(`Your browser blocked copying${link ? `, but ${where} is open` : ""}. Use Save prompt as a file instead, then attach it to the chat.`, true);
@@ -2147,7 +2173,7 @@
       await monitored(step,async request=>{
         if(!job.groups) {
           const reply=await request([{role:"user",content:jobPrompt(step)}]);
-          step.turns.push({role:"assistant",content:reply.text});
+          step.turns.push({role:"assistant",content:reply.text,time:new Date().toISOString()});
           job.phase="complete";
           feedback=saveFeedbackText(reply.text,step,{via:step.via,stop:reply.stop});
           return;
@@ -2207,6 +2233,7 @@
     saveNow();
     sendStatus("Reply received. See Feedback.");
     afterFeedbackSaved(feedback,"direct");
+    if (step.toolCode === "AT10") feedbackCards().find(card => card.dataset.reply === feedback.id)?.querySelector("[data-open-chat]")?.click();
   }
   function historyJob(li,step) {
     const job=step.job;
@@ -2276,6 +2303,7 @@
 
   function setSending(on, text) {
     sending = on;
+    chatControls();
     for (const id of ["dd-send-direct", "dd-copy", "dd-copy-open", "dd-download-prompt"]) $(id).disabled = on;
     document.body.classList.toggle("dd-sending", on);
     if (text) sendStatus(text);
@@ -2305,7 +2333,7 @@
       $("dd-copy-open").textContent = link ? `Copy and open ${st.appName}` : "Copy prompt";
       $("dd-copy").hidden = !link;
       $("dd-send-help").textContent =
-        "Paste it into your own AI chat (or attach the file if the message is too long). When the tutor has replied, copy its reply, or type summary and copy the summary, and paste it under Feedback. Draft Desk saves a version of your draft each time you copy a prompt.";
+        "Paste it into your own AI chat (or attach the file if the message is too long). Use Paste reply to save one reply, a summary or the full conversation. Draft Desk saves a version of your draft each time you copy a prompt.";
       $("dd-ai-summary").textContent = `copy and paste${link ? ", " + st.appName : ""}`;
     }
   }
@@ -2346,7 +2374,7 @@
     if (!built) return;
     const name = `${built.tool.code.toLowerCase()}-${C.slug(piece().title)}-prompt.md`;
     download(name, built.prompt);
-    sendStatus(`Saved ${name}. Attach it to your AI chat, or open it and paste the text. Then paste the reply under Feedback.`);
+    sendStatus(`Saved ${name}. Attach it to your AI chat, or open it and paste the text. Then use Paste reply for one response or the full conversation.`);
   }
 
   // ---------------------------------------------------------------- versions
@@ -2544,6 +2572,75 @@
   }
 
   /* Settings, Storage: how much room the drafts take, and whether the browser will keep them. */
+  async function manageStorage() {
+    if(saveTimer)saveNow();
+    const d=popup("Manage storage",'<p role="status"></p><div class="dd-paste-row"><label>Project <select></select></label></div><div class="dd-space-list"></div><p class="dd-small"></p>');
+    d.classList.add("dd-space");
+    const status=d.querySelector('[role="status"]'), select=d.querySelector("select"), host=d.querySelector(".dd-space-list");
+    status.textContent="Measuring drafts and histories...";
+    select.disabled=true;
+    const go=()=>{d.close();closeOverlay("dd-settings");setTab("drafts");};
+    button(d.querySelector("footer"),"Recently deleted",()=>{
+      go(); $("dd-trash").scrollIntoView({block:"center"});
+    }).hidden=!state.trash.length;
+    const save=d.add("Back up all drafts",()=>{
+      const project=select.selectedIndex>0 ? select.value : undefined;
+      go(); backup(project);
+    },true);
+    d.add("Close",()=>d.close());
+    const rows=[];
+    const projects=new Set();
+    for(const draft of state.pieces){
+      const json=ST.encoded(draft), p=ST.summary(draft) ? JSON.parse(json) : draft;
+      let versions=0,discussion=0;
+      for(const step of p.steps){
+        if(step.type==="snapshot")versions+=JSON.stringify(step).length*2;
+        if(step.type==="sent" || step.type==="feedback")discussion+=JSON.stringify(step).length*2;
+      }
+      projects.add(p.project||"");
+      rows.push({id:p.id,title:p.title,project:p.project||"",total:json.length*2,versions,discussion});
+      if(rows.length%50===0){
+        await new Promise(r=>setTimeout(r,0));
+        if(!d.open)return;
+      }
+    }
+    rows.sort((a,b)=>b.total-a.total);
+    select.add(new Option("All projects",""));
+    for(const name of [...projects].sort())select.add(new Option(name||"No project",name));
+    select.disabled=false;
+    const size=n=>n ? ST.sizeLabel(n) : "0 KB";
+    const trash=size((store.written.get("trash")||"").length*2*(state.trash.length?1:0));
+    d.querySelector(".dd-small").textContent="Recently deleted: "+trash+". Estimates use saved text size and exclude separate safety copies. A project backup includes its active drafts and histories only.";
+    function display() {
+      const subset=select.selectedIndex>0;
+      const items=rows.filter(r=>!subset || r.project===select.value);
+      save.textContent=subset?"Back up this project":"Back up all drafts";
+      status.textContent=items.length+" draft"+(items.length===1?"":"s")+" using about "+size(items.reduce((n,r)=>n+r.total,0))+". Largest first.";
+      host.replaceChildren();
+      const table=el("table","dd-drafts-table","<thead><tr><th>Draft</th><th>Versions</th><th>Requests and replies</th><th>Total</th></tr></thead>");
+      const body=table.createTBody();
+      host.append(table);
+      let offset=0;
+      const more=button(host,"Show more drafts",page);
+      function page(){
+        for(const r of items.slice(offset,offset+50)){
+          const tr=body.insertRow();
+          button(tr.insertCell(),r.title || "Untitled draft",async()=>{
+            if(sending)return;
+            d.close();closeOverlay("dd-settings");
+            await switchPiece(r.id);setTab("draft");
+          });
+          for(const value of [r.versions,r.discussion,r.total])tr.insertCell().textContent=size(value);
+        }
+        offset+=50;
+        more.hidden=offset>=items.length;
+      }
+      page();
+    }
+    select.onchange=display;
+    display();
+  }
+
   async function renderStorageUse() {
     const el = $("dd-storage-use");
     if (!el || !store) return;
@@ -2555,8 +2652,9 @@
     if (u.kind === "local") t += " This browser cannot use Draft Desk's larger storage, so there is little room: back up often.";
     else if (!IS_DESKTOP && u.kept === true) t += " The browser has agreed to keep them.";
     else if (!IS_DESKTOP && u.kept === false) t += " The browser may clear them if the computer runs short of space, so back up regularly.";
-    el.textContent = t;
-    el.classList.toggle("dd-bad", !!(u.quota && u.used > u.quota * 0.8));
+    const low = u.quota && (u.originUsed ?? u.used) > u.quota * 0.8;
+    el.textContent = t+(low ? " Storage is running low. Back up your drafts now." : "");
+    el.classList.toggle("dd-bad", !!low);
   }
 
   // ---------------------------------------------------------------- feedback
@@ -2571,7 +2669,183 @@
   // Unsubmitted text stays in memory with its draft and never goes into the AI-use record.
   const pendingPastes = new WeakMap();
   let pasteOwner;
+  const testFields = {code:"dd-test-code",tester:"dd-tester",model:"dd-test-model",plan:"dd-plan",notes:"dd-observations",check:"dd-check"};
+  const importDrafts = new WeakMap();
+  let importOwner, reviewed;
+  function testDetails() {
+    return Object.fromEntries(Object.entries(testFields).map(([key,id]) => [key,$(id).value.trim()]));
+  }
+
+  function editRecord() {
+    reviewed = null;
+    $("dd-import-review").hidden = true;
+    $("dd-import-source").hidden = false;
+    $("dd-import-log").replaceChildren();
+    pasteStatus("");
+  }
+
+  function importMode(on) {
+    $("dd-single-body").hidden = on;
+    $("dd-import-body").hidden = !on;
+    $("dd-single").setAttribute("aria-pressed",String(!on));
+    $("dd-import").setAttribute("aria-pressed",String(on));
+    pasteStatus("");
+  }
+
+  function importRequests() {
+    return sentSteps().filter(s => !s.via && s.scope !== "mistake" && s.toolCode !== "WT4-S" &&
+      toolByCodeAny(s.toolCode)?.review_screen !== "sentences").reverse();
+  }
+
+  function selectedRequest() {
+    return importRequests().find(s => s.id === $("dd-link").value);
+  }
+
+  function describeRequest() {
+    const sent = selectedRequest();
+    $("dd-link-info").textContent = sent ? sent.toolTitle + " / " + sent.text.slice(0,140) :
+      "First copy a prompt from Ask tutor. Direct conversations are saved automatically. Use Paste a reply for sentence corrections.";
+    $("dd-collect").disabled = $("dd-preview").disabled = !sent;
+  }
+
+  function renderImport() {
+    const link = $("dd-link"), fields = ["dd-import-text", ...Object.values(testFields)];
+    let selected = link.value;
+    if (importOwner !== piece()) {
+      if (importOwner) importDrafts.set(importOwner,{selected,mode:!$("dd-import-body").hidden,
+        testing:$("dd-testing").open,values:fields.map(id => $(id).value)});
+      importOwner = piece();
+      const pending = importDrafts.get(importOwner);
+      selected = pending?.selected;
+      fields.forEach((id,i) => $(id).value = pending?.values[i] || "");
+      $("dd-testing").open = !!pending?.testing;
+      editRecord();
+      importMode(!!pending?.mode);
+    }
+    const requests = importRequests();
+    link.replaceChildren(...requests.map(s => new Option(s.toolCode+" / "+C.fmtDate(s.time)+" / "+s.text.slice(0,45),s.id)));
+    if (requests.some(s => s.id === selected)) link.value = selected;
+    else if (reviewed) editRecord();
+    describeRequest();
+  }
+
+  function readImport() {
+    const sent = selectedRequest();
+    if (!sent) throw Error("Choose the original request.");
+    const raw = $("dd-import-text").value;
+    const {turns,meta,complete,declarations} = C.parseCollector(raw);
+    if (meta.request && meta.request !== sent.id)
+      throw Error("This record belongs to a different request. Check the draft and original request.");
+    const named = meta["tool tested"]?.match(/^([A-Z]{2}\d+(?:-[A-Z])?)\b/)?.[1];
+    if (named && named !== sent.toolCode) throw Error("The record names a different tutor tool.");
+    const opening = turns[0].content;
+    const clean = text => text.replace(/\r\n?/g,"\n").trim();
+    let prompt;
+    try { prompt = chatPrompt(sent); } catch { /* Older requests may lack the original template. */ }
+    const sameText = [sent.text, sent.numberedText].some(t => t && clean(opening) === clean(t));
+    if (!sameText && (!prompt || clean(opening) !== clean(prompt)))
+      throw Error("The opening message differs from this request. Compare it with the original chat and check for missing text.");
+    if (!meta.request && importRequests().some(s => s !== sent && s.toolCode === sent.toolCode && s.text === sent.text))
+      throw Error("Multiple requests use this text. Collect the record with the original request reference.");
+    const saved = chatMessages(sent);
+    const replies = turns.slice(1);
+    if (saved.some((t,i) => t.role !== replies[i]?.role || clean(t.content) !== clean(replies[i].content)))
+      throw Error("The saved exchanges differ from this record. No messages have been replaced.");
+    if (saved.length === replies.length) throw Error("This conversation is already saved.");
+    return {sent,raw,meta,complete,declarations,opening,turns,added:replies.slice(saved.length)};
+  }
+
+  function reviewImport() {
+    editRecord();
+    try {
+      const record = readImport();
+      const log = $("dd-import-log");
+      for (const turn of record.turns) {
+        const user = turn.role === "user";
+        const row = el("article","dd-chat-message"+(user ? " dd-chat-you" : ""));
+        const who = el("strong",""), body = el("div","dd-fb-body");
+        who.textContent = user ? "You" : "Tutor";
+        body.textContent = turn.content;
+        row.append(who,body);
+        log.append(row);
+      }
+      $("dd-import-info").classList.toggle("dd-bad", !record.complete);
+      $("dd-import-info").textContent = (record.meta.request ? "" : "No request reference. Check the selected request. ") +
+        record.turns.length/2 + (record.turns.length === 2 ? " exchange. " : " exchanges. ") + (record.complete ?
+          "AI-reproduced record. Compare it with the original chat before saving." :
+          "Incomplete or unconfirmed record. Check the turn count and completeness against the original chat before importing.");
+      $("dd-accept").disabled = !record.complete;
+      $("dd-import-source").hidden = true;
+      $("dd-import-review").hidden = false;
+      reviewed = record;
+      log.scrollTop = 0;
+      log.focus();
+    } catch (e) { pasteStatus(e.message,true); }
+  }
+
+  function acceptImport() {
+    try {
+      const record = readImport();
+      const {sent,opening,meta,added,declarations} = record;
+      if (!record.complete || reviewed?.sent !== sent || reviewed.raw !== record.raw)
+        throw Error("Review the complete record first.");
+      const test = testDetails();
+      if (test.code && meta["test code"] && test.code !== meta["test code"])
+        throw Error("The test card differs from the record. Check Testing options.");
+      const imported = {opening,meta,declarations,test};
+      const feedback = saveFeedbackText(added.at(-1).content,sent,{imported,turns:added});
+      $("dd-import-text").value = "";
+      for (const id of Object.values(testFields)) $(id).value = "";
+      $("dd-testing").open = false;
+      editRecord();
+      importMode(false);
+      afterFeedbackSaved(feedback,"paste");
+      feedbackCards().find(card => card.dataset.reply === feedback.id)?.querySelector("[data-open-chat]")?.click();
+    } catch (e) { pasteStatus(e.message,true); }
+  }
+
+  function wireImport() {
+    $("dd-single").onclick = () => importMode(false);
+    $("dd-import").onclick = () => { renderImport(); importMode(true); };
+    $("dd-link").onchange = () => { editRecord(); describeRequest(); };
+    $("dd-collect").onclick = async () => {
+      const sent = selectedRequest();
+      if (!sent) return;
+      const test = testDetails();
+      if (test.code && !/^[a-z0-9_. -]+$/i.test(test.code)) return pasteStatus("Use a short test card code such as DD33.",true);
+      const instruction = C.collectorPrompt(sent,test.code ? test : null);
+      const ok = await copyText(instruction);
+      if (!ok) {
+        const dialog = popup("Copy collection prompt",'<textarea rows="12" readonly aria-label="Collection prompt"></textarea>');
+        dialog.add("Close",() => dialog.close());
+        const box = dialog.querySelector("textarea");
+        box.value = instruction;
+        box.select();
+        return;
+      }
+      pasteStatus("Copied. Paste this as the final message in the original chat.");
+    };
+    $("dd-load-record").onclick = () => $("dd-record-file").click();
+    $("dd-record-file").onchange = async e => {
+      const file = e.target.files[0], owner = piece();
+      e.target.value = "";
+      if (!file) return;
+      try {
+        const raw = await file.text();
+        if (owner !== piece()) return;
+        editRecord();
+        $("dd-import-text").value = raw;
+        reviewImport();
+      } catch { pasteStatus("Could not read this file. Paste the Markdown instead.",true); }
+    };
+    $("dd-import-text").oninput = editRecord;
+    $("dd-preview").onclick = reviewImport;
+    $("dd-recheck").onclick = editRecord;
+    $("dd-accept").onclick = acceptImport;
+  }
+
   function renderPasteFor() {
+    renderImport();
     const sel = $("dd-paste-for");
     const sent = sentSteps().slice().reverse().filter(s => s.scope !== "mistake");
     let previous = sel.value;
@@ -2654,11 +2928,11 @@
   /* Save an AI reply as a feedback step, the same way whether it was pasted or came back
      directly. Returns the step. */
   function saveFeedbackText(raw, sent, extra) {
-    const parsed = C.parseReply(raw, P && P.markers);
+    const parsed = extra.imported ? {kind:'feedback'} : C.parseReply(raw, P && P.markers);
     const compareWith = (sent ? sent.text + "\n" : "") + editorText();
     const check = C.rewriteCheck(compareWith, raw);
     const sentTool = sent ? toolByCodeAny(sent.toolCode) : null;
-    const wantsReview = (sentTool && sentTool.review_screen === "sentences") || S.looksLikeSentenceReview(raw, P && P.markers);
+    const wantsReview = !extra.imported && ((sentTool && sentTool.review_screen === "sentences") || S.looksLikeSentenceReview(raw, P && P.markers));
     const review = wantsReview && parsed.kind !== "summary" ? S.parseSentenceReview(raw, P && P.markers) : null;
     const step = {
       type: "feedback",
@@ -2679,6 +2953,11 @@
     const short = C.parseShortSummary(raw, P && P.markers);
     if (short) step.shortSummary = short;
     if (extra.studentTurn) step.studentTurn = extra.studentTurn;
+    if (extra.imported) {
+      step.imported = extra.imported;
+      step.turns = extra.turns;
+      step.text = raw;
+    }
     if (review && review.found) {
       step.kind = "sentence_review";
       step.review = {};
@@ -2929,21 +3208,31 @@
       source.hidden = true;
       source.setAttribute("aria-live", "polite");
       if (sentFor?.text && sentFor.scope !== "mistake") {
-        if (sentFor.scope !== "whole") button(actions, "Find passage", () => showPassage(sentFor, source));
+        if (sentFor.scope === "selection") button(actions, "Find passage", () => showPassage(sentFor, source));
         button(more, "Show text I sent", () => tell("Text sent to the tutor", sentFor.text));
       }
       if (f.kind === "sentence_review" && !f.setAside) button(more, "Set review aside", () => setReviewAside(f, true));
       if (aboutV !== null && versionByNumber(aboutV)) button(more, "Compare versions", () => openCompare(aboutV, "now"));
-      if (!f.via && sentFor) button(more, "How to follow up", () =>
+      if (!f.via && sentFor && !canChat(sentFor,f)) button(more, "How to follow up", () =>
         tell("How to follow up", "Ask your question in the same AI chat, then bring the answer back on the Paste reply tab."));
       const del = document.createElement("button");
       del.type = "button";
       del.className = "dd-btn dd-btn-quiet dd-btn-small";
-      del.textContent = "Remove feedback";
+      const wholeChat = sentFor && canChat(sentFor,f) && (sentFor.via || importedRecord(sentFor));
+      del.textContent = wholeChat ? "Remove conversation" : "Remove feedback";
       del.addEventListener("click", async () => {
-        if (!(await askFirst("Remove this feedback?", "It will be removed from Draft Desk and from your AI-use record. This cannot be undone.", "Remove feedback"))) return;
-        piece().steps = piece().steps.filter((s) => s.id !== f.id);
-        if (Array.isArray(piece().feedbackOpen)) piece().feedbackOpen = piece().feedbackOpen.filter(id => id !== f.id);
+        if (sending) return flash("Finish or cancel the current request first.");
+        const question = wholeChat ? "Remove this conversation and all its replies?" : "Remove this feedback?";
+        if (!(await askFirst(question, "It will be removed from Draft Desk and from your AI-use record. This cannot be undone.", del.textContent))) return;
+        const remove = new Set([f.id]);
+        if (wholeChat) {
+          for (const other of piece().steps) if (other.forSentId === sentFor.id && !!other.via === !!sentFor.via) remove.add(other.id);
+          sentFor.turns = [];
+          delete sentFor.chatInput;
+          delete sentFor.chatPaste;
+        }
+        piece().steps = piece().steps.filter(s => !remove.has(s.id));
+        if (Array.isArray(piece().feedbackOpen)) piece().feedbackOpen = piece().feedbackOpen.filter(id => !remove.has(id));
         touch();
         saveNow();
         renderAll();
@@ -2953,8 +3242,13 @@
       card.append(actions, source);
       const short = shortSummaryBox(f);
       if (short) card.insertBefore(short, actions);
-      const followUp = followUpBox(f, sentFor);
-      if (followUp) card.appendChild(followUp);
+      if (canChat(sentFor, f)) {
+        const row = el("div", "dd-correction-start");
+        const open = button(row, "Continue conversation", () => openChat(sentFor, f, open), true);
+        open.dataset.openChat = "";
+        row.append(el("span","dd-small", sentFor.via ? C.escapeHtml(sentFor.via.model || sentFor.via.provider) : f.imported ? "Imported conversation" : "Manually recorded"));
+        card.querySelector("summary").after(row);
+      }
       host.appendChild(card);
     });
   }
@@ -3008,80 +3302,234 @@
     return box;
   }
 
-  /* A reply that came back directly can be answered in Draft Desk, so interactive tools
-     (several turns) and "summary" work without a chat app. Only on the newest reply of
-     that conversation. The student's own words go to the tutor; nothing goes into the draft. */
-  function followUpBox(f, sent) {
-    if (!f.via || !sent || !Array.isArray(sent.turns) || (sent.job && sent.job.phase!=="complete")) return null;
-    const latest = piece().steps.filter((x) => x.type === "feedback" && x.forSentId === sent.id).pop();
-    if (!latest || latest.id !== f.id) return null;
-    // Sentence corrections stay attached to their original feedback.
-    if (f.kind === "sentence_review") return null;
-    // Closed until the student chooses to reply, so a reply does not end with an empty box.
-    const wrap = el("div", "dd-followup-wrap");
-    const open = el("button", "dd-btn dd-btn-small", "Ask a follow-up");
-    open.type = "button";
-    open.title = "Answer the tutor, try what it asked, or ask a question. The tutor carries on this conversation.";
-    const box = el("div", "dd-followup");
-    box.hidden = true;
-    open.addEventListener("click", () => {
-      open.hidden = true;
-      box.hidden = false;
-      box.querySelector("textarea").focus();
-    });
-    wrap.append(open, box);
-    box.innerHTML =
-      '<label class="dd-small"><strong>Ask a follow-up</strong> (your answer, attempt or question)</label>' +
-      '<textarea rows="3" placeholder="Type your reply. The tutor continues this conversation."></textarea>' +
-      '<div class="dd-paste-row">' +
-      '<button type="button" class="dd-btn dd-btn-primary dd-btn-small" data-fu="send">Send reply</button>' +
-      '<button type="button" class="dd-btn dd-btn-quiet dd-btn-small" data-fu="summary" title="Ask the tutor for the Draft Desk summary of this conversation">Ask for a summary</button>' +
-      "</div>" +
-      '<p class="dd-status" role="status" aria-live="polite"></p>';
-    const ta = box.querySelector("textarea");
-    const out = box.querySelector(".dd-status");
-    const go = async (text) => {
-      text = String(text || "").trim();
-      if (!text) {
-        out.textContent = "Type your reply first.";
-        return;
-      }
-      box.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      out.classList.remove("dd-bad");
-      out.textContent = "Sending…";
-      try {
-        await sendFollowUp(sent, text);
-      } catch (e) {
-        out.textContent = e.message + " What you typed is still in the box.";
-        out.classList.add("dd-bad");
-        box.querySelectorAll("button").forEach((b) => (b.disabled = false));
-      }
-    };
-    box.querySelector('[data-fu="send"]').addEventListener("click", () => go(ta.value));
-    box.querySelector('[data-fu="summary"]').addEventListener("click", () => go("summary"));
-    ta.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        go(ta.value);
-      }
-    });
-    return wrap;
+  // A thread belongs to one sent step in one draft. Never select by tool or recency.
+  function canChat(sent, f) {
+    if (!sent || sent.type !== "sent" || f.kind === "sentence_review" || sent.toolCode === "WT4-S") return false;
+    if (!sent.via) return !f.via;
+    return !!f.via && Array.isArray(sent.turns) && sent.turns.length && (!sent.job || sent.job.phase === "complete");
   }
 
-  async function sendFollowUp(sent, text) {
+  function chatRequest() {
+    const sent = piece().steps.find(s => s.type === "sent" && s.id === state.ui.chatId);
+    return sent && piece().steps.some(f => f.type === "feedback" && f.forSentId === sent.id && canChat(sent,f)) ? sent : null;
+  }
+
+  function chatMessages(sent) {
+    if (sent.via) return sent.turns;
+    const turns = [];
+    for (const f of piece().steps) {
+      if (f.type !== "feedback" || f.forSentId !== sent.id || f.via) continue;
+      if (f.imported) { turns.push(...f.turns); continue; }
+      if (f.studentTurn) turns.push({role:"user", content:f.studentTurn, time:f.time});
+      turns.push({role:"assistant", content:f.text, time:f.time});
+    }
+    return turns;
+  }
+
+  function openChat(sent, f, opener) {
+    rememberFeedback();
+    feedbackReturn = {id:f.id, top:opener.getBoundingClientRect().top,
+      only:$("dd-main").classList.contains("dd-reading-feedback"), anchor:editor?.readingPosition?.()};
+    state.ui.chatId = sent.id;
+    setTab("conversation");
+    $("dd-chat-input").focus({preventScroll:true});
+  }
+
+  function importedRecord(sent) {
+    return piece().steps.slice().reverse().find(f => f.forSentId === sent.id && f.imported)?.imported;
+  }
+
+  function chatConnection(sent) {
+    if (!sent.via) return importedRecord(sent) ? "Imported conversation" : "Manually recorded";
+    const {provider,model,mode} = sent.via;
+    return [provider, model, mode === "signin" ? "Sign-in" : mode === "apikey" ? "API key" : ""].filter(Boolean).join(" · ");
+  }
+
+  function chatPrompt(sent) {
     const t = toolByCodeAny(sent.toolCode);
-    if (!t) throw new Error("That tool is no longer in Draft Desk.");
-    // Follow-ups only happen for direct steps, so they resend the direct prompt.
-    if (sent.directSha256 && sent.directSha256 !== delivered(t, "direct").sha256) throw new Error("The tutor prompt has changed since this conversation started. Start a fresh request.");
-    const prompt = fillFor(t, { delivery: "direct", settings: sent.settings, scope: sent.scope === "mistake" ? "selection" : sent.scope, text: sent.text, previousText: sent.previousText, sentences: sent.sentences, overrides: sent.fillOverrides, options: sent.options, previousSummary: sent.previousSummary, numberedText: sent.numberedText });
-    const messages = [{ role: "user", content: prompt }].concat(sent.turns, [{ role: "user", content: text }]);
-    const reply = await monitored(sent,request=>request(messages));
-    sent.turns.push({ role: "user", content: text }, { role: "assistant", content: reply.text });
-    const f = saveFeedbackText(reply.text, sent, { via: { provider: reply.provider, model: reply.model }, stop: reply.stop, studentTurn: text });
-    afterFeedbackSaved(f, "direct");
+    const delivery = sent.via ? "direct" : "chat";
+    const sha = sent.via ? sent.directSha256 : sent.promptSha256;
+    if (!t || !sha || sha !== delivered(t,delivery).sha256) throw Error("The original prompt is unavailable or has changed. Start a new request in Ask tutor.");
+    return fillFor(t, {...sent, delivery, scope:sent.scope === "mistake" ? "selection" : sent.scope, overrides:sent.fillOverrides});
   }
 
-  // ---------------------------------------------------------------- history
+  function chatBlock(sent) {
+    if (!sent.via) return "";
+    const st = AIC.status(), via = sent.via;
+    if (!st.ready || st.provider !== via.provider || st.model !== via.model || st.mode !== via.mode)
+      return "To continue, switch back in Settings to " + chatConnection(sent) + ".";
+    try { chatPrompt(sent); } catch (e) { return e.message; }
+    return "";
+  }
+
+  function chatControls() {
+    if (state.ui.tab !== "conversation") return;
+    const sent = chatRequest();
+    if (!sent) return;
+    const block = chatBlock(sent);
+    $("dd-chat-note").textContent = block || (sent.via ? "Your reply and this conversation will be sent together." :
+      "Continue in your original AI chat. Record your message and the tutor’s answer here.");
+    $("dd-chat-send").disabled = !!block || sending;
+    $("dd-chat-summary").disabled = !!block || sending;
+    $("dd-chat-input").readOnly = sending;
+    $("dd-chat-paste").readOnly = sending;
+  }
+
+  function chatLayout() {
+    const show = !!state.ui.chatDraft;
+    $("dd-main").classList.toggle("dd-chat-alone", !show);
+    $("dd-chat-draft").textContent = show ? "Hide draft" : "Show draft";
+    $("dd-chat-draft").setAttribute("aria-expanded",String(show));
+  }
+
+  function renderChat() {
+    const sent = chatRequest();
+    if (!sent) return setTab("feedback");
+    chatLayout();
+    $("dd-chat-title").textContent = sent.toolTitle;
+    $("dd-chat-meta").textContent = [sent.toolCode, sent.via ? "Directly recorded" : "",chatConnection(sent)].filter(Boolean).join(" · ");
+    const log = $("dd-chat-log");
+    log.replaceChildren();
+    function message(who, text, student, time) {
+      const row = el("article", "dd-chat-message" + (student ? " dd-chat-you" : ""));
+      const name = el("strong","");
+      name.textContent = who;
+      row.append(name);
+      if (time) {
+        const stamp = el("time","dd-small");
+        stamp.textContent = C.fmtDate(time);
+        row.append(stamp);
+      }
+      const body = el("div", "dd-fb-body");
+      if (student) body.textContent = text;
+      else body.innerHTML = C.renderFeedbackHtml(text);
+      row.append(body);
+      log.append(row);
+      return row;
+    }
+    const original = message(sent.scope === "topic" ? "Your question" : "What you sent",sent.text,true,sent.time);
+    if (sent.text.length > 500) {
+      const fold = el("details","","<summary>Show original text</summary>");
+      fold.append(original.lastChild);
+      original.append(fold);
+    }
+    for (const turn of chatMessages(sent)) {
+      const student = turn.role === "user";
+      message(student ? "You" : "Tutor",turn.content,student,turn.time);
+    }
+    $("dd-chat-input").value = sent.chatInput || "";
+    $("dd-chat-paste").value = sent.chatPaste || "";
+    $("dd-chat-paste").hidden = !!sent.via;
+    $("dd-chat-summary").hidden = !sent.via;
+    $("dd-chat-send").textContent = sent.via ? "Send reply" : "Save exchange";
+    $("dd-chat-status").textContent = "";
+    chatControls();
+    // Start at the latest answer, keeping its beginning visible even for a long reply.
+    log.scrollTop = Math.min(log.scrollHeight - log.clientHeight,
+      log.lastElementChild.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 12);
+  }
+
+  function chatRecord(sent, test) {
+    const imported = importedRecord(sent);
+    if (test && imported) {
+      const {test:fields,meta,opening,declarations} = imported;
+      const turns = [{role:"user",content:opening},...chatMessages(sent)];
+      const code = fields.code || meta["test code"] || sent.toolCode;
+      const rows = {
+        Date:sent.time.slice(0,10), Tester:fields.tester,
+        "AI tool/model":fields.model || meta["ai tool/model"],
+        "Plan/access level":fields.plan || meta["plan/access level"],
+        "Prompt-library file and version":"Draft Desk " + (sent.promptVersion || "unknown"),
+        "Opening message":opening.trim() === sent.text.trim() ? "Student writing only" : "Full prompt",
+        "Testing-pack version":meta["testing-pack version"], "Test code":code,
+        "Tool tested":sent.toolCode + " " + sent.toolTitle, Request:sent.id,
+        "Number of turns reproduced":turns.length/2, "Reproduction complete?":"Yes",
+        "Capture":"AI-reproduced, with any manually added exchanges"
+      };
+      return ["# Test record: "+code+" - "+sent.toolTitle,"","## Metadata","| Field | Value |","|---|---|",
+        ...Object.entries(rows).map(([k,v]) => "| "+k+" | "+String(v || "[tester to complete]").replace(/[|\r\n]/g," ")+" |"),
+        "","## Transcript",...turns.flatMap((t,i) => [
+          "### Turn "+(Math.floor(i/2)+1)+" - "+(i%2 ? "Toolkit" : "Student"),C.collectorBlock(t.content),""]),
+        "## Collector declarations",declarations ? C.collectorBlock(declarations) : "Completeness reported by the AI.",
+        "","## Tester notes",fields.notes,"","Spot-check done: "+(fields.check || "[tester to complete]")].join("\n");
+    }
+    const lines = ["# " + sent.toolCode + " - " + sent.toolTitle, chatConnection(sent), sent.time];
+    if (test) {
+      lines.push("Prompt version: " + (sent.promptVersion || "unknown"), "Request: " + sent.id,
+        "Settings: " + JSON.stringify(sent.settings), "Options: " + JSON.stringify(sent.options || {}));
+      try { lines.push("## Reconstructed opening prompt",chatPrompt(sent)); }
+      catch (e) { lines.push(e.message); }
+    }
+    lines.push("## What you sent",sent.text);
+    for (const t of chatMessages(sent)) {
+      lines.push("## " + (t.role === "user" ? "You" : "Tutor") + (t.time ? " · " + t.time : ""), t.content);
+    }
+    if (test) lines.push("## Tester notes","Assessment pending");
+    return lines.join("\n\n");
+  }
+
+  async function submitChat(summary) {
+    const sent = chatRequest();
+    if (!sent || sending) return;
+    const text = summary ? "summary" : $("dd-chat-input").value.trim();
+    const paste = $("dd-chat-paste").value.trim();
+    const status = $("dd-chat-status");
+    if (!text || (!sent.via && !paste)) {
+      status.textContent = sent.via ? "Type your reply first." : "Enter both sides of the exchange.";
+      return;
+    }
+    try {
+      const blocked = chatBlock(sent);
+      if (blocked) throw Error(blocked);
+      const time = new Date().toISOString();
+      let reply = {text:paste};
+      if (sent.via) {
+        saveNow();
+        if (storageProblem) throw Error(storageProblem);
+        const messages = [{role:"user",content:chatPrompt(sent)}, ...sent.turns.map(({role,content}) => ({role,content})), {role:"user",content:text}];
+        reply = await monitored(sent,request => request(messages));
+        sent.turns.push({role:"user",content:text,time}, {role:"assistant",content:reply.text,time:new Date().toISOString()});
+      }
+      if (!summary) delete sent.chatInput;
+      delete sent.chatPaste;
+      saveFeedbackText(reply.text,sent,{via:sent.via,stop:reply.stop,studentTurn:text});
+      renderAll();
+      if (state.ui.tab === "conversation" && chatRequest() === sent) {
+        renderChat();
+        $("dd-chat-input").focus({preventScroll:true});
+      }
+    } catch (e) {
+      if (chatRequest() === sent) status.textContent = e.message + " Your message is still here.";
+    }
+  }
+
+  function wireChat() {
+    $("dd-chat-back").onclick = () => setTab("feedback");
+    $("dd-chat-draft").onclick = () => {
+      const log = $("dd-chat-log"), bottom = log.scrollHeight-log.scrollTop-log.clientHeight;
+      state.ui.chatDraft = !state.ui.chatDraft;
+      chatLayout();
+      log.scrollTop = log.scrollHeight-log.clientHeight-bottom;
+      saveSoon();
+    };
+    $("dd-chat-copy").onclick = async () => {
+      const ok = await copyText(chatRecord(chatRequest(),false));
+      $("dd-chat-status").textContent = ok ? "Conversation copied." : "Could not copy. Try Save test result.";
+    };
+    $("dd-chat-export").onclick = () => {
+      const sent = chatRequest();
+      download(Z.safeName(sent.toolCode+"-"+sent.id+"-test-result")+".md",chatRecord(sent,true));
+    };
+    for (const [id,key] of [["dd-chat-input","chatInput"],["dd-chat-paste","chatPaste"]]) {
+      $(id).oninput = () => { chatRequest()[key] = $(id).value; saveSoon(); };
+      $(id).onkeydown = e => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submitChat(false); }
+      };
+    }
+    $("dd-chat-send").onclick = () => submitChat(false);
+    $("dd-chat-summary").onclick = () => submitChat(true);
+  }
+
   function renderHistory() {
     const host = $("dd-history");
     host.innerHTML = "";
@@ -3096,7 +3544,7 @@
       let title = "";
       let detail = "";
       if (s.type === "sent") {
-        title = s.scope === "mistake" ? `Asked the tutor to explain a mistake (${s.toolCode} ${s.toolTitle})` : `Sent ${s.scope === "whole" ? "the whole piece" : "a passage"} to ${s.toolCode} ${s.toolTitle}`;
+        title = s.scope === "mistake" ? `Asked the tutor to explain a mistake (${s.toolCode} ${s.toolTitle})` : `Sent ${s.scope === "topic" ? "a topic" : s.scope === "whole" ? "the whole piece" : "a passage"} to ${s.toolCode} ${s.toolTitle}`;
         detail = `${typeof s.version === "number" ? `Draft v${s.version}. ` : ""}${C.formatNumber(s.words)} words${s.previousText ? ", with the previous version" : ""}. ${C.settingsLine(s.settings)}. Prompt v${s.promptVersion}. ${C.viaLine(s.via).replace(/^./, (c) => c.toUpperCase())}.`;
       } else if (s.type === "feedback") {
         const got = s.via ? "Received" : "Pasted";
@@ -3881,7 +4329,7 @@
       statusEl.textContent = `Asking ${st.name}…`;
       try {
         const reply = await monitored(step,request=>request([{ role: "user", content: prompt }]));
-        step.turns.push({ role: "assistant", content: reply.text });
+        step.turns.push({ role: "assistant", content: reply.text, time: new Date().toISOString() });
         saveFeedbackText(reply.text, step, { via: { provider: reply.provider, model: reply.model }, stop: reply.stop });
         renderFeedbackList(); // not renderAll: that would redraw this review card and its message
         renderHistory();
@@ -3999,17 +4447,41 @@
     download(`${C.slug(piece().title)}.md`, editorText());
   }
 
-  /* Back up all drafts (0.18.0): one .zip with everything in draft-desk-backup.json (what
-     Restore reads), plus a readable copy of each draft, its versions and its AI-use record
-     (js/zip.js). Restore still takes the .json backups made before 0.18.0. */
-  function backupBytes() {
-    const recordFor = (p) => C.buildRecordMarkdown(p, { promptVersion: P && P.prompt_library_version });
-    return Z.backupZip(state, recordFor);
-  }
-  function backup() {
+  const Archive = window.DraftDeskArchive;
+  const recordForBackup = p=>C.buildRecordMarkdown(p,{promptVersion:P && P.prompt_library_version});
+  function backupSnapshot(project) {
     if (saveTimer) saveNow();
-    const stamp = new Date().toISOString().slice(0, 10);
-    download(`draft-desk-backup-${stamp}.zip`, backupBytes(), "application/zip");
+    // Reuse immutable saved strings, including outstanding saves. If local
+    // storage refused a write, capture the live objects for emergency export.
+    const saved=store?.kind==="indexeddb" && !storageProblem;
+    const current=piece();
+    return Archive.snapshot(state,p=>(saved && p!==current && store.written.get("p:"+p.id)) || ST.encoded(p),project);
+  }
+  let downloading=false;
+  async function backup(project) {
+    if (downloading) return toast("A backup is already in progress.");
+    downloading=true;
+    const progress=$("dd-backup-progress");
+    try {
+      progress.textContent="Preparing compressed backup...";
+      const stamp=new Date().toISOString().slice(0,10);
+      const name=project===undefined ? (library ? library.name+"-backup" : "draft-desk-backup") : "draft-desk-"+Z.safeName(project,"unfiled");
+      const result=await Archive.download(backupSnapshot(project),recordForBackup,(i,n)=>{
+        progress.textContent=i===n ? "Verifying backup..." : "Backing up draft "+i+" of "+n;
+      });
+      const url=URL.createObjectURL(result.file);
+      const link=el("a","");
+      link.href=url;
+      link.download=name+"-"+stamp+".zip";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>{ URL.revokeObjectURL(url); result.dispose(); },60000);
+      progress.textContent="Backup verified. Check your downloads ("+ST.sizeLabel(result.file.size)+").";
+    } catch(e) {
+      progress.textContent="Backup failed.";
+      tell("Could not create backup",e.message+" Check available storage and try again.");
+    } finally {downloading=false;}
   }
 
   /* Draft file (File, Save): this draft's text as one .draftdesk file, to send to a teacher or
@@ -4030,29 +4502,50 @@
     return { text: await readTextFile(file), title: file.name.replace(/\.[^.]+$/, "") };
   }
 
-  function restore(file) {
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const data = await Z.readBackup(reader.result, file.name);
-        const ids = new Set(state.pieces.map((p) => p.id));
-        let added = 0;
-        for (const p of data.pieces) {
-          if (!p || typeof p.text !== "string" || !Array.isArray(p.steps)) continue;
-          if (ids.has(p.id)) p.id = p.id + "-r" + Date.now().toString(36);
-          state.pieces.push(p);
-          added++;
-        }
-        saveNow();
-        for (const p of state.pieces) migratePiece(p, data.settings);
-        saveNow();
-        renderPieceGrid();
-        tell("Backup restored", `Restored ${added} draft${added === 1 ? "" : "s"} from the backup. Find them under Drafts at the top.`);
-      } catch (e) {
-        tell("Could not restore", "That file could not be restored: " + e.message);
+  async function restore(file) {
+    if (sending) return flash("Finish the current request before restoring.");
+    const d=popup("Checking backup","<p>Reading and checking drafts...</p>");
+    d.oncancel=e=>e.preventDefault();
+    const pending=[];
+    const ids=new Set([...state.pieces,...state.trash.map(t=>t.piece)].map(p=>p.id));
+    try {
+      if(saveTimer)saveNow();
+      const u=await ST.usage(store);
+      const budget=u.quota ? Math.max(0,u.quota-(u.originUsed ?? u.used)) : Infinity;
+      const {meta}=await Archive.read(file,(p,i)=>{
+        if(ids.has(p.id))p.id=crypto.randomUUID();
+        ids.add(p.id);
+        pending.push(JSON.stringify(p));
+        if(i%50===0)d.querySelector("p").textContent="Checked "+(i+1)+" drafts...";
+      },{budget});
+      // Keep just one decoded history at a time. The final IndexedDB transaction
+      // adds the staged records together, after CRC and structure checks.
+      for(let i=0;i<pending.length;i++){
+        const p=JSON.parse(pending[i]);
+        migratePiece(p,meta.settings);
+        numberVersions(p);
+        const json=JSON.stringify(p);
+        pending[i]=store.kind==="indexeddb" ? ST.decode(json,catalogue(p,json)) : p;
       }
-    };
-    reader.readAsArrayBuffer(file);
+      const before=state.pieces;
+      state.pieces=before.concat(pending);
+      const result=saveNow({full:true});
+      try {
+        if(!result?.ok)throw Error(storageProblem || "Could not save these drafts.");
+        await result.done;
+      } catch(e) {
+        state.pieces=before;
+        saveNow({full:true});
+        throw e;
+      }
+      state.ui.draftsProject="";
+      renderPieceGrid();
+      d.close();
+      tell("Backup restored","Restored "+pending.length+" draft"+(pending.length===1?"":"s")+" from the backup. Existing drafts were kept.");
+    } catch(e) {
+      d.close();
+      tell("Could not restore","That file could not be restored: "+e.message);
+    }
   }
 
   // ---------------------------------------------------------------- layout
@@ -4060,7 +4553,7 @@
   // Width of the draft panel in the both-panel view, as a percentage, kept between visits.
   const SPLIT_MIN = 25, SPLIT_MAX = 75, SPLIT_DEFAULT = 55;
 
-  const splitKey = () => state.ui.tab === "feedback" ? "feedbackSplit" : "split";
+  const splitKey = () => state.ui.tab === "conversation" ? "chatSplit" : state.ui.tab === "feedback" ? "feedbackSplit" : "split";
   const defaultSplit = () => state.ui.tab === "feedback" ? 45 : SPLIT_DEFAULT;
 
   function applySplit(pct) {
@@ -4125,6 +4618,7 @@
      Drafts). The review is a report in place of the draft. */
   function setTab(tab) {
     if (!TABS.includes(tab) && !PAGES.includes(tab)) tab = "draft";
+    if (tab === "conversation" && !chatRequest()) tab = "feedback";
     if (tab === "review" && !currentReviewStep()) tab = "feedback";
     if (state.ui.tab === "review" && tab !== "review") endRevision();
 
@@ -4141,7 +4635,7 @@
     main.dataset.view = TAB_VIEW[tab];
     for (const name of TABS) {
       const t = $("dd-tab-" + name);
-      const on = name === tab || (tab === "review" && name === "feedback");
+      const on = name === tab || ((tab === "review" || tab === "conversation") && name === "feedback");
       t.setAttribute("aria-selected", String(on));
       t.tabIndex = on || (!TABS.includes(tab) && name === "draft") ? 0 : -1;
     }
@@ -4150,6 +4644,8 @@
     $("dd-options-page").hidden = tab !== "options";
     $("dd-drafts-page").hidden = tab !== "drafts";
     $("dd-review-pane").hidden = tab !== "review";
+    $("dd-chat").hidden = tab !== "conversation";
+    if (tab === "conversation") renderChat();
     for (const [name, id] of Object.entries(RIBBONS)) $(id).hidden = name !== tab;
     document.body.dataset.ribbon = RIBBONS[tab] ? "yes" : "no";
     // The Drafts page is the home page: no draft top bar, tabs or ribbons (CSS: body[data-home]).
@@ -4160,10 +4656,11 @@
     }
     if (tab === "feedback" && prev !== tab) {
       renderFeedbackList();
-      if (prev === "review") restoreFeedback();
+      if (prev === "review" || prev === "conversation") restoreFeedback();
     }
     if (anchor != null) editor.restorePosition(anchor);
     if (tab === "history") {
+      renderHistory();
       renderCompare();
       renderCopies();
       showComparison(true);
@@ -4202,7 +4699,7 @@
     card.open = true;
     focusFeedback(pos.only);
     if (!pos.only && pos.anchor != null) editor.restorePosition(pos.anchor);
-    const button = card.querySelector("[data-open-review]") || card.querySelector("summary");
+    const button = card.querySelector("[data-open-review], [data-open-chat]") || card.querySelector("summary");
     $("dd-panel-feedback").scrollTop += button.getBoundingClientRect().top - pos.top;
     button.focus({preventScroll:true});
   }
@@ -4332,7 +4829,7 @@
     $("dd-old-copies").hidden = !savedParagraphs().length;
     if (state.ui.tab === "review") renderReview();
     renderFeedbackList();
-    renderHistory();
+    if (state.ui.tab === "history") renderHistory();
     renderPasteFor();
     updateScopeStatus();
     renderPieceTitle();
@@ -4343,6 +4840,8 @@
 
   // ---------------------------------------------------------------- wiring
   function wire() {
+    wireChat();
+    wireImport();
     $("dd-piece-title").addEventListener("input", (e) => {
       piece().title = e.target.value || "Untitled draft";
       $("dd-options-title").textContent = piece().title;
@@ -4548,6 +5047,11 @@
         saveSoon();
       })
     );
+    $("dd-topic").addEventListener("input", () => {
+      piece().discussionTopic = $("dd-topic").value;
+      updateScopeStatus();
+      saveSoon();
+    });
     $("dd-revision").addEventListener("change", updateScopeStatus);
     wireExtras();
     ["dd-subject", "dd-focus", "dd-brief"].forEach((id) => $(id).addEventListener("input", readOptionsFromForm));
@@ -4577,7 +5081,6 @@
     window.addEventListener("beforeunload", () => {
       if (saveTimer) saveNow();
       if (store) ST.flushOnClose(store);
-      autoBackup(true);
     });
     window.addEventListener("pagehide", () => {
       if (saveTimer) saveNow();
@@ -4605,6 +5108,7 @@
     });
     $("dd-toast-close").addEventListener("click", () => ($("dd-toast").hidden = true));
     wireHelpMenu();
+    $("dd-manage-storage").onclick=manageStorage;
     wireAutoBackup();
     ST.onOtherWindow(store, () => showSaved("Draft Desk is open in another tab. Use one tab at a time to avoid losing changes.", true));
   }
@@ -4647,7 +5151,7 @@
     $("dd-check-open").addEventListener("click", () => openAbout(true));
     $("dd-check-btn").addEventListener("click", checkNewVersion);
     if (IS_DESKTOP && window.draftDeskDesktop.onMenu) {
-      window.draftDeskDesktop.onMenu((what) => (what === "guide" ? openHelp() : openAbout(what === "check")));
+      window.draftDeskDesktop.onMenu((what) => (what === "libraries" ? libraryDialog() : what === "guide" ? openHelp() : openAbout(what === "check")));
     }
   }
   // ---------------------------------------------------------------- Settings page
@@ -4764,21 +5268,48 @@
   }
 
   // ---------------------------------------------------------------- automatic backup (desktop app)
-  /* The desktop app can keep draft-desk-backup.json, and one copy a day, in a folder the
-     student chooses (desktop/main.js writes it). A cloud folder makes it a simple sync. */
   const BK = IS_DESKTOP && window.draftDeskDesktop.backup;
-  function autoBackup(closing) {
-    if (!BK || !state.settings.autoBackup.folder) return;
-    let data;
-    try { data = backupBytes(); } catch (e) { data = JSON.stringify(state, null, 2); }
-    if (closing) return BK.writeOnClose(data);
-    BK.write(data).then(
-      (r) => {
-        state.settings.autoBackup.last = r.time;
+  let backupQueue=Promise.resolve();
+  function autoBackup(closing=false) {
+    if (!BK || !state.settings.autoBackup.folder) return Promise.resolve();
+    const folder=state.settings.autoBackup.folder;
+    // Serialise version, manual and close requests. Stage each file under
+    // a unique name and verify it before publishing either rotating copy.
+    const next=backupQueue.then(async()=>{
+      if(state.settings.autoBackup.folder!==folder)return;
+      const snap=backupSnapshot();
+      $("dd-autobackup-state").textContent="Compressing and checking your backup...";
+      await BK.begin();
+      try {
+        // Batch small ZIP headers and entries rather than doing IPC for each.
+        const buffer=new Uint8Array(256*1024);
+        let used=0;
+        async function flush(){
+          if(used)await BK.append(buffer.slice(0,used));
+          used=0;
+        }
+        const sink=new WritableStream({
+          async write(bytes){
+            if(used+bytes.length>buffer.length)await flush();
+            if(bytes.length>=buffer.length)return BK.append(bytes);
+            buffer.set(bytes,used);
+            used+=bytes.length;
+          },
+          close:flush
+        });
+        await Archive.write(snap,recordForBackup,sink);
+        const result=await BK.commit(snap.drafts.length);
+        if (state.settings.autoBackup.folder===folder)state.settings.autoBackup.last=result.time;
         renderAutoBackup();
-      },
-      (e) => showSaved("Automatic backup failed: " + e.message, true)
-    );
+        return true;
+      } catch(e) {await BK.abort();throw e;}
+    });
+    backupQueue=next.catch(e=>{
+      const message="Automatic backup failed: "+e.message;
+      $("dd-autobackup-state").textContent=message;
+      showSaved(message,true);
+    });
+    return closing ? next : backupQueue;
   }
   function renderAutoBackup() {
     const a = state.settings.autoBackup;
@@ -4794,6 +5325,11 @@
   function wireAutoBackup() {
     renderAutoBackup();
     if (!BK) return;
+    BK.onClose(async()=>{
+      if(saveTimer)saveNow();
+      await backupQueue;
+      await autoBackup(true);
+    });
     $("dd-autobackup-choose").addEventListener("click", async () => {
       const folder = await BK.choose();
       if (!folder) return;
@@ -4803,8 +5339,7 @@
       renderAutoBackup();
     });
     $("dd-autobackup-now").addEventListener("click", () => {
-      autoBackup();
-      toast("Backed up to your folder.");
+      autoBackup().then(ok=>{if(ok)toast("Verified backup saved to your folder.");});
     });
     $("dd-autobackup-off").addEventListener("click", () => {
       state.settings.autoBackup = { folder: "" };
@@ -4821,15 +5356,137 @@
     if (note) note.textContent = "Everything is saved in the Draft Desk app on this computer only. Back up regularly with Back up all drafts at the top of this page, or set up Automatic backup to a folder in Settings: uninstalling or resetting the app can delete your drafts.";
   }
 
+  // Desktop only. One editor, storage session and backup queue per window.
+  const LIB=window.draftDeskDesktop?.libraries;
+  let library;
+  function libraryDialog(){
+    if(!LIB || !library || document.querySelector("dialog[open]"))return;
+    const d=popup("Libraries",'<div class="dd-lib-list"></div><div class="dd-lib-actions"></div><form hidden><label>New library name <input required maxlength="70" type="text" autocomplete="off"></label><p class="dd-small"></p><button class="dd-btn dd-btn-primary" type="submit"></button></form><p role="status"></p>');
+    const list=d.querySelector(".dd-lib-list"), actions=d.querySelector(".dd-lib-actions");
+    const form=d.querySelector("form"), input=form.querySelector("input"), status=d.querySelector('[role="status"]');
+    let busy=false;
+    const showError=e=>{status.classList.add("dd-bad");status.textContent=e.message;};
+    const row=(item,current)=>{
+      const line=el("div","dd-lib-row"), label=el("div",""), name=el("strong",""), path=el("div","dd-small");
+      name.textContent=item.name;
+      path.textContent=item.folder;
+      label.append(name,path);
+      line.append(label);
+      if(current || item.missing)line.append(el("span","dd-small",current?"In use":"Folder missing"));
+      else button(line,"Switch",()=>change("recent",item.id));
+      list.append(line);
+    };
+    row(library,true);
+    LIB.list().then(items=>{
+      for(const item of items)if(item.id!==library.id)row(item,false);
+    }).catch(showError);
+    function choose(action,label,note){
+      button(actions,label,()=>{
+        form.hidden=false;
+        form.dataset.action=action;
+        form.querySelector("p").textContent=note+" Choose a location for the new folder. Automatic backups start in its Backups subfolder.";
+        form.querySelector("button").textContent=action==="backup"?"Choose backup":"Choose location";
+        input.focus();
+      });
+    }
+    choose("create","New library","Start with a blank draft.");
+    button(actions,"Open library",()=>change("open"));
+    choose("copy","Save library as","Copy all current drafts and their histories. Recently deleted drafts stay here.");
+    choose("backup","Open backup as new library","Start a separate library from a ZIP or JSON backup. Your current library stays intact.");
+    form.onsubmit=e=>{e.preventDefault();change(form.dataset.action);};
+    d.add("Close",()=>d.close());
+    d.oncancel=e=>{if(busy)e.preventDefault();};
+    async function change(action,id){
+      if(busy)return;
+      busy=true;
+      status.classList.remove("dd-bad");
+      const controls=d.querySelectorAll("button,input");
+      controls.forEach(b=>b.disabled=true);
+      try {
+        if(sending || downloading)throw Error("Finish the current request or backup first.");
+        const unsaved=state.pieces.some(p=>pendingPastes.get(p)?.text || importDrafts.get(p)?.values?.some(Boolean));
+        if(unsaved || $("dd-paste-text").value || $("dd-import-text").value || Object.values(testDetails()).some(Boolean) ||
+           (!$("dd-newdraft").hidden && ($("dd-new-text").value || $("dd-new-title").value)))
+          throw Error("Finish or clear the unsaved new draft, pasted reply or import before switching.");
+        status.textContent="Saving "+library.name+"...";
+        const result=saveNow();
+        if(!result?.ok)throw Error(storageProblem || SAVE_FAILED);
+        await result.done;
+        status.textContent="Opening library...";
+        const {autoBackup:unused,...settings}=state.settings;
+        const opened=await LIB.open({action,id,name:input.value.trim(),settings,theme:TH.get()});
+        if(!opened)status.textContent="";
+      } catch(e){showError(e);}
+      finally {busy=false;controls.forEach(b=>b.disabled=false);}
+    }
+  }
+
+  async function initialiseLibrary(opened){
+    library=await LIB.info();
+    if(library.id!=="default"){
+      if(storageProblem)throw Error(storageProblem);
+      if(store.kind!=="indexeddb")throw Error("Storage is unavailable for this library.");
+      if(library.fresh ? opened.state : opened.state?.libraryId!==library.id)
+        throw Error("This folder does not contain the expected library data. Check the location or open a backup.");
+      if(!library.fresh && state.libraryId!==library.id)throw Error("Could not read the drafts in this library.");
+      state.libraryId=library.id;
+    }
+    if(library.settings)Object.assign(state.settings,library.settings);
+    if(library.theme)TH.set(library.theme);
+    if(state.settings.autoBackup.folder!==library.backup)state.settings.autoBackup={folder:library.backup || ""};
+    if(library.importing){
+      const pieces=[],ids=new Set();
+      for(;;){
+        const batch=await LIB.batch();
+        if(!batch.length)break;
+        for(const raw of batch){
+          const draft=JSON.parse(raw);
+          if(ids.has(draft.id))throw Error("Duplicate draft in the source library.");
+          ids.add(draft.id);
+          migratePiece(draft,state.settings);
+          numberVersions(draft);
+          const json=JSON.stringify(draft);
+          pieces.push(pieces.length?ST.decode(json,catalogue(draft,json)):draft);
+        }
+      }
+      if(!pieces.length)throw Error("No drafts found.");
+      state.pieces=pieces;
+      state.currentPieceId=pieces[0].id;
+      state.ui.tab="drafts";
+    }
+    LIB.onPrepare(async (copy,send)=>{
+      await backupQueue;
+      await autoBackup(true);
+      if(!copy)return;
+      let batch=[],size=0;
+      for(const p of state.pieces){
+        const json=ST.encoded(p);
+        batch.push(json);
+        size+=json.length;
+        if(size>=2000000){await send(batch);batch=[];size=0;}
+      }
+      if(batch.length)await send(batch);
+    });
+    const trigger=$("dd-library");
+    trigger.hidden=false;
+    trigger.textContent=library.name+" \u25be";
+    trigger.setAttribute("aria-label","Libraries: "+library.name);
+    trigger.title="Libraries: "+library.name+" ("+library.folder+")";
+    trigger.onclick=libraryDialog;
+    document.title="Draft Desk - "+library.name;
+    $("dd-drafts-heading").textContent=library.name;
+    $("dd-restore-hint").textContent="Restore adds drafts to "+library.name+". To keep them separate, use Libraries > Open backup as new library.";
+  }
+
   async function start() {
-    const opened = await ST.open();
+    const opened = await ST.open({lazy:true});
     store = opened.store;
     document.documentElement.dataset.storage = store.kind; // "indexeddb" or "local" (tests read it)
     if (store.problem) storageProblem = store.problem;
     state = loadState(opened.state);
+    if (LIB) await initialiseLibrary(opened);
     if (window.DraftDeskIcons) window.DraftDeskIcons.apply(document);
     applyDesktopWording();
-    wireImport();
     wireEditorChrome();
     wireSplitter();
     wireReadAloud();
@@ -4849,13 +5506,15 @@
     await takeHandoff();
     // Older saved work was moved to the current layout when it was read: save it in that form.
     // The first time IndexedDB is used, this also copies the work across from localStorage.
-    if (!storageProblem && opened.state) {
-      const r = saveNow({ allowEmpty: true });
+    if (!storageProblem && (opened.state || LIB)) {
+      const r = saveNow({ allowEmpty: true,full:true });
+      if(LIB){if(!r?.ok)throw Error(storageProblem || SAVE_FAILED);await r.done;}
       if (opened.store.moved && r && r.ok && r.done) r.done.then(ST.noteMoved, () => {});
     }
     ST.keep().then(() => renderStorageUse());
     if (storageProblem) showSaved(storageProblem, true);
     else if (!saveSequence) showSaved(SAVED_LABEL);
+    if(LIB)await LIB.ready("");
     let signedIn = null;
     try {
       signedIn = await AIC.start();
@@ -4872,5 +5531,6 @@
     }
   }
 
-  start();
+  if(LIB)start().catch(e=>LIB.ready(e.message || "Could not start Draft Desk."));
+  else start();
 })();

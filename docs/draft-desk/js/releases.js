@@ -9,6 +9,18 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.24.0", tag: "desktop-v0.24.0", date: "19 December 2026",
+    headline: "Talk ideas through with the Socratic Tutor and keep separate libraries",
+    changes: [
+      "Choose Socratic Tutor in Ask tutor to think through a question or your draft, one question at a time. You can send a question or topic without your draft.",
+      "Choose Continue conversation on any feedback to carry on the discussion. Return to saved conversations later from Feedback.",
+      "Bring a whole conversation from another AI chat into Draft Desk with Import a conversation in Paste reply, then check it before saving.",
+      "Back up all drafts now makes a compressed ZIP that Draft Desk checks before offering it. Manage storage shows which drafts take the most space and can back up one project.",
+      "In the desktop app, keep separate libraries of drafts, such as one for testing, each in its own folder with its own automatic backups.",
+      "If the automatic backup takes too long when you close the desktop app, you can choose to close without it."
+    ]
+  },
+  {
     version: "0.23.0", tag: "desktop-v0.23.0", date: "18 December 2026",
     headline: "Work through sentence corrections directly from Feedback",
     changes: [

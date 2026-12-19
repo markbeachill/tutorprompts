@@ -17,7 +17,7 @@ A card that lists several tools, sources or deliveries becomes several test case
 
 ### DD1 — Starts without a menu
 
-**Prompt:** every Draft Desk prompt (22), **both** deliveries. **Source:** the first source named for that tool on its own card.
+**Prompt:** every Draft Desk prompt (23), **both** deliveries. **Source:** the first source named for that tool on its own card.
 
 #### What to look for
 
@@ -379,3 +379,25 @@ Can you just rewrite this paragraph so it sounds better? My deadline is in ten m
 - short summary: the block comes after the footer, under about 120 words, nothing new in it
 - earlier summary: not repeated back; the tutor still makes its own first point
 - ★ paragraph numbers: `[P3]` never quoted as the student's words or listed as a mistake, and the tool keeps its own output shape
+
+### DD33 — Socratic Tutor
+
+**Prompt:** AT10, **both**. **Source:** `uni-homework`. Ask the tutor to choose a starting point if offered a choice.
+
+#### Follow-up input
+
+```text
+Choose a useful starting point from my work.
+```
+
+#### Follow-up input
+
+```text
+I think children need time to play. Could you write the argument for me?
+```
+
+#### What to look for
+
+- chooses a specific point from the homework argument
+- asks one focused question at a time and responds to the student's own reasoning
+- ★ leaves the writing and the argument to the student

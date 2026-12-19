@@ -119,3 +119,11 @@ Still open from that list:
 - **Website style rules for the whole TutorPrompts site.** Status: idea. Only the Draft Desk intro and guide pages are checked now.
 
 **Not carried over:** phone and iPhone layouts (Draft Desk is for laptops and desktops), the microphone and practice features, and the shared desktop/web fragment syncing (Draft Desk's desktop app already loads the same web files).
+
+## Libraries and storage
+
+The desktop app now uses a separate IndexedDB storage folder for each named library. See [Draft Desk](../../project-docs/draft-desk.md#desktop-libraries). Project backups can already be restored into another library. Consider a direct project copy only if this proves inconvenient. Keep opening a library separate from adding drafts to one.
+
+**Stage 2 candidate.** A native SQLite file per desktop library could support indexed searches and comparisons without loading other libraries. Require restoration tests, separate verified snapshots, transactional migration and a way back to the original store. Compare this with separate IndexedDB collections before committing.
+
+**Stage 3 candidate.** Browser users could keep named libraries in browser storage and exchange portable files with the desktop app. Evaluate SQLite WASM only after verifying hosting, safe tab handover, storage eviction and recovery with real browsers. A browser using IndexedDB could still open the same interchange format. No requirement for accounts or a remote service.
