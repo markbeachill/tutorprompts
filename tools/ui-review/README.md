@@ -6,11 +6,11 @@ The runner serves local app files on a temporary loopback port. Every picture st
 
 ## Three ways to review
 
-- **Screen review** covers 34 screens including the Socratic topic, both conversation layouts and the import workflow. These small examples use the study spaces essay, simulated replies and versions set up by `scene.js`.
+- **Screen review** covers 35 screens including the Socratic topic, both conversation layouts and the import workflow. These small examples use the study spaces essay, simulated replies and versions set up by `scene.js`.
 - **Working review** follows six fictional assignments through 15 checkpoints. Each checkpoint includes a question to consider. Run `node tools/ui-review/run.mjs laptop W` for a quick review. For a change to the correction flow, start with W6 to W10.
 - **Guide images** shows the 11 selected pictures at their guide capture sizes. D1 has both laptop and dark pictures. The two review views can change without automatically replacing images in the published guide.
 
-A full run captures 49 scenes at four sizes (196 images). The guide reuses selected images. Review notes are shared across views by scene ID.
+A full run captures 50 scenes at four sizes (200 images). The guide reuses selected images. Review notes are shared across views by scene ID.
 
 ### The working review
 

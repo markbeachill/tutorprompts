@@ -1,4 +1,5 @@
-/* Draft Desk zip files (0.18.0), after ChordMusic's src/zip.js: a small writer and reader with
+/* Individual draft files and legacy fixtures. Full backups now use archive.js.
+   Draft Desk zip files (0.18.0), after ChordMusic's src/zip.js: a small writer and reader with
    no library, for backups (.zip) and one-draft files (.draftdesk, a zip inside). The writer
    stores files without compressing them, so it is synchronous and can run as the window
    closes; the reader also opens compressed (deflate) zips, with the browser's own
@@ -24,7 +25,6 @@
 
   const DRAFT_FORMAT = "draft-desk-draft";
   const BACKUP_JSON = "draft-desk-backup.json";
-  const MAX_ZIP = 500 * 1024 * 1024;
 
   let CRC_TABLE = null;
   function crc32(bytes) {
@@ -49,6 +49,7 @@
 
   /* entries: [{ name: "folder/file.txt", data: string | Uint8Array }] -> the zip as bytes. */
   function writeZip(entries, date = new Date()) {
+    if (entries.length >= 65535) throw Error("Use the ZIP64 backup writer for this collection.");
     const enc = new TextEncoder();
     const { time, day } = dosTime(date);
     const parts = [];
@@ -88,37 +89,17 @@
      when the file is not a zip Draft Desk can read. `only` (optional) limits which names are
      read. */
   async function readZip(input, only) {
-    const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
-    if (bytes.length > MAX_ZIP) throw new Error("That file is too large.");
-    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const u16 = (i) => v.getUint16(i, true), u32 = (i) => v.getUint32(i, true);
-    let end = bytes.length - 22;
-    while (end >= Math.max(0, bytes.length - 65557) && u32(end) !== 0x06054b50) end--;
-    if (end < 0 || u32(end) !== 0x06054b50) throw new Error("That is not a Draft Desk file (it is not a zip file).");
-    const dec = new TextDecoder();
+    const lib = typeof module==="object" && module.exports ? require("../vendor/zip.min.js") : globalThis.zip;
+    const reader = new lib.ZipReader(new lib.BlobReader(new Blob([input])),{useWebWorkers:false});
     const out = new Map();
-    let pos = u32(end + 16);
-    for (let i = 0; i < u16(end + 10); i++) {
-      if (u32(pos) !== 0x02014b50) throw new Error("That file is damaged.");
-      const method = u16(pos + 10), packed = u32(pos + 20), size = u32(pos + 24), nameLen = u16(pos + 28);
-      const offset = u32(pos + 42);
-      const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
-      pos += 46 + nameLen + u16(pos + 30) + u16(pos + 32);
-      if (name.endsWith("/") || (only && !only(name))) continue;
-      if (u32(offset) !== 0x04034b50) throw new Error("That file is damaged.");
-      const start = offset + 30 + u16(offset + 26) + u16(offset + 28);
-      const raw = bytes.subarray(start, start + packed);
-      let data;
-      if (method === 0) data = raw.slice();
-      else if (method === 8) {
-        if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot open compressed zip files. Unzip it first.");
-        const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-        data = new Uint8Array(await new Response(stream).arrayBuffer());
-      } else throw new Error("That file uses a kind of zip Draft Desk cannot open.");
-      if (data.length !== size) throw new Error("That file is damaged.");
-      out.set(name, data);
-    }
-    return out;
+    try {
+      for await (const entry of reader.getEntriesGenerator()) {
+        if (entry.directory || (only && !only(entry.filename))) continue;
+        if (out.has(entry.filename)) throw Error("Duplicate ZIP entry.");
+        out.set(entry.filename,await entry.getData(new lib.Uint8ArrayWriter(),{checkSignature:true}));
+      }
+      return out;
+    } finally { await reader.close(); }
   }
 
   const text = (bytes) => new TextDecoder().decode(bytes);

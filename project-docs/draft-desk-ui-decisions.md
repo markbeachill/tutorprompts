@@ -87,3 +87,7 @@ A change of AI provider could send the entire discussion somewhere unexpected. K
 Keep single replies and whole conversations on Paste reply. People using their own chat app should be able to finish a discussion without switching windows after each message. Give them the collection instruction only at the end so it cannot influence earlier tutor responses. Most people want their original writing and the discussion. Testers also need the full opening prompt, so entering a test card requests that version. Tester notes stay local until exported.
 
 Preview the returned Markdown as literal messages so formatting and unexpected content can be checked. Match the original request and protect existing exchanges from replacement. A collector can report success even when it missed a turn. Label imported discussions and ask the reader to compare them with the original. Direct connections already have the conversation. Sentence corrections have their own review workflow.
+
+## Storage and project backups
+
+Put the space breakdown under Settings so it never competes with writing. Show the largest drafts first, separating versions and conversations so a short draft with a long history makes sense. Use the existing project filter to choose an export. Label the action Back up this project to distinguish it from the all-drafts copy. Keep the source in place and restore additively. Writers can keep separate collections without needing to understand a database or risk losing work by switching projects.

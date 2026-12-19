@@ -41,7 +41,7 @@ window.workingReview = async function (step) {
   const input = q("#dd-restore");
   input.files = transfer.files;
   input.dispatchEvent(new Event("change",{bubbles:true}));
-  await until(()=>q("dialog.dd-pop[open]"),"Restore did not finish");
+  await until(()=>q('dialog.dd-pop[open]:not([aria-label="Checking backup"])'),"Restore did not finish");
   const result = q("dialog.dd-pop[open]").textContent;
   if (!result.includes("Restored 6 drafts")) throw Error(result);
   button("dialog.dd-pop[open]","Close");

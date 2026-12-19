@@ -112,11 +112,10 @@
       }
       for (const key of ["reviewOpen","rewriteOpen","batch","reviewMode","reviewP","paraReview","paraView"]) delete s.ui[key];
       if (!TABS.includes(s.ui.tab) && !PAGES.includes(s.ui.tab)) s.ui.tab = "draft";
-      for (const p of s.pieces) migratePiece(p, s.settings);
+      for (const p of s.pieces) if (!ST.summary(p)) { migratePiece(p, s.settings); numberVersions(p); }
       for (const t of s.trash) migratePiece(t.piece, s.settings);
       for (const k of OPTION_KEYS) delete s.settings[k];
       s.settings.defaultLevel = C.levelId(s.settings.defaultLevel) || C.DEFAULT_LEVEL;
-      s.pieces.forEach(numberVersions);
       return s;
     } catch (e) {
       console.warn("Draft Desk: could not read saved work", e);
@@ -160,7 +159,7 @@
     saveTimer = null;
     if (!store) return null;
     const sequence = ++saveSequence;
-    const r = ST.save(store, state, opts || {});
+    const r = ST.save(store, state, {current:piece(),catalogue,...opts});
     if (r.ok) {
       const confirmed = () => {
         if (sequence !== saveSequence) return;
@@ -467,21 +466,19 @@
 
   /* The Drafts page: every draft as a tile or a table row, in the chosen order
      (C.sortDrafts), optionally only one project's drafts. */
+  function catalogue(p,json) {
+    const steps = p.steps || [];
+    const vs = steps.filter(x=>x.type==="snapshot");
+    return {
+      schema:1, id:p.id, length:json.length, chars:p.text.length,
+      title:p.title || "Untitled draft", project:p.project || "",
+      words:C.countWords(p.text), preview:C.feedbackPreview(p.text,120),
+      versions:vs.length, latest:vs.length ? vs[vs.length-1].v : null,
+      replies:steps.filter(x=>x.type==="feedback").length, updated:p.updated || p.created || ""
+    };
+  }
   function draftRows() {
-    return state.pieces.map((p) => {
-      numberVersions(p);
-      const vs = p.steps.filter((x) => x.type === "snapshot");
-      return {
-        piece: p,
-        title: p.title || "Untitled draft",
-        project: p.project || "",
-        words: C.countWords(p.text),
-        versions: vs.length,
-        latest: vs.length ? vs[vs.length - 1].v : null,
-        replies: p.steps.filter((x) => x.type === "feedback").length,
-        updated: p.updated || p.created || "",
-      };
-    });
+    return state.pieces.map(p=>({piece:p,...(ST.summary(p) || catalogue(p,""))}));
   }
 
   function draftsSort() {
@@ -508,7 +505,8 @@
     const sel = $("dd-project-filter");
     let want = state.ui.draftsProject || "";
     if (want && !names.some((n) => n.toLocaleLowerCase() === want.toLocaleLowerCase())) want = state.ui.draftsProject = "";
-    sel.innerHTML = '<option value="">All projects</option>' + names.map((n) => `<option>${C.escapeHtml(n)}</option>`).join("") + (names.length ? '<option value="\u0000none">No project</option>' : "");
+    sel.innerHTML = '<option value="">All projects</option>' + names.map((n) => `<option>${C.escapeHtml(n)}</option>`).join("");
+    if(names.length)sel.add(new Option("No project","\u0000none"));
     sel.value = want;
     $("dd-project-filter-wrap").hidden = !names.length;
     return want;
@@ -521,7 +519,7 @@
     };
   }
 
-  function renderPieceGrid() {
+  function renderPieceGrid(limit=100) {
     const host = $("dd-piece-grid");
     host.innerHTML = "";
     const view = state.ui.draftsView === "list" ? "list" : "tiles";
@@ -529,15 +527,25 @@
     document.querySelectorAll("[data-dview]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dview === view)));
     const all = draftRows();
     const project = renderProjectChoices(all);
+    $("dd-project-backup").hidden = !project;
+    $("dd-project-backup").onclick = () => backup(project==="\u0000none" ? "" : project);
     const { key, dir } = draftsSort();
     const sortSel = $("dd-drafts-sort");
     if (!sortSel.options.length) for (const [k, v] of Object.entries(C.DRAFT_SORTS)) sortSel.add(new Option(v.label, k));
     sortSel.value = key;
-    const rows = C.sortDrafts(
+    const sorted = C.sortDrafts(
       all.filter((r) => !project || (project === "\u0000none" ? !r.project.trim() : r.project.trim().toLocaleLowerCase() === project.toLocaleLowerCase())),
       key,
       dir
     );
+    const rows=sorted.slice(0,limit);
+    const more=$("dd-more-drafts");
+    more.hidden=sorted.length<=limit;
+    more.textContent="Show more drafts ("+rows.length+" of "+sorted.length+")";
+    more.onclick=()=>{
+      renderPieceGrid(limit+100);
+      host.querySelectorAll(".dd-piece-tile,.dd-row-open")[limit]?.focus();
+    };
     const versionText = (r) => (r.latest !== null ? "v" + r.latest : "no versions yet");
     const repliesText = (r) => `${r.replies} repl${r.replies === 1 ? "y" : "ies"}`;
     if (view === "tiles") {
@@ -552,7 +560,7 @@
           `<span class="dd-piece-name">${C.escapeHtml(r.title)}</span>` +
           `<span class="dd-small">${C.formatNumber(r.words)} words · ${versionText(r)} · ${repliesText(r)}</span>` +
           `<span class="dd-small">Changed ${C.escapeHtml(C.fmtDate(r.updated))}</span>` +
-          (p.text.trim() ? `<span class="dd-piece-start">${C.escapeHtml(C.feedbackPreview(p.text, 120))}</span>` : "");
+          (r.preview ? `<span class="dd-piece-start">${C.escapeHtml(r.preview)}</span>` : "");
         b.addEventListener("click", openDraftFromList(p));
         host.appendChild(b);
       }
@@ -595,7 +603,7 @@
       if (p.id === state.currentPieceId) tr.setAttribute("aria-current", "true");
       tr.innerHTML =
         `<td><button type="button" class="dd-row-open">${C.escapeHtml(r.title)}</button>` +
-        (p.text.trim() ? `<span class="dd-piece-start">${C.escapeHtml(C.feedbackPreview(p.text, 110))}</span>` : "") +
+        (r.preview ? `<span class="dd-piece-start">${C.escapeHtml(r.preview)}</span>` : "") +
         "</td>" +
         `<td>${C.escapeHtml(r.project)}</td>` +
         `<td class="dd-num">${C.formatNumber(r.words)}</td>` +
@@ -621,6 +629,11 @@
     if (state.ui.tab === "conversation") setTab("draft");
     feedbackReturn = null;
     Object.assign(state.ui, {reviewN:0, reviewId:"", chatId:""});
+    const target = state.pieces.find(p=>p.id===id);
+    if (ST.summary(target)) {
+      try { ST.activate(target); migratePiece(target,state.settings); numberVersions(target); }
+      catch (e) { return tell("Could not open this draft",e.message); }
+    }
     state.currentPieceId = id;
     saveNow();
     renderPieceTitle();
@@ -1868,7 +1881,7 @@
     touch();
     saveNow();
     renderAll();
-    if (delivery === "chat" && !$("dd-record").value && $("dd-import-body").hidden &&
+    if (delivery === "chat" && !$("dd-import-text").value && $("dd-import-body").hidden &&
         importRequests().includes(step)) {
       $("dd-link").value = step.id;
       describeRequest();
@@ -2559,6 +2572,75 @@
   }
 
   /* Settings, Storage: how much room the drafts take, and whether the browser will keep them. */
+  async function manageStorage() {
+    if(saveTimer)saveNow();
+    const d=popup("Manage storage",'<p role="status"></p><div class="dd-paste-row"><label>Project <select></select></label></div><div class="dd-space-list"></div><p class="dd-small"></p>');
+    d.classList.add("dd-space");
+    const status=d.querySelector('[role="status"]'), select=d.querySelector("select"), host=d.querySelector(".dd-space-list");
+    status.textContent="Measuring drafts and histories...";
+    select.disabled=true;
+    const go=()=>{d.close();closeOverlay("dd-settings");setTab("drafts");};
+    button(d.querySelector("footer"),"Recently deleted",()=>{
+      go(); $("dd-trash").scrollIntoView({block:"center"});
+    }).hidden=!state.trash.length;
+    const save=d.add("Back up all drafts",()=>{
+      const project=select.selectedIndex>0 ? select.value : undefined;
+      go(); backup(project);
+    },true);
+    d.add("Close",()=>d.close());
+    const rows=[];
+    const projects=new Set();
+    for(const draft of state.pieces){
+      const json=ST.encoded(draft), p=ST.summary(draft) ? JSON.parse(json) : draft;
+      let versions=0,discussion=0;
+      for(const step of p.steps){
+        if(step.type==="snapshot")versions+=JSON.stringify(step).length*2;
+        if(step.type==="sent" || step.type==="feedback")discussion+=JSON.stringify(step).length*2;
+      }
+      projects.add(p.project||"");
+      rows.push({id:p.id,title:p.title,project:p.project||"",total:json.length*2,versions,discussion});
+      if(rows.length%50===0){
+        await new Promise(r=>setTimeout(r,0));
+        if(!d.open)return;
+      }
+    }
+    rows.sort((a,b)=>b.total-a.total);
+    select.add(new Option("All projects",""));
+    for(const name of [...projects].sort())select.add(new Option(name||"No project",name));
+    select.disabled=false;
+    const size=n=>n ? ST.sizeLabel(n) : "0 KB";
+    const trash=size((store.written.get("trash")||"").length*2*(state.trash.length?1:0));
+    d.querySelector(".dd-small").textContent="Recently deleted: "+trash+". Estimates use saved text size and exclude separate safety copies. A project backup includes its active drafts and histories only.";
+    function display() {
+      const subset=select.selectedIndex>0;
+      const items=rows.filter(r=>!subset || r.project===select.value);
+      save.textContent=subset?"Back up this project":"Back up all drafts";
+      status.textContent=items.length+" draft"+(items.length===1?"":"s")+" using about "+size(items.reduce((n,r)=>n+r.total,0))+". Largest first.";
+      host.replaceChildren();
+      const table=el("table","dd-drafts-table","<thead><tr><th>Draft</th><th>Versions</th><th>Requests and replies</th><th>Total</th></tr></thead>");
+      const body=table.createTBody();
+      host.append(table);
+      let offset=0;
+      const more=button(host,"Show more drafts",page);
+      function page(){
+        for(const r of items.slice(offset,offset+50)){
+          const tr=body.insertRow();
+          button(tr.insertCell(),r.title || "Untitled draft",async()=>{
+            if(sending)return;
+            d.close();closeOverlay("dd-settings");
+            await switchPiece(r.id);setTab("draft");
+          });
+          for(const value of [r.versions,r.discussion,r.total])tr.insertCell().textContent=size(value);
+        }
+        offset+=50;
+        more.hidden=offset>=items.length;
+      }
+      page();
+    }
+    select.onchange=display;
+    display();
+  }
+
   async function renderStorageUse() {
     const el = $("dd-storage-use");
     if (!el || !store) return;
@@ -2570,8 +2652,9 @@
     if (u.kind === "local") t += " This browser cannot use Draft Desk's larger storage, so there is little room: back up often.";
     else if (!IS_DESKTOP && u.kept === true) t += " The browser has agreed to keep them.";
     else if (!IS_DESKTOP && u.kept === false) t += " The browser may clear them if the computer runs short of space, so back up regularly.";
-    el.textContent = t;
-    el.classList.toggle("dd-bad", !!(u.quota && u.used > u.quota * 0.8));
+    const low = u.quota && (u.originUsed ?? u.used) > u.quota * 0.8;
+    el.textContent = t+(low ? " Storage is running low. Back up your drafts now." : "");
+    el.classList.toggle("dd-bad", !!low);
   }
 
   // ---------------------------------------------------------------- feedback
@@ -2626,7 +2709,7 @@
   }
 
   function renderImport() {
-    const link = $("dd-link"), fields = ["dd-record", ...Object.values(testFields)];
+    const link = $("dd-link"), fields = ["dd-import-text", ...Object.values(testFields)];
     let selected = link.value;
     if (importOwner !== piece()) {
       if (importOwner) importDrafts.set(importOwner,{selected,mode:!$("dd-import-body").hidden,
@@ -2649,7 +2732,7 @@
   function readImport() {
     const sent = selectedRequest();
     if (!sent) throw Error("Choose the original request.");
-    const raw = $("dd-record").value;
+    const raw = $("dd-import-text").value;
     const {turns,meta,complete,declarations} = C.parseCollector(raw);
     if (meta.request && meta.request !== sent.id)
       throw Error("This record belongs to a different request. Check the draft and original request.");
@@ -2711,7 +2794,7 @@
         throw Error("The test card differs from the record. Check Testing options.");
       const imported = {opening,meta,declarations,test};
       const feedback = saveFeedbackText(added.at(-1).content,sent,{imported,turns:added});
-      $("dd-record").value = "";
+      $("dd-import-text").value = "";
       for (const id of Object.values(testFields)) $(id).value = "";
       $("dd-testing").open = false;
       editRecord();
@@ -2751,11 +2834,11 @@
         const raw = await file.text();
         if (owner !== piece()) return;
         editRecord();
-        $("dd-record").value = raw;
+        $("dd-import-text").value = raw;
         reviewImport();
       } catch { pasteStatus("Could not read this file. Paste the Markdown instead.",true); }
     };
-    $("dd-record").oninput = editRecord;
+    $("dd-import-text").oninput = editRecord;
     $("dd-preview").onclick = reviewImport;
     $("dd-recheck").onclick = editRecord;
     $("dd-accept").onclick = acceptImport;
@@ -4364,17 +4447,41 @@
     download(`${C.slug(piece().title)}.md`, editorText());
   }
 
-  /* Back up all drafts (0.18.0): one .zip with everything in draft-desk-backup.json (what
-     Restore reads), plus a readable copy of each draft, its versions and its AI-use record
-     (js/zip.js). Restore still takes the .json backups made before 0.18.0. */
-  function backupBytes() {
-    const recordFor = (p) => C.buildRecordMarkdown(p, { promptVersion: P && P.prompt_library_version });
-    return Z.backupZip(state, recordFor);
-  }
-  function backup() {
+  const Archive = window.DraftDeskArchive;
+  const recordForBackup = p=>C.buildRecordMarkdown(p,{promptVersion:P && P.prompt_library_version});
+  function backupSnapshot(project) {
     if (saveTimer) saveNow();
-    const stamp = new Date().toISOString().slice(0, 10);
-    download(`draft-desk-backup-${stamp}.zip`, backupBytes(), "application/zip");
+    // Reuse immutable saved strings, including outstanding saves. If local
+    // storage refused a write, capture the live objects for emergency export.
+    const saved=store?.kind==="indexeddb" && !storageProblem;
+    const current=piece();
+    return Archive.snapshot(state,p=>(saved && p!==current && store.written.get("p:"+p.id)) || ST.encoded(p),project);
+  }
+  let downloading=false;
+  async function backup(project) {
+    if (downloading) return toast("A backup is already in progress.");
+    downloading=true;
+    const progress=$("dd-backup-progress");
+    try {
+      progress.textContent="Preparing compressed backup...";
+      const stamp=new Date().toISOString().slice(0,10);
+      const name=project===undefined ? "draft-desk-backup" : "draft-desk-"+Z.safeName(project,"unfiled");
+      const result=await Archive.download(backupSnapshot(project),recordForBackup,(i,n)=>{
+        progress.textContent=i===n ? "Verifying backup..." : "Backing up draft "+i+" of "+n;
+      });
+      const url=URL.createObjectURL(result.file);
+      const link=el("a","");
+      link.href=url;
+      link.download=name+"-"+stamp+".zip";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>{ URL.revokeObjectURL(url); result.dispose(); },60000);
+      progress.textContent="Backup verified. Check your downloads ("+ST.sizeLabel(result.file.size)+").";
+    } catch(e) {
+      progress.textContent="Backup failed.";
+      tell("Could not create backup",e.message+" Check available storage and try again.");
+    } finally {downloading=false;}
   }
 
   /* Draft file (File, Save): this draft's text as one .draftdesk file, to send to a teacher or
@@ -4395,29 +4502,50 @@
     return { text: await readTextFile(file), title: file.name.replace(/\.[^.]+$/, "") };
   }
 
-  function restore(file) {
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const data = await Z.readBackup(reader.result, file.name);
-        const ids = new Set(state.pieces.map((p) => p.id));
-        let added = 0;
-        for (const p of data.pieces) {
-          if (!p || typeof p.text !== "string" || !Array.isArray(p.steps)) continue;
-          if (ids.has(p.id)) p.id = p.id + "-r" + Date.now().toString(36);
-          state.pieces.push(p);
-          added++;
-        }
-        saveNow();
-        for (const p of state.pieces) migratePiece(p, data.settings);
-        saveNow();
-        renderPieceGrid();
-        tell("Backup restored", `Restored ${added} draft${added === 1 ? "" : "s"} from the backup. Find them under Drafts at the top.`);
-      } catch (e) {
-        tell("Could not restore", "That file could not be restored: " + e.message);
+  async function restore(file) {
+    if (sending) return flash("Finish the current request before restoring.");
+    const d=popup("Checking backup","<p>Reading and checking drafts...</p>");
+    d.oncancel=e=>e.preventDefault();
+    const pending=[];
+    const ids=new Set([...state.pieces,...state.trash.map(t=>t.piece)].map(p=>p.id));
+    try {
+      if(saveTimer)saveNow();
+      const u=await ST.usage(store);
+      const budget=u.quota ? Math.max(0,u.quota-(u.originUsed ?? u.used)) : Infinity;
+      const {meta}=await Archive.read(file,(p,i)=>{
+        if(ids.has(p.id))p.id=crypto.randomUUID();
+        ids.add(p.id);
+        pending.push(JSON.stringify(p));
+        if(i%50===0)d.querySelector("p").textContent="Checked "+(i+1)+" drafts...";
+      },{budget});
+      // Keep just one decoded history at a time. The final IndexedDB transaction
+      // adds the staged records together, after CRC and structure checks.
+      for(let i=0;i<pending.length;i++){
+        const p=JSON.parse(pending[i]);
+        migratePiece(p,meta.settings);
+        numberVersions(p);
+        const json=JSON.stringify(p);
+        pending[i]=store.kind==="indexeddb" ? ST.decode(json,catalogue(p,json)) : p;
       }
-    };
-    reader.readAsArrayBuffer(file);
+      const before=state.pieces;
+      state.pieces=before.concat(pending);
+      const result=saveNow({full:true});
+      try {
+        if(!result?.ok)throw Error(storageProblem || "Could not save these drafts.");
+        await result.done;
+      } catch(e) {
+        state.pieces=before;
+        saveNow({full:true});
+        throw e;
+      }
+      state.ui.draftsProject="";
+      renderPieceGrid();
+      d.close();
+      tell("Backup restored","Restored "+pending.length+" draft"+(pending.length===1?"":"s")+" from the backup. Existing drafts were kept.");
+    } catch(e) {
+      d.close();
+      tell("Could not restore","That file could not be restored: "+e.message);
+    }
   }
 
   // ---------------------------------------------------------------- layout
@@ -4532,6 +4660,7 @@
     }
     if (anchor != null) editor.restorePosition(anchor);
     if (tab === "history") {
+      renderHistory();
       renderCompare();
       renderCopies();
       showComparison(true);
@@ -4700,7 +4829,7 @@
     $("dd-old-copies").hidden = !savedParagraphs().length;
     if (state.ui.tab === "review") renderReview();
     renderFeedbackList();
-    renderHistory();
+    if (state.ui.tab === "history") renderHistory();
     renderPasteFor();
     updateScopeStatus();
     renderPieceTitle();
@@ -4952,7 +5081,6 @@
     window.addEventListener("beforeunload", () => {
       if (saveTimer) saveNow();
       if (store) ST.flushOnClose(store);
-      autoBackup(true);
     });
     window.addEventListener("pagehide", () => {
       if (saveTimer) saveNow();
@@ -4980,6 +5108,7 @@
     });
     $("dd-toast-close").addEventListener("click", () => ($("dd-toast").hidden = true));
     wireHelpMenu();
+    $("dd-manage-storage").onclick=manageStorage;
     wireAutoBackup();
     ST.onOtherWindow(store, () => showSaved("Draft Desk is open in another tab. Use one tab at a time to avoid losing changes.", true));
   }
@@ -5139,21 +5268,48 @@
   }
 
   // ---------------------------------------------------------------- automatic backup (desktop app)
-  /* The desktop app can keep draft-desk-backup.json, and one copy a day, in a folder the
-     student chooses (desktop/main.js writes it). A cloud folder makes it a simple sync. */
   const BK = IS_DESKTOP && window.draftDeskDesktop.backup;
-  function autoBackup(closing) {
-    if (!BK || !state.settings.autoBackup.folder) return;
-    let data;
-    try { data = backupBytes(); } catch (e) { data = JSON.stringify(state, null, 2); }
-    if (closing) return BK.writeOnClose(data);
-    BK.write(data).then(
-      (r) => {
-        state.settings.autoBackup.last = r.time;
+  let backupQueue=Promise.resolve();
+  function autoBackup(closing=false) {
+    if (!BK || !state.settings.autoBackup.folder) return Promise.resolve();
+    const folder=state.settings.autoBackup.folder;
+    // Serialise version, manual and close requests. Stage each file under
+    // a unique name and verify it before publishing either rotating copy.
+    const next=backupQueue.then(async()=>{
+      if(state.settings.autoBackup.folder!==folder)return;
+      const snap=backupSnapshot();
+      $("dd-autobackup-state").textContent="Compressing and checking your backup...";
+      await BK.begin();
+      try {
+        // Batch small ZIP headers and entries rather than doing IPC for each.
+        const buffer=new Uint8Array(256*1024);
+        let used=0;
+        async function flush(){
+          if(used)await BK.append(buffer.slice(0,used));
+          used=0;
+        }
+        const sink=new WritableStream({
+          async write(bytes){
+            if(used+bytes.length>buffer.length)await flush();
+            if(bytes.length>=buffer.length)return BK.append(bytes);
+            buffer.set(bytes,used);
+            used+=bytes.length;
+          },
+          close:flush
+        });
+        await Archive.write(snap,recordForBackup,sink);
+        const result=await BK.commit(snap.drafts.length);
+        if (state.settings.autoBackup.folder===folder)state.settings.autoBackup.last=result.time;
         renderAutoBackup();
-      },
-      (e) => showSaved("Automatic backup failed: " + e.message, true)
-    );
+        return true;
+      } catch(e) {await BK.abort();throw e;}
+    });
+    backupQueue=next.catch(e=>{
+      const message="Automatic backup failed: "+e.message;
+      $("dd-autobackup-state").textContent=message;
+      showSaved(message,true);
+    });
+    return closing ? next : backupQueue;
   }
   function renderAutoBackup() {
     const a = state.settings.autoBackup;
@@ -5169,6 +5325,11 @@
   function wireAutoBackup() {
     renderAutoBackup();
     if (!BK) return;
+    BK.onClose(async()=>{
+      if(saveTimer)saveNow();
+      await backupQueue;
+      await autoBackup(true);
+    });
     $("dd-autobackup-choose").addEventListener("click", async () => {
       const folder = await BK.choose();
       if (!folder) return;
@@ -5178,8 +5339,7 @@
       renderAutoBackup();
     });
     $("dd-autobackup-now").addEventListener("click", () => {
-      autoBackup();
-      toast("Backed up to your folder.");
+      autoBackup().then(ok=>{if(ok)toast("Verified backup saved to your folder.");});
     });
     $("dd-autobackup-off").addEventListener("click", () => {
       state.settings.autoBackup = { folder: "" };
@@ -5197,14 +5357,13 @@
   }
 
   async function start() {
-    const opened = await ST.open();
+    const opened = await ST.open({lazy:true});
     store = opened.store;
     document.documentElement.dataset.storage = store.kind; // "indexeddb" or "local" (tests read it)
     if (store.problem) storageProblem = store.problem;
     state = loadState(opened.state);
     if (window.DraftDeskIcons) window.DraftDeskIcons.apply(document);
     applyDesktopWording();
-    wireImport();
     wireEditorChrome();
     wireSplitter();
     wireReadAloud();
@@ -5225,7 +5384,7 @@
     // Older saved work was moved to the current layout when it was read: save it in that form.
     // The first time IndexedDB is used, this also copies the work across from localStorage.
     if (!storageProblem && opened.state) {
-      const r = saveNow({ allowEmpty: true });
+      const r = saveNow({ allowEmpty: true,full:true });
       if (opened.store.moved && r && r.ok && r.done) r.done.then(ST.noteMoved, () => {});
     }
     ST.keep().then(() => renderStorageUse());

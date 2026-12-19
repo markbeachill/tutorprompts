@@ -5,7 +5,8 @@ const assert = require("node:assert/strict");
 const base = "docs/draft-desk/";
 const dom = new JSDOM(fs.readFileSync(base+"app.html","utf8"), {runScripts:"outside-only",url:"https://draft.test",pretendToBeVisual:true});
 const w = dom.window, doc = w.document, $ = id => doc.getElementById(id);
-Object.assign(w,{TextDecoder,TextEncoder,DecompressionStream,Blob});
+assert.equal(doc.querySelectorAll("[id]").length,new Set([...doc.querySelectorAll("[id]")].map(n=>n.id)).size,"Duplicate element IDs");
+Object.assign(w,{ReadableStream,WritableStream,TransformStream,CompressionStream,Response,TextDecoder,TextEncoder,DecompressionStream,Blob});
 w.HTMLElement.prototype.scrollIntoView = () => {};
 w.HTMLDialogElement.prototype.showModal = function(){this.open = true};
 w.HTMLDialogElement.prototype.close = function(){this.open = false; this.dispatchEvent(new w.Event("close"))};
@@ -365,12 +366,12 @@ function click(label,where = "#dd-review-body") {
       C.collectorBlock("How much?")].join("\n");
     const before = piece().steps.length;
     for (const bad of [record.replace(request.step.id,"other"),record.replace(request.prompt,"Another question"),record.replace("Yes","No")]) {
-      enter("#dd-record",bad);
+      enter("#dd-import-text",bad);
       $("dd-preview").click();
       assert.ok($("dd-import-review").hidden || $("dd-accept").disabled);
       assert.equal(piece().steps.length,before);
     }
-    enter("#dd-record",record);
+    enter("#dd-import-text",record);
     enter("#dd-test-code","DD33");
     enter("#dd-observations","Relevant response");
     $("dd-preview").click();
@@ -386,7 +387,7 @@ function click(label,where = "#dd-review-body") {
     assert.equal(example.convert(exported).turns.length,4);
     setTab("paste");
     $("dd-import").click();
-    enter("#dd-record",record);
+    enter("#dd-import-text",record);
     $("dd-preview").click();
     assert.match($("dd-paste-status").textContent,/already saved/);
     assert.equal(piece().steps.length,before+1);

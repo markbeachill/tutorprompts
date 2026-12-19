@@ -1163,4 +1163,12 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 #dd-import-log { max-height:43vh; overflow:auto; padding:12px; border:1px solid var(--line); border-radius:var(--radius); }
 #dd-import-log .dd-fb-body { white-space:pre-wrap; }
 #dd-import-info { font-weight:600; }
-#dd-record { width:100%; }
+#dd-import-text { width:100%; }
+.dd-pop.dd-space {width:min(54rem,94vw)}
+.dd-space-list {max-height:40vh; overflow:auto; margin-top:.75rem}
+.dd-space-list th {position:sticky;top:0;background:var(--panel)}
+.dd-space-list td:not(:first-child) {white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.dd-space-list .dd-btn {white-space:normal;overflow-wrap:anywhere;text-align:left}
+.dd-space-list td:first-child {width:45%}
+#dd-backup-progress:empty {display:none}
+#dd-more-drafts {margin:0 0 .75rem}

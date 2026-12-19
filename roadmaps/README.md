@@ -7,9 +7,17 @@ Do not use this folder for current build instructions or historical records of c
 Current maintainer documentation lives in `project-docs/`.
 Past tool-development records live in `tool-history/`.
 
-## To-do (updated 16 December 2026)
+## To-do (updated 19 December 2026)
 
 The short list of what is waiting, across the whole project. Ideas that are not agreed stay in the plan files (`plans/draft-desk-ideas.md` for Draft Desk). When an item is done, delete it here and record it where the current truth lives (`project-docs/`, the changelog or `tool-history/`).
+
+### Draft Desk storage options for later consideration
+
+These are proposals, with no commitment to migrate. See the [feasibility study](../project-docs/draft-desk-sqlite-feasibility.md) and [library design options](plans/draft-desk-ideas.md#libraries-and-storage).
+
+- **Library workflow.** Consider opening and switching named collections such as Personal writing, Teaching and Prompt tests. Explore this independently of the database engine.
+- **Stage 2, desktop SQLite.** Revisit when searching across projects, test cards, tutor versions and models justifies an indexed database. Prototype a reversible migration and portable snapshot in a packaged build.
+- **Stage 3, web SQLite.** Decide separately after testing the hosted worker, multiple tabs, quotas, upgrades and recovery across browsers. Keep web and desktop backups interchangeable even if the underlying stores differ.
 
 ### Waiting on Mark
 

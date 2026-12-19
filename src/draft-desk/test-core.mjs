@@ -945,6 +945,40 @@ test("paragraph numbers: whole draft or a selection, numbered as in the whole dr
   assert.equal(S.numberParagraphs(""), "");
 });
 
+test("targeted edits skip unrelated histories and preserve retries, deletion and wipe protection",async()=>{
+  const {state,store,writes}=storageFixture();
+  state.trash=[];
+  const [a,b]=state.pieces;
+  a.steps=[]; b.steps=[{type:"sent",id:"s",chatInput:"unfinished"}];
+  state.currentPieceId="a";
+  const catalogue=(p,json)=>({schema:1,id:p.id,chars:p.text.length,length:json.length});
+  const save=()=>ST.save(store,state,{current:a,catalogue});
+  const first=save();
+  writes.at(-1).commit();await first.done;
+  const raw=store.written.get("p:b");
+  const cold=ST.join(store.written,true);
+  assert.ok(ST.summary(cold.pieces[1]));
+  assert.equal(ST.encoded(cold.pieces[1]),raw);
+  assert.equal(ST.activate(cold.pieces[1]).steps[0].chatInput,"unfinished");
+  Object.defineProperty(b,"toJSON",{configurable:true,value(){throw Error("Unrelated history was read");}});
+  a.text="new";
+  const second=save();
+  assert.ok(second.ok);
+  assert.deepEqual(writes.at(-1).ops.put.map(x=>x[0]),["p:a"]);
+  writes.at(-1).abort();await assert.rejects(second.done);
+  const third=save();
+  assert.equal(third.wrote,1);
+  writes.at(-1).commit();await third.done;
+  assert.equal(store.written.get("p:b"),raw);
+  delete b.toJSON;
+  state.pieces.pop();
+  const fourth=save();
+  assert.ok(writes.at(-1).ops.del.includes("p:b"));
+  writes.at(-1).commit();await fourth.done;
+  a.text="";
+  assert.ok(save().refused);
+});
+
 await Promise.all(pending);
 test("storage: records, write only what changed, join back in order", () => {
   const state = { version: 1, currentPieceId: "b", settings: { a: 1 }, ui: { tab: "draft" },

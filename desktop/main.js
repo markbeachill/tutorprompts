@@ -129,6 +129,7 @@ function createWindow() {
   });
 
   if (SMOKE) win.webContents.once("did-finish-load", () => smokeCheck(win));
+  closeAfterBackup(win);
   win.loadURL(START_URL);
   return win;
 }
@@ -164,53 +165,68 @@ ipcMain.on("dd-theme:set", (_e, choice) => {
 });
 
 // ---------------------------------------------------------------- automatic backup to a folder
-// Only to the folder the student chose in the system's own folder box (kept in
-// backup-folder.json here, never taken from the page): draft-desk-backup.json (or .zip, when
-// the page sends bytes), plus one copy a day, the last 14 days kept. Written with ChordMusic's
-// safe write (safe-write.js): a temporary file swapped in, retried while OneDrive or
-// antivirus holds the file.
-const { writeFileSafe, explain } = require("./safe-write");
-const BACKUP_NAME = "draft-desk-backup";
-const KEEP_DAYS = 14;
+const writer = require("./backup-writer");
+const streams = new Map();
+const ready = new Set();
 const folderFile = () => path.join(app.getPath("userData"), "backup-folder.json");
 function backupFolder() {
   try { return JSON.parse(fs.readFileSync(folderFile(), "utf8")).folder || ""; } catch (e) { return ""; }
 }
-function writeBackup(data) {
-  const folder = backupFolder();
-  if (!folder) throw new Error("Choose a folder in Settings first.");
-  const text = typeof data === "string";
-  if (!text && !(data instanceof Uint8Array)) throw new Error("The backup could not be written.");
-  if (data.length > 500 * 1024 * 1024) throw new Error("The backup is too large.");
-  const ext = text ? ".json" : ".zip";
-  const day = new Date().toISOString().slice(0, 10);
-  try {
-    writeFileSafe(path.join(folder, BACKUP_NAME + ext), data);
-    writeFileSafe(path.join(folder, `${BACKUP_NAME}-${day}${ext}`), data);
-  } catch (err) {
-    throw new Error(explain(err, "The backup file"));
+function closeAfterBackup(win) {
+  const sender=win.webContents;
+  let waiting=false,finished=false;
+  win.on("close",e=>{
+    if(finished || !ready.has(sender) || !backupFolder() || sender.isCrashed())return;
+    e.preventDefault();
+    if(waiting)return;
+    waiting=true;
+    win.setEnabled(false);
+    sender.send("dd-backup:closing");
+  });
+  async function complete(e,error){
+    if(e.sender!==sender || !waiting || win.isDestroyed())return;
+    win.setEnabled(true);
+    if(error){
+      const result=await dialog.showMessageBox(win,{type:"warning",message:"Automatic backup failed",
+        detail:String(error),buttons:["Keep Draft Desk open","Close without a backup"],cancelId:0});
+      if(!result.response){waiting=false;return;}
+    }
+    finished=true;
+    win.close();
   }
-  // Daily copies of either kind, oldest first by date; the newest KEEP_DAYS days are kept.
-  const daily = fs.readdirSync(folder).filter((n) => /^draft-desk-backup-\d{4}-\d{2}-\d{2}\.(json|zip)$/.test(n));
-  const days = [...new Set(daily.map((n) => n.slice(BACKUP_NAME.length + 1, BACKUP_NAME.length + 11)))].sort();
-  const keep = new Set(days.slice(-KEEP_DAYS));
-  for (const n of daily) if (!keep.has(n.slice(BACKUP_NAME.length + 1, BACKUP_NAME.length + 11))) fs.rmSync(path.join(folder, n), { force: true });
-  // Today's copy of the other kind is out of date once this one is written.
-  const other = text ? ".zip" : ".json";
-  fs.rmSync(path.join(folder, `${BACKUP_NAME}-${day}${other}`), { force: true });
-  fs.rmSync(path.join(folder, BACKUP_NAME + other), { force: true });
-  return { folder, time: new Date().toISOString() };
+  ipcMain.on("dd-backup:closed",complete);
+  function cleanup(){
+    ready.delete(sender);
+    streams.get(sender)?.abort().catch(()=>{});
+    streams.delete(sender);
+    if(waiting && !finished && !win.isDestroyed()){waiting=false;win.setEnabled(true);}
+  }
+  sender.on("render-process-gone",cleanup);
+  sender.on("did-start-navigation",(_e,_url,inPlace,main)=>{if(main&&!inPlace)cleanup();});
+  win.once("closed",()=>{ipcMain.off("dd-backup:closed",complete);cleanup();});
 }
+ipcMain.on("dd-backup:ready",e=>ready.add(e.sender));
+ipcMain.handle("dd-backup:begin",async e=>{
+  if(streams.has(e.sender))throw Error("A backup is already in progress.");
+  const archive=require("./web/draft-desk/js/archive.js");
+  streams.set(e.sender,await writer.begin(backupFolder(),archive));
+});
+ipcMain.handle("dd-backup:append",(e,bytes)=>streams.get(e.sender).append(bytes));
+ipcMain.handle("dd-backup:commit",async(e,count)=>{
+  try {return await streams.get(e.sender).commit(count);}
+  finally {streams.delete(e.sender);}
+});
+ipcMain.handle("dd-backup:abort",async e=>{
+  const job=streams.get(e.sender);
+  streams.delete(e.sender);
+  await job?.abort();
+});
 ipcMain.handle("dd-backup:choose", async (e) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const r = await dialog.showOpenDialog(win, { title: "Choose a folder for Draft Desk backups", properties: ["openDirectory", "createDirectory"] });
   if (r.canceled || !r.filePaths[0]) return "";
   fs.writeFileSync(folderFile(), JSON.stringify({ folder: r.filePaths[0] }));
   return r.filePaths[0];
-});
-ipcMain.handle("dd-backup:write", (_e, data) => writeBackup(data));
-ipcMain.on("dd-backup:write-sync", (e, data) => {
-  try { writeBackup(data); e.returnValue = true; } catch (err) { e.returnValue = false; }
 });
 ipcMain.handle("dd-backup:stop", () => {
   fs.rmSync(folderFile(), { force: true });

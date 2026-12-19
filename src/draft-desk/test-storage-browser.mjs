@@ -72,6 +72,74 @@ const readIdb = (pg) => pg.evaluate(() => new Promise((resolve) => {
 
 const browser = await chromium.launch();
 try {
+  await test("desktop bridge streams a compressed archive and refreshes it on close", async()=>{
+    const context=await browser.newContext();
+    const page=await context.newPage();
+    page.setDefaultTimeout(8000);
+    await page.addInitScript(data=>{
+      localStorage.setItem("draftDesk.v1",JSON.stringify(data));
+      window.files=[];
+      let chunks;
+      window.draftDeskDesktop={isDesktop:true,backup:{
+        choose:async()=>"Simulated folder",
+        begin:async()=>{chunks=[];},
+        append:async b=>chunks.push(b),
+        commit:async()=>{window.files.push(new Blob(chunks));return {time:new Date().toISOString()};},
+        abort:async()=>{},onClose:cb=>window.backupClose=cb
+      }};
+    },old);
+    await page.goto(url);
+    await page.click("#dd-settings-btn");
+    await page.click("#dd-autobackup-choose");
+    await page.waitForFunction(()=>window.files.length===1);
+    await page.evaluate(()=>window.backupClose());
+    const result=await page.evaluate(async()=>{
+      const drafts=[];
+      await window.DraftDeskArchive.read(window.files[1],p=>drafts.push(p.id),{verify:true});
+      return drafts;
+    });
+    assert.deepEqual(result,["pold1","pold2"]);
+    await context.close();
+  });
+
+  await test("catalogue reload, project-only export, storage manager and corrupt restore",async()=>{
+    const context=await browser.newContext();
+    const page=await context.newPage();
+    page.setDefaultTimeout(8000);
+    const seed=structuredClone(old);
+    seed.pieces[0].project="Alpha";
+    seed.pieces[1].project="Beta";
+    for(let i=0;i<135;i++)seed.pieces.push({...seed.pieces[1],id:"other"+i,title:"More "+i});
+    await page.addInitScript(data=>localStorage.setItem("draftDesk.v1",JSON.stringify(data)),seed);
+    await page.goto(url);
+    await page.waitForFunction(()=>document.getElementById("dd-saved").textContent==="Saved in this browser");
+    await page.reload();
+    await page.click("#dd-settings-btn");
+    await page.click("#dd-manage-storage");
+    await page.waitForSelector(".dd-space-list tbody tr");
+    assert.equal(await page.locator(".dd-space-list tbody tr").count(),50);
+    await page.selectOption(".dd-space select","Alpha");
+    assert.equal(await page.locator(".dd-space-list tbody tr").count(),1);
+    const download=page.waitForEvent("download");
+    await page.locator(".dd-space").getByRole("button",{name:"Back up this project",exact:true}).click();
+    const bytes=await readBytes(await (await download).path());
+    const data=await Z.readBackup(bytes,"alpha.zip");
+    assert.equal(data.pieces.length,1);
+    assert.equal(data.pieces[0].project,"Alpha");
+    assert.equal(data.trash,undefined);
+    assert.equal(data.settings,undefined);
+    await page.setInputFiles("#dd-restore",{name:"cut.zip",mimeType:"application/zip",buffer:bytes.subarray(0,bytes.length-40)});
+    await page.getByText("Could not restore",{exact:true}).waitFor();
+    await page.keyboard.press("Escape");
+    assert.equal(Object.keys(await readIdb(page)).filter(k=>k.startsWith("p:")).length,137);
+    assert.equal(await page.locator(".dd-piece-tile").count(),100);
+    await page.click("#dd-more-drafts");
+    assert.equal(await page.locator(".dd-piece-tile").count(),137);
+    await page.getByText("Second draft",{exact:true}).first().click();
+    await page.waitForFunction(()=>document.querySelector(".cm-content")?.textContent.includes("Another draft."));
+    await context.close();
+  });
+
   await test("import a collector file, reopen it and append only new exchanges", async () => {
     const context = await browser.newContext({permissions:["clipboard-read","clipboard-write"]});
     const page = await context.newPage();
@@ -102,7 +170,7 @@ try {
     await page.click("#dd-import");
     const longer = record.replace("reproduced | 1","reproduced | 2")+"\n### Turn 2 - Student\n"+
       C.collectorBlock("Customers.")+"\n### Turn 2 - Toolkit\n"+C.collectorBlock("How much?");
-    await page.fill("#dd-record",longer);
+    await page.fill("#dd-import-text",longer);
     await page.click("#dd-preview");
     await page.click("#dd-accept");
     assert.equal(await page.locator("#dd-chat-log article").count(),4);

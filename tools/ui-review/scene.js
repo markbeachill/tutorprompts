@@ -108,7 +108,7 @@
       get("dd-import").click();
       if (action === "review-preview") {
         const block = text => "~~~~\n"+text+"\n~~~~";
-        get("dd-record").value = ["# Test record: AT10","## Metadata","| Request | s4 |","| Number of turns reproduced | 2 |",
+        get("dd-import-text").value = ["# Test record: AT10","## Metadata","| Request | s4 |","| Number of turns reproduced | 2 |",
           "| Reproduction complete? | Yes |","## Transcript","### Turn 1 - Student",block(piece.discussionTopic),
           "### Turn 1 - Toolkit",block("Who would be able to use the extra hours?"),
           "### Turn 2 - Student",block("Students who live nearby. The last bus leaves early."),
@@ -138,6 +138,10 @@
       if (part) {
         if (!get(part)) throw Error("Missing " + part);
         get(part).scrollIntoView({block:"start"});
+        if(part==="dd-manage-storage"){
+          get(part).click();
+          if(!document.querySelector(".dd-space-list tbody tr"))throw Error("Missing storage rows");
+        }
       }
     }
     if (action === "trash" && get("dd-trash").hidden) throw Error("Recently deleted is not shown");

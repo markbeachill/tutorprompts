@@ -119,3 +119,13 @@ Still open from that list:
 - **Website style rules for the whole TutorPrompts site.** Status: idea. Only the Draft Desk intro and guide pages are checked now.
 
 **Not carried over:** phone and iPhone layouts (Draft Desk is for laptops and desktops), the microphone and practice features, and the shared desktop/web fragment syncing (Draft Desk's desktop app already loads the same web files).
+
+## Libraries and storage
+
+A library could contain several projects, their writing, saved versions, conversations and test evidence. One person might maintain a writing library and a separate prompt-testing library with many runs against the same source. Choose a library from Drafts, show its name throughout, and reopen the last one. Loading only its catalogue would bound startup and backup work. Keep personal sign-in details and machine-specific folder preferences outside portable libraries.
+
+Start by testing the existing project backup workflow. If people mainly want to put finished projects away, consider an archive action that verifies a restorable copy before offering to remove anything. Export alone must never remove work. If people regularly switch between independent sets of projects, prototype Create library, Open library, Recent libraries and Copy project to library. Distinguish opening from merging. Preserve draft identities and conversation links, preview conflicts and leave the source untouched. Avoid two writers or live editing of a database in a synchronised folder.
+
+**Stage 2 candidate.** A native SQLite file per desktop library could support indexed searches and comparisons without loading other libraries. Require restoration tests, separate verified snapshots, transactional migration and a way back to the original store. Compare this with separate IndexedDB collections before committing.
+
+**Stage 3 candidate.** Browser users could keep named libraries in browser storage and exchange portable files with the desktop app. Evaluate SQLite WASM only after verifying hosting, safe tab handover, storage eviction and recovery with real browsers. A browser using IndexedDB could still open the same interchange format. No requirement for accounts or a remote service.

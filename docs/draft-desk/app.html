@@ -424,7 +424,7 @@
             <button class="dd-btn" type="button" id="dd-load-record">Open Markdown file</button>
             <input type="file" id="dd-record-file" accept=".md,.markdown,text/markdown" hidden/>
           </div>
-          <textarea id="dd-record" rows="8" aria-label="Conversation record" placeholder="Paste the complete Markdown record from your chat here."></textarea>
+          <textarea id="dd-import-text" rows="8" aria-label="Conversation record" placeholder="Paste the complete Markdown record from your chat here."></textarea>
           <div class="dd-paste-row">
             <button class="dd-btn dd-btn-primary" type="button" id="dd-preview">Review conversation</button>
           </div>
@@ -525,6 +525,7 @@
         <label class="dd-btn dd-btn-big dd-file" data-icon="open">Open a file<input type="file" class="dd-open-file" accept=".docx,.txt,.md,.markdown,.draftdesk,text/plain,text/markdown"/></label>
         <span class="dd-home-backup-btns" data-feature="drafts-backup">
           <button class="dd-btn" type="button" data-icon="backup" data-act="backup" title="Download one .zip file that holds all your drafts, with their versions and feedback">Back up all drafts</button>
+          <button class="dd-btn" id="dd-project-backup" type="button" hidden>Back up this project</button>
           <label class="dd-btn dd-file" data-icon="restore" title="Add the drafts from a backup file">Restore a backup<input id="dd-restore" type="file" accept=".zip,.json,application/zip,application/json"/></label>
         </span>
         <span class="dd-bar-gap"></span>
@@ -563,7 +564,9 @@
           <div class="dd-practice-list" id="dd-practice-list"></div>
         </section>
       </form>
+      <p id="dd-backup-progress" class="dd-status" role="status"></p>
       <div class="dd-piece-grid" id="dd-piece-grid"></div>
+      <button class="dd-btn" id="dd-more-drafts" type="button" hidden>Show more drafts</button>
       <section class="dd-trash" id="dd-trash" aria-labelledby="dd-trash-heading" hidden>
         <h2 id="dd-trash-heading">Recently deleted</h2>
         <p class="dd-small">Deleted drafts stay here for 30 days, with their versions and feedback. Bring one back, or delete it for good.</p>
@@ -764,6 +767,7 @@
     <section class="dd-sheet-section dd-set-group" data-feature="set-backup" id="dd-autobackup-section">
       <h2>Storage and backup</h2>
       <p class="dd-small" id="dd-storage-use" aria-live="polite"></p>
+      <button id="dd-manage-storage" class="dd-btn" type="button">Manage storage</button>
       <h3 class="dd-h3">Automatic backup to a folder</h3>
       <p class="dd-small" id="dd-autobackup-web">In the desktop app, Draft Desk can keep a backup of all your drafts in a folder you choose, such as a OneDrive, Google Drive or Dropbox folder, so it is copied to your other computers too. In a browser, use Back up all drafts at the top of the Drafts page.</p>
       <div id="dd-autobackup-desk" hidden>
@@ -881,7 +885,9 @@
 <script src="js/report.js"></script>
 <script src="js/revisions.js"></script>
 <script src="js/store.js"></script>
+<script src="vendor/zip.min.js"></script>
 <script src="js/zip.js"></script>
+<script src="js/archive.js"></script>
 <script src="js/features.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/app.js"></script>

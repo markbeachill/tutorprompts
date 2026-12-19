@@ -18,8 +18,17 @@ contextBridge.exposeInMainWorld("draftDeskDesktop", {
   // Automatic backup to a folder the student chose (desktop/main.js).
   backup: {
     choose: () => ipcRenderer.invoke("dd-backup:choose"),
-    write: (data) => ipcRenderer.invoke("dd-backup:write", data),
-    writeOnClose: (data) => ipcRenderer.sendSync("dd-backup:write-sync", data),
+    begin: () => ipcRenderer.invoke("dd-backup:begin"),
+    append: bytes => ipcRenderer.invoke("dd-backup:append",bytes),
+    commit: count => ipcRenderer.invoke("dd-backup:commit",count),
+    abort: () => ipcRenderer.invoke("dd-backup:abort"),
+    onClose: callback => {
+      ipcRenderer.on("dd-backup:closing",async ()=>{
+        try { await callback(); ipcRenderer.send("dd-backup:closed",""); }
+        catch(e){ipcRenderer.send("dd-backup:closed",String(e.message || e));}
+      });
+      ipcRenderer.send("dd-backup:ready");
+    },
     stop: () => ipcRenderer.invoke("dd-backup:stop"),
   },
   ai: {

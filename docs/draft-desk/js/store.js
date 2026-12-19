@@ -3,7 +3,7 @@
    where it lives:
    - IndexedDB, when the browser has it (the website and the desktop app): one record for the
      settings and the list of drafts ("meta"), one for Recently deleted ("trash") and one per
-     draft ("p:<id>"). A save writes only the records that changed, so a big draft or a long
+     draft ("p:<id>") and catalogue row ("i:<id>"). A save writes only changes, so a long
      history does not slow down saving the others, and there is room for far more than the
      5 MB a browser gives localStorage.
    - localStorage under draftDesk.v1, as before 0.18.0, only when IndexedDB is not available
@@ -43,16 +43,46 @@
   const COPY_EVERY_MS = 5 * 60 * 1000;
 
   // ------------------------------------------------------------ pure parts
-  /* The state as records: key -> JSON text. */
-  function records(state) {
-    const out = new Map();
+  // Cached catalogue rows are written atomically with their draft. Keep unopened
+  // histories as their original JSON, so startup doesn't parse and copy every turn.
+  const deferred = new WeakMap();
+  const summary = p => deferred.get(p)?.row;
+  const encoded = p => deferred.get(p)?.json ?? JSON.stringify(p);
+  function decode(json, row) {
+    if (!row) return JSON.parse(json);
+    const p = {id:row.id,title:row.title,project:row.project};
+    deferred.set(p,{json,row});
+    Object.defineProperty(p,"toJSON",{configurable:true,value:()=>JSON.parse(json)});
+    return p;
+  }
+  function activate(p) {
+    const data = deferred.get(p);
+    if (data) {
+      const full = JSON.parse(data.json);
+      if (full.id !== p.id || !Array.isArray(full.steps)) throw Error("Cannot open this draft.");
+      deferred.delete(p);
+      delete p.toJSON;
+      for (const k of Object.keys(p)) delete p[k];
+      Object.defineProperties(p,Object.getOwnPropertyDescriptors(full));
+    }
+    return p;
+  }
+  function metadata(state) {
     const meta = {};
-    for (const k of Object.keys(state || {})) if (k !== "pieces" && k !== "trash") meta[k] = state[k];
-    const pieces = Array.isArray(state && state.pieces) ? state.pieces : [];
-    meta.order = pieces.map((p) => p.id);
-    out.set("meta", JSON.stringify(meta));
-    out.set("trash", JSON.stringify(Array.isArray(state && state.trash) ? state.trash : []));
-    for (const p of pieces) out.set("p:" + p.id, JSON.stringify(p));
+    for (const k of Object.keys(state)) if (k !== "pieces" && k !== "trash") meta[k] = state[k];
+    meta.order = state.pieces.map(p=>p.id);
+    return JSON.stringify(meta);
+  }
+  function putPiece(out,p,catalogue) {
+    const json = encoded(p);
+    out.set("p:"+p.id,json);
+    if (catalogue) out.set("i:"+p.id,JSON.stringify(summary(p) || catalogue(p,json)));
+  }
+  function records(state,catalogue) {
+    const out = new Map();
+    out.set("meta", metadata(state));
+    out.set("trash", JSON.stringify(state.trash || []));
+    for (const p of state.pieces) putPiece(out,p,catalogue);
     return out;
   }
 
@@ -67,7 +97,7 @@
 
   /* Records back into one state object, or null when there is no "meta" record. Drafts whose
      record is missing are left out; drafts with a record but not in the order go at the end. */
-  function join(recs) {
+  function join(recs,lazy=false) {
     if (!recs || !recs.has("meta")) return null;
     const meta = JSON.parse(recs.get("meta"));
     const order = Array.isArray(meta.order) ? meta.order : [];
@@ -78,7 +108,13 @@
       const t = recs.get("p:" + id);
       if (t === undefined || seen.has(id)) continue;
       seen.add(id);
-      pieces.push(JSON.parse(t));
+      let row;
+      if (lazy && recs.has("p:"+meta.currentPieceId) && id !== meta.currentPieceId && recs.has("i:"+id)) {
+        let cached;
+        try { cached = JSON.parse(recs.get("i:"+id)); } catch { /* rebuild a damaged catalogue row */ }
+        if (cached?.id === id && cached.schema === 1 && cached.length === t.length) row = cached;
+      }
+      pieces.push(decode(t,row));
     }
     for (const [k, t] of recs) {
       if (!k.startsWith("p:") || seen.has(k.slice(2))) continue;
@@ -95,7 +131,10 @@
     let n = 0;
     for (const [k, t] of recs) {
       try {
-        if (k.startsWith("p:")) n += String(JSON.parse(t).text || "").length;
+        if (k.startsWith("p:")) {
+          const cached = recs.get("i:"+k.slice(2));
+          n += cached ? JSON.parse(cached).chars : String(JSON.parse(t).text || "").length;
+        }
         else if (k === "trash") for (const x of JSON.parse(t)) n += String((x && x.piece && x.piece.text) || "").length;
       } catch (e) { /* not counted */ }
     }
@@ -165,13 +204,18 @@
     return new Promise((resolve, reject) => {
       const out = new Map();
       const tx = db.transaction(storeName, "readonly");
-      const req = tx.objectStore(storeName).openCursor();
-      req.onsuccess = () => {
-        const c = req.result;
-        if (!c) return;
-        out.set(String(c.key), c.value);
-        c.continue();
-      };
+      // Avoid a cursor round trip for every draft and catalogue row.
+      const st = tx.objectStore(storeName);
+      function batch(range) {
+        const keys=st.getAllKeys(range,32);
+        const values=st.getAll(range,32);
+        values.onsuccess=()=>{
+          const ids=keys.result;
+          ids.forEach((k,i)=>out.set(String(k),values.result[i]));
+          if(ids.length===32)batch(IDBKeyRange.lowerBound(ids[31],true));
+        };
+      }
+      batch();
       tx.oncomplete = () => resolve(out);
       tx.onerror = tx.onabort = () => reject(tx.error || new Error("could not read saved work"));
     });
@@ -181,8 +225,13 @@
     return new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, "readwrite");
       const st = tx.objectStore(storeName);
-      for (const [k, v] of ops.put || []) st.put(v, k);
-      for (const k of ops.del || []) st.delete(k);
+      try {
+        for (const [k, v] of ops.put || []) st.put(v, k);
+        for (const k of ops.del || []) st.delete(k);
+      } catch (e) {
+        tx.abort();
+        return reject(e);
+      }
       tx.oncomplete = () => resolve();
       tx.onerror = tx.onabort = () => reject(tx.error || new Error("could not save"));
     });
@@ -212,7 +261,7 @@
   /* Opens the store and reads the saved work.
      Returns { state, kind: "indexeddb" | "local", problem, moved } where state is the saved
      object (not yet tidied by app.js) or null when there is none. */
-  async function open() {
+  async function open({lazy=false}={}) {
     const store = {
       kind: "local",
       db: null,
@@ -248,7 +297,7 @@
           lsRemove(PENDING_KEY);
         } catch (e) { /* tried again next time */ }
       }
-      try { state = join(recs); }
+      try { state = join(recs,lazy); }
       catch (e) {
         store.problem = "Saved work could not be read in this browser. A copy of it has been kept to one side.";
         keepUnreadable(JSON.stringify([...recs]));
@@ -311,9 +360,32 @@
   /* Save the state. Returns { ok, wrote, refused, error } at once; the IndexedDB write goes on
      in the background and `done` resolves when it is confirmed. */
   function save(store, state, opts = {}) {
-    let next;
-    try { next = records(state); } catch (e) { return { ok: false, error: e }; }
-    if (!opts.allowEmpty && wouldWipe(store.written, next)) return { ok: false, refused: true };
+    let next, changes;
+    const active = opts.current;
+    // All changes of membership, trash and migrations go through a full diff.
+    // On a normal edit prepare only the current draft and the small UI record.
+    const fast = store.kind === "indexeddb" && active && !opts.full &&
+      store.list === state.pieces && store.count === state.pieces.length &&
+      store.trash === state.trash && store.deleted === state.trash.length &&
+      store.written.has("p:"+active.id);
+    try {
+      if (fast) {
+        const patch = new Map([["meta",metadata(state)]]);
+        putPiece(patch,active,opts.catalogue);
+        changes = {put:[...patch].filter(([k,v])=>store.written.get(k)!==v),del:[]};
+        if (!opts.allowEmpty && !active.text && changes.put.some(([k])=>k==="p:"+active.id) &&
+            wouldWipe(store.written,apply(new Map(store.written),changes))) return {ok:false,refused:true};
+        next = apply(store.written,changes);
+      } else {
+        next = records(state,opts.catalogue);
+        if (!opts.allowEmpty && wouldWipe(store.written,next)) return {ok:false,refused:true};
+        changes = diff(store.written,next);
+        store.list = state.pieces;
+        store.count = state.pieces.length;
+        store.trash = state.trash;
+        store.deleted = state.trash?.length;
+      }
+    } catch (e) { return { ok:false,error:e }; }
     if (store.kind === "local") {
       const text = JSON.stringify(state);
       if (text === store.legacyText) return { ok: true, wrote: 0 };
@@ -325,7 +397,7 @@
     }
     // Each transaction includes all outstanding keys. A newer edit or deletion
     // supersedes the earlier value, including when the previous write failed.
-    remember(store, diff(store.written, next));
+    remember(store, changes);
     store.written = next;
     if (!store.unconfirmed.size) return { ok: true, wrote: 0, done: Promise.resolve() };
     const ops = outstanding(store);
@@ -392,7 +464,7 @@
     try {
       if (store.kind === "indexeddb" && navigator.storage && navigator.storage.estimate) {
         const e = await navigator.storage.estimate();
-        if (e && e.quota) out.quota = e.quota;
+        if (e && e.quota) { out.quota = e.quota; out.originUsed = e.usage || 0; }
       }
       if (navigator.storage && navigator.storage.persisted) out.kept = await navigator.storage.persisted();
     } catch (e) { /* not known */ }
@@ -426,7 +498,7 @@
 
   return {
     LEGACY_KEY, PENDING_KEY, UNREADABLE_KEY, COPIES_KEPT, COPY_EVERY_MS,
-    records, diff, join, apply, textSize, wouldWipe, addCopy, sizeLabel, recordBytes,
+    summary, encoded, decode, activate, records, diff, join, apply, textSize, wouldWipe, addCopy, sizeLabel, recordBytes,
     open, save, noteMoved, flushOnClose, onOtherWindow, keep, usage, copies, maybeCopy, dropCopies,
   };
 });
