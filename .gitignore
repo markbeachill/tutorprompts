@@ -5,6 +5,9 @@ desktop/dist/
 /UI review/
 /Reply test kit/
 /dist/prompt-diffs/
+# Prompt test kit: results and personal settings stay on this computer
+/Prompt test results/
+/tools/prompt-tests/prompt-tests.ini
 ~$*
 
 # Personal Draft Desk backups: kept on this computer only, never in this public repo

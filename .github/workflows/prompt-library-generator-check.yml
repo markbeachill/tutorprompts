@@ -59,6 +59,8 @@ jobs:
           node src/draft-desk/test-release.mjs
           node tools/ui-review/run.mjs --check
           node tools/reply-test-kit/run.mjs --check
+          node tools/prompt-tests/run.mjs --check
+          node tools/prompt-tests/test.mjs
 
       - name: Check desktop app web files
         run: |

@@ -22,6 +22,7 @@ The core tests simulate failed and overlapping writes, including retrying unchan
 | `node src/draft-desk/test-ui.mjs` | Screen rules: simple view table, ribbon rules, names, dark colours, the intro and guide pages, fonts, guide pictures | a second | `NN Draft Desk screen tests passed.` |
 | `node src/draft-desk/test-release.mjs` | The version, the changelog rules and the installer links | a second | `Draft Desk X.Y.Z release … passed` |
 | `node tools/reply-test-kit/run.mjs` | Reads every registered AI reply with Draft Desk's readers, saves the run and compares it with the last (`--check` in CI; `add <file> …` registers a reply) | seconds | a table, and `Reply test kit/runs/…json` |
+| `node tools/prompt-tests/run.mjs --check` | Prompt test kit: the cards, sources and built prompts agree (no AI calls; CI runs it, and `tools/prompt-tests/test.mjs`). Without `--check` it sends the test cards to real models within a budget: see `tools/prompt-tests/AI-INSTRUCTIONS.md` | seconds | `Prompt test kit: OK.` |
 | `python scripts/library_fingerprint.py` | Checks the prompt libraries are byte-for-byte unchanged | seconds | `Library outputs unchanged (300 files).` |
 | `node tools/ui-review/run.mjs` | 29 screens and 15 working checkpoints at four sizes, Steadiness and the offline gallery | varies by browser | `UI review/index.html` |
 | `node tools/ui-review/run.mjs laptop W` | Restore six fictional assignments and check the working journeys, including W6–W10 for Corrections | varies by browser | the Working review view and `UI review/fictional-student.zip` |
@@ -45,6 +46,7 @@ The core tests simulate failed and overlapping writes, including retrying unchan
 | changed any Draft Desk code | `test-core.mjs`, `test-ui.mjs`, and `library_fingerprint.py` before and after |
 | changed saving, backups or the draft file (`js/store.js`, `js/zip.js`) | `test-core.mjs` and `node src/draft-desk/test-storage-browser.mjs` |
 | changed how replies are read (`core.js`, `sentences.js`, `review.js`) or got a real reply from a new chat or model | `node tools/reply-test-kit/run.mjs` (register the reply first with `add`), then `--compare` |
+| changed a prompt (library or Draft Desk) and rebuilt | `node tools/prompt-tests/run.mjs --check`; on your computer, a prompt test run (changed prompts go first) |
 | changed what a screen looks like | the UI review for that screen (`node tools/ui-review/run.mjs laptop D4`, and `dark D4`), then look at it and at the Steadiness view |
 | added a screen | a `catalog.json` entry (next free id in its group), then the review for it |
 | added a button, ribbon group or Settings section | give it a `data-feature` row in `js/features.js`, follow the ribbon rules and the names table (`project-docs/draft-desk.md`), then `test-ui.mjs` |
