@@ -437,7 +437,7 @@ The desktop userData directory holds libraries.json (last and recent libraries),
 
 A switch saves the source, completes configured backups, opens a second window with the target session and waits for the first confirmed write before retiring the original. Check the database identity against the marker before saving. Settings and theme follow the user during a switch, except for the backup destination. The desktop connection uses the existing credential store. Save library as and Open backup as new library copy active drafts with their histories. They omit trash and leave the source intact. Normal Restore still adds drafts to the current collection. The website retains one browser store.
 
-Run node src/draft-desk/test-libraries.cjs for filesystem and simulated window tests. The desktop smoke test creates, backs up and reopens a named library in a temporary profile.
+See [Desktop library testing](draft-desk-tasks.md#desktop-library-testing) for the reasons behind this change, evidence from the first implementation, repeatable tests and Windows release checks.
 
 ## Saving
 
