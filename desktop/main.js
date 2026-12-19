@@ -344,6 +344,8 @@ function backupFolder(sender) {
     return config.folder || "";
   } catch {return "";}
 }
+// How long closing waits for the automatic backup before offering to close without it.
+const CLOSE_BACKUP_WAIT = 60000;
 function closeAfterBackup(win) {
   const sender=win.webContents;
   let waiting=false,finished=false;
@@ -354,9 +356,29 @@ function closeAfterBackup(win) {
     waiting=true;
     win.setEnabled(false);
     sender.send("dd-backup:closing");
+    wait();
   });
+  // A page that stops answering without crashing must not leave a window that cannot close.
+  let timer=null;
+  function wait(){
+    clearTimeout(timer);
+    timer=setTimeout(async()=>{
+      if(!waiting || finished || win.isDestroyed())return;
+      win.setEnabled(true);
+      const result=await dialog.showMessageBox(win,{type:"warning",message:"The automatic backup is taking a long time",
+        detail:"Draft Desk is still writing the backup. You can keep waiting, or close now and keep the last backup.",
+        buttons:["Keep waiting","Close without a backup"],cancelId:0});
+      if(!waiting || finished || win.isDestroyed())return;
+      if(!result.response){win.setEnabled(false);wait();return;}
+      finished=true;
+      streams.get(sender)?.abort().catch(()=>{});
+      streams.delete(sender);
+      win.close();
+    },CLOSE_BACKUP_WAIT);
+  }
   async function complete(e,error){
     if(e.sender!==sender || !waiting || win.isDestroyed())return;
+    clearTimeout(timer);
     win.setEnabled(true);
     if(error){
       const result=await dialog.showMessageBox(win,{type:"warning",message:"Automatic backup failed",
@@ -375,7 +397,7 @@ function closeAfterBackup(win) {
   }
   sender.on("render-process-gone",cleanup);
   sender.on("did-start-navigation",(_e,_url,inPlace,main)=>{if(main&&!inPlace)cleanup();});
-  win.once("closed",()=>{ipcMain.off("dd-backup:closed",complete);cleanup();});
+  win.once("closed",()=>{clearTimeout(timer);ipcMain.off("dd-backup:closed",complete);cleanup();});
 }
 ipcMain.on("dd-backup:ready",e=>ready.add(e.sender));
 ipcMain.handle("dd-backup:begin",async e=>{
