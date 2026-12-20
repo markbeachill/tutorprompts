@@ -186,7 +186,9 @@ test("Help opens the guide (F1 too), Check for new versions and About", () => {
   assert.match(app, /id="dd-about"[\s\S]*id="dd-check-btn"[\s\S]*data-dd-changes[\s\S]*Made with/);
   const main = read("desktop/main.js");
   assert.match(main, /dd-app:check-version/);
-  assert.match(main, /About Draft Desk", click: \(\) => sendToPage\("dd-menu:about"\)/);
+  assert.equal(JSON.parse(read("desktop/display-name.json")), "Draft Desktop");
+  assert.ok(main.includes('const displayName = require("./display-name.json")'));
+  assert.match(main, /About \$\{displayName\}\x60, click: \(\) => sendToPage\("dd-menu:about"\)/);
 });
 test("every data-icon has a drawing, and every large ribbon button has one", () => {
   const I = require(join(dd, "js/icons.js"));
