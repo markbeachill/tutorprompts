@@ -146,6 +146,7 @@ def render_outputs(spec: AuditSpec, version: str, base: Path) -> list[Path]:
             for filename in sorted(spec.files):
                 latest_path = latest_dir / filename
                 info = zipfile.ZipInfo(filename, FIXED_ZIP_TIME)
+                info.create_system = 3
                 info.compress_type = zipfile.ZIP_DEFLATED
                 zf.writestr(info, latest_path.read_bytes())
         written.append(zip_path)
