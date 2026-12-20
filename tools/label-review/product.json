@@ -1,0 +1,23 @@
+{
+  "product": "tutor",
+  "title": "TutorPrompts",
+  "site": "docs",
+  "ui": "docs/draft-desk",
+  "catalogue": "docs/draft-desk/js/catalogue.js",
+  "bundle": "docs/prompt-libraries/app/app_prompts.js",
+  "engine": "desk",
+  "sources": [
+    "docs/index.html",
+    "docs/draft-desk/app.html",
+    "docs/draft-desk/js/app.js",
+    "desktop/main.js",
+    "docs/draft-desk/index.html",
+    "docs/draft-desk/js/features.js",
+    "docs/draft-desk/js/connect.js",
+    "scripts/build_site_pages.py"
+  ],
+  "rebuild": "python scripts/build_site_pages.py",
+  "topic": "Access to study spaces",
+  "text": "The library stay open until eight. The last bus leaves at six.",
+  "reply": "What does the bus timetable mean for students who need the library?"
+}

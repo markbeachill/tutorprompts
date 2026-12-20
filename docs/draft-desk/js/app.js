@@ -4252,7 +4252,7 @@
     card.mistakes.forEach((m, i) => {
       const item = el("div", "dd-mi", mistakeInfoHtml(m, i));
       if (explainTool) {
-        const b = el("button", "dd-btn dd-btn-small dd-mi-explain", "Explain this mistake more");
+        const b = el("button", "dd-btn dd-btn-small dd-mi-explain", explainTool.title);
         b.type = "button";
         b.title = "Copies a prompt for your AI chat: a short lesson on this mistake, with practice";
         const st = el("p", "dd-rv-msg");

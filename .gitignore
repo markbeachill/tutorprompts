@@ -12,3 +12,6 @@ desktop/dist/
 
 # Personal Draft Desk backups: kept on this computer only, never in this public repo
 /mb/
+
+/Label review/
+/tools/label-review/node_modules/
