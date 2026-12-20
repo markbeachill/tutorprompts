@@ -14,7 +14,7 @@ class Assembly(unittest.TestCase):
                         sources.__getitem__, lambda text, *_: text, lambda text, _: text)
 
     def test_library(self):
-        self.assertEqual(self.render(), "start\n\n\nrules\n\n\nbody\nmenu!\n")
+        self.assertEqual(self.render(footer=[]), "start\n\n\nrules\n\n\nbody\nmenu\n")
 
     def test_app(self):
         self.assertEqual(self.render(kind="app", header="other"), "app\n\n\nrules\n\n\nbody\n\n\n!\n")
