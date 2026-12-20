@@ -45,3 +45,7 @@ If you have no prior context and are asked to update or build the repository:
 6. Run `python scripts/run_generator_checks.py --build-first` before packaging.
 
 Do not treat `tool-history/` or `roadmaps/` as current instructions unless the user explicitly asks you to implement something from them.
+
+[Shared assembly and recipe guide](shared-assembly.md)
+
+[Shared desktop infrastructure](desktop-platform.md)

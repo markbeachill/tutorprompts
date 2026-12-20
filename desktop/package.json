@@ -37,6 +37,7 @@
     },
     "files": [
       "main.js",
+      "desktop-shell.js",
       "preload.js",
       "ai-bridge.js",
       "safe-write.js",
