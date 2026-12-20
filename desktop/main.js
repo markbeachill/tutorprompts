@@ -9,7 +9,7 @@ const { app, BrowserWindow, Menu, protocol, net, shell, session, nativeTheme, ip
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { pathToFileURL } = require("node:url");
+const platform = require("./desktop-shell");
 const aiBridge = require("./ai-bridge");
 
 const SITE = "https://markbeachill.github.io/tutorprompts/";
@@ -30,17 +30,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 }
 
-function serveWebFiles(handler) {
-  handler.handle("app", (request) => {
-    const url = new URL(request.url);
-    const rel = decodeURIComponent(url.pathname).replace(/^\/+/, "");
-    const file = path.normalize(path.join(WEB_ROOT, rel));
-    if (!file.startsWith(WEB_ROOT + path.sep)) {
-      return new Response("Not found", { status: 404 });
-    }
-    return net.fetch(pathToFileURL(file).toString());
-  });
-}
+const serveWebFiles = handler => platform.serveWebFiles(handler, WEB_ROOT, net);
 
 // A link inside the app that leaves app.html (the About link, the download page)
 // opens the matching page of the website in the student's own browser.
@@ -92,23 +82,8 @@ function buildContextMenu(win, params) {
 }
 
 function createWindow(ses) {
-  const win = new BrowserWindow({
-    width: 1280,
-    height: 860,
-    minWidth: 900,
-    minHeight: 600,
-    title: "Draft Desk",
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#15191e" : "#ffffff",
-    show: false,
-    webPreferences: {
-      session: ses,
-      preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-      spellcheck: true,
-    },
-  });
+  const win = platform.createWindow({ BrowserWindow, nativeTheme, ses,
+    title: "Draft Desk", preload: path.join(__dirname, "preload.js") });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     const ext = toExternal(url);
