@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "product": "tutor",
+  "defaultLocale": "en-GB",
+  "apps": {
+    "tutor-web": {
+      "default": "tutor",
+      "libraries": [
+        "tutor"
+      ],
+      "labels": {
+        "en-GB": {
+          "app-name": "Draft Desk"
+        }
+      }
+    },
+    "tutor-desktop": {
+      "default": "tutor",
+      "libraries": [
+        "tutor"
+      ],
+      "labels": {
+        "en-GB": {
+          "app-name": "Draft Desktop"
+        }
+      }
+    }
+  },
+  "libraries": {
+    "tutor": {
+      "tools": {
+        "wt3": {
+          "code": "WT3"
+        },
+        "wt3-p": {
+          "code": "WT3-P"
+        },
+        "wt4": {
+          "code": "WT4"
+        },
+        "wt4-s": {
+          "code": "WT4-S"
+        },
+        "wt2": {
+          "code": "WT2"
+        },
+        "wt6": {
+          "code": "WT6"
+        },
+        "wt9": {
+          "code": "WT9"
+        },
+        "wt10": {
+          "code": "WT10"
+        },
+        "st2": {
+          "code": "ST2"
+        },
+        "st1": {
+          "code": "ST1"
+        },
+        "st3": {
+          "code": "ST3"
+        },
+        "st4": {
+          "code": "ST4"
+        },
+        "at2": {
+          "code": "AT2"
+        },
+        "at3": {
+          "code": "AT3"
+        },
+        "at4": {
+          "code": "AT4"
+        },
+        "at5": {
+          "code": "AT5"
+        },
+        "at6": {
+          "code": "AT6"
+        },
+        "at7": {
+          "code": "AT7"
+        },
+        "at9": {
+          "code": "AT9"
+        },
+        "at10": {
+          "code": "AT10"
+        },
+        "rp2": {
+          "code": "RP2"
+        },
+        "rp3": {
+          "code": "RP3"
+        },
+        "wt5-e": {
+          "code": "WT5-E"
+        }
+      },
+      "labels": {
+        "en-GB": {
+          "library-name": "TutorPrompts"
+        }
+      }
+    }
+  },
+  "labels": {
+    "en-GB": {
+      "review": "Ask tutor",
+      "ai-role": "Tutor",
+      "user-role": "Student",
+      "document-name": "Assignment",
+      "feedback": "Feedback",
+      "tool.wt3.title": "Single Paragraph Analysis",
+      "tool.wt3-p.title": "Map my paragraph",
+      "tool.wt4.title": "Find My Mistakes",
+      "tool.wt4-s.title": "Find My Mistakes, sentence by sentence",
+      "tool.wt2.title": "Clarity Clinic",
+      "tool.wt6.title": "Style and Clarity Review",
+      "tool.wt9.title": "Flow and Coherence: The Running Subject",
+      "tool.wt10.title": "Learn Subjects: Parsing Your Own Sentences",
+      "tool.st2.title": "Whole-Work Structure Review",
+      "tool.st1.title": "Paragraph Structure Review Across a Whole Draft",
+      "tool.st3.title": "Expert Meaning Review",
+      "tool.st4.title": "Reverse Outline Mapper",
+      "tool.at2.title": "Argument Map",
+      "tool.at3.title": "Descriptive vs Analytical Check",
+      "tool.at4.title": "Evidence Gap Checker",
+      "tool.at5.title": "Concept Clarity Checker",
+      "tool.at6.title": "Literature Use Checker",
+      "tool.at7.title": "Counterargument and Limitations Checker",
+      "tool.at9.title": "Critical Opponent Review",
+      "tool.at10.title": "Socratic Tutor",
+      "tool.rp2.title": "Methodology Fit Checker",
+      "tool.rp3.title": "Critical Research Supervisor Review",
+      "tool.wt5-e.title": "Explain this mistake"
+    }
+  }
+}

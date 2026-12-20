@@ -1,7 +1,7 @@
 {
   "name": "draft-desk",
   "productName": "Draft Desk",
-  "version": "0.24.2",
+  "version": "0.25.0",
   "description": "Draft Desk from the AI Personal Tutor Toolkit: write, ask your own AI chat for tutor feedback, and revise with the feedback beside your draft.",
   "author": "AI Personal Tutor Toolkit",
   "license": "UNLICENSED",
@@ -37,6 +37,7 @@
     },
     "files": [
       "main.js",
+      "display-name.json",
       "desktop-shell.js",
       "preload.js",
       "ai-bridge.js",
@@ -63,7 +64,7 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Draft Desk"
+      "shortcutName": "Draft Desktop"
     },
     "mac": {
       "category": "public.app-category.education",

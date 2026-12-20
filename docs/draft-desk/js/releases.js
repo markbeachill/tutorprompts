@@ -9,6 +9,14 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.25.0", tag: "desktop-v0.25.0", date: "20 December 2026", minor: false,
+    headline: "Recognise your writing tools in Draft Desk and Draft Desktop",
+    changes: [
+      "The installed app is called Draft Desktop. Your existing drafts and libraries stay in their usual location.",
+      "Tool names come from one catalogue. Choose Explain this mistake on an individual finding to practise it.",
+    ],
+  },
+  {
     version: "0.24.2", tag: "desktop-v0.24.2", date: "19 December 2026", minor: true,
     headline: "Minor updates: conversations stay readable in a small window",
     changes: [

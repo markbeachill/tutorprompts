@@ -39,6 +39,8 @@ on:
       - '!docs/prompt-libraries/app/archive/**'
       - '.github/workflows/build-desktop.yml'
   push:
+    branches: [main]
+    paths: ['desktop/RELEASE']
     tags:
       - 'desktop-v*'
 
@@ -121,7 +123,7 @@ jobs:
   release:
     name: Attach installers to the release
     needs: build
-    if: github.event_name != 'pull_request' && (github.event.release.tag_name || inputs.release_tag || startsWith(github.ref, 'refs/tags/desktop-v'))
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' && github.event_name == 'push' || github.event.release.tag_name || inputs.release_tag || startsWith(github.ref, 'refs/tags/desktop-v'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -134,7 +136,20 @@ jobs:
           path: installers
           merge-multiple: true
 
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: source
+      - name: Publish a new desktop version from main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          version=$(cat source/desktop/RELEASE)
+          test "$version" = "$(node -p "require('./source/desktop/package.json').version")"
+          test -s "installers/Draft-Desk-$version-win-x64.exe"
+          test -s "installers/Draft-Desk-$version-linux-x86_64.AppImage"
+          gh release create "desktop-v$version" installers/* --target "$GITHUB_SHA" --title "Draft Desktop $version" --notes "Consistent tool names across the editor and website. Windows and Linux builds are unsigned. Existing drafts and libraries use the same profile. https://markbeachill.github.io/tutorprompts/draft-desk/"
       - name: Create the release if it does not exist yet
+        if: env.RELEASE_TAG != ''
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             echo "Release $RELEASE_TAG exists: attaching installers to it."
@@ -147,11 +162,13 @@ jobs:
           fi
 
       - name: Attach installers
+        if: env.RELEASE_TAG != ''
         run: |
           ls -l installers
           gh release upload "$RELEASE_TAG" installers/* --clobber
 
       - name: Add download notes to the release
+        if: env.RELEASE_TAG != ''
         run: |
           if gh release view "$RELEASE_TAG" --json body --jq .body | grep -q "Which file do I need"; then
             exit 0

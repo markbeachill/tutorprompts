@@ -5,6 +5,7 @@
 // ai-bridge.js sends the prompt to that AI service only, and only to the hosts ai.js lists.
 "use strict";
 
+const displayName = require("./display-name.json");
 const { app, BrowserWindow, Menu, protocol, net, shell, session, nativeTheme, ipcMain, dialog } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -83,7 +84,7 @@ function buildContextMenu(win, params) {
 
 function createWindow(ses) {
   const win = platform.createWindow({ BrowserWindow, nativeTheme, ses,
-    title: "Draft Desk", preload: path.join(__dirname, "preload.js") });
+    title: displayName, preload: path.join(__dirname, "preload.js") });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     const ext = toExternal(url);
@@ -281,13 +282,13 @@ ipcMain.handle("dd-lib:open",async(e,{action,id,name,settings,theme})=>{
     let next;
     if(action==="recent")next=libraries.recent(id);
     else if(action==="open"){
-      const chosen=await pick({title:"Open a Draft Desk library folder",properties:["openDirectory"]});
+      const chosen=await pick({title:`Open a ${displayName} library folder`,properties:["openDirectory"]});
       if(!chosen)return false;
       next=libraries.open(chosen);
     } else if(["create","backup","copy"].includes(action)){
       if(action==="backup"){
         const file=await pick({title:"Open backup as a new library",properties:["openFile"],
-          filters:[{name:"Draft Desk backups",extensions:["zip","json"]}]});
+          filters:[{name:`${displayName} backups`,extensions:["zip","json"]}]});
         if(!file)return false;
         init.drafts=[];
         const archive=require("./web/draft-desk/js/archive.js");
@@ -341,7 +342,7 @@ function closeAfterBackup(win) {
       if(!waiting || finished || win.isDestroyed())return;
       win.setEnabled(true);
       const result=await dialog.showMessageBox(win,{type:"warning",message:"The automatic backup is taking a long time",
-        detail:"Draft Desk is still writing the backup. You can keep waiting, or close now and keep the last backup.",
+        detail:`${displayName} is still writing the backup. You can keep waiting, or close now and keep the last backup.`,
         buttons:["Keep waiting","Close without a backup"],cancelId:0});
       if(!waiting || finished || win.isDestroyed())return;
       if(!result.response){win.setEnabled(false);wait();return;}
@@ -357,7 +358,7 @@ function closeAfterBackup(win) {
     win.setEnabled(true);
     if(error){
       const result=await dialog.showMessageBox(win,{type:"warning",message:"Automatic backup failed",
-        detail:String(error),buttons:["Keep Draft Desk open","Close without a backup"],cancelId:0});
+        detail:String(error),buttons:[`Keep ${displayName} open`,"Close without a backup"],cancelId:0});
       if(!result.response){waiting=false;return;}
     }
     finished=true;
@@ -392,7 +393,7 @@ ipcMain.handle("dd-backup:abort",async e=>{
 });
 ipcMain.handle("dd-backup:choose", async (e) => {
   const win = BrowserWindow.fromWebContents(e.sender);
-  const r = await dialog.showOpenDialog(win, { title: "Choose a folder for Draft Desk backups", properties: ["openDirectory", "createDirectory"] });
+  const r = await dialog.showOpenDialog(win, { title: `Choose a folder for ${displayName} backups`, properties: ["openDirectory", "createDirectory"] });
   if (r.canceled || !r.filePaths[0]) return "";
   writeFileSafe(folderFile(e.sender), JSON.stringify({ folder: r.filePaths[0] }));
   return r.filePaths[0];
@@ -439,13 +440,13 @@ function buildAppMenu() {
     {
       role: "help",
       submenu: [
-        { label: "How to use Draft Desk (F1)", click: () => sendToPage("dd-menu:guide") },
+        { label: `How to use ${displayName} (F1)`, click: () => sendToPage("dd-menu:guide") },
         { label: "Check for new versions…", click: () => sendToPage("dd-menu:check") },
         { type: "separator" },
-        { label: "Draft Desk website", click: () => shell.openExternal(SITE + "draft-desk/") },
+        { label: `${displayName} website`, click: () => shell.openExternal(SITE + "draft-desk/") },
         { label: "AI Personal Tutor Toolkit website", click: () => shell.openExternal(SITE) },
         { type: "separator" },
-        { label: "About Draft Desk", click: () => sendToPage("dd-menu:about") },
+        { label: `About ${displayName}`, click: () => sendToPage("dd-menu:about") },
       ],
     },
   ];
@@ -466,12 +467,12 @@ app.whenReady().then(() => {
   buildAppMenu();
   launch().then(()=>SMOKE && smokeCheck(activeWindow)).catch(e=>{
     if(SMOKE){console.error("Draft Desk smoke test FAILED: "+e.message);app.exit(1);return;}
-    dialog.showErrorBox("Could not open Draft Desk",e.message);
+    dialog.showErrorBox(`Could not open ${displayName}`,e.message);
     app.quit();
   });
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) launch().catch(e=>{dialog.showErrorBox("Could not open Draft Desk",e.message);app.quit();});
+    if (BrowserWindow.getAllWindows().length === 0) launch().catch(e=>{dialog.showErrorBox(`Could not open ${displayName}`,e.message);app.quit();});
   });
 });
 
