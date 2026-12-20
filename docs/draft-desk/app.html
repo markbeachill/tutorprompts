@@ -13,7 +13,7 @@
 
 <!-- Top bar: the draft, its version and the few actions used all the time. -->
 <header class="dd-bar">
-  <strong class="dd-home-name">Draft Desk</strong>
+  <strong data-label="app-name" class="dd-home-name">Draft Desk</strong>
   <button class="dd-btn dd-btn-quiet" id="dd-drafts-btn" type="button" data-icon="back" title="All your drafts">All drafts</button>
   <label class="dd-sr" for="dd-piece-title">Title of this draft</label>
   <input class="dd-title" id="dd-piece-title" type="text" maxlength="120" placeholder="Title of this draft"/>
@@ -46,7 +46,7 @@
   <div class="dd-tabs" role="tablist" aria-label="Draft Desk tabs">
     <button class="dd-tab" role="tab" data-feature="tab-file" id="dd-tab-file" aria-selected="false" type="button" tabindex="-1">File</button>
     <button class="dd-tab" role="tab" data-feature="tab-draft" id="dd-tab-draft" aria-selected="true" type="button">Write</button>
-    <button class="dd-tab" role="tab" data-feature="tab-ask" id="dd-tab-ask" aria-controls="dd-panel-ask" aria-selected="false" type="button" tabindex="-1">Ask tutor</button>
+    <button class="dd-tab" role="tab" data-feature="tab-ask" data-label="review" id="dd-tab-ask" aria-controls="dd-panel-ask" aria-selected="false" type="button" tabindex="-1">Ask tutor</button>
     <button class="dd-tab" role="tab" data-feature="tab-paste" id="dd-tab-paste" aria-controls="dd-paste-page" aria-selected="false" type="button" tabindex="-1">Paste reply</button>
     <button class="dd-tab" role="tab" data-feature="tab-feedback" id="dd-tab-feedback" aria-controls="dd-panel-feedback" aria-selected="false" type="button" tabindex="-1">Feedback <span class="dd-badge" id="dd-feedback-count"></span></button>
 
@@ -892,6 +892,9 @@
 <script src="js/archive.js"></script>
 <script src="js/features.js"></script>
 <script src="js/icons.js"></script>
+<script src="js/product-labels.js"></script>
+<script src="js/catalogue.js"></script>
+<script src="js/identity.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

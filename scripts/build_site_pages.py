@@ -1024,6 +1024,17 @@ def build_plan(root: Path = ROOT) -> list[WritePlan]:
     css_path = docs / "style.css"
     if css_path.exists():
         planned[css_path] = normalise_css(css_path.read_text(encoding="utf-8", errors="ignore"))
+    from check_labels import apps
+    web = apps["tutor-web"]["labels"]
+    desktop = apps["tutor-desktop"]["labels"]
+    desk = docs / "draft-desk"
+    planned[desk / "js/catalogue.js"] = "window.PRODUCT_CATALOGUE = " + json.dumps(apps, ensure_ascii=False, indent=2) + ";\n"
+    page = desk / "index.html"
+    content = planned.get(page, page.read_text(encoding="utf8"))
+    for anchor, title in [('href="app.html"', web["open-app"]), ('data-installer href="#desktop"', "Download " + desktop["app-name"])]:
+        content = re.sub(re.escape(anchor)+r'>[^<]*</a>', lambda _: anchor+'>'+html.escape(title)+'</a>', content)
+    planned[page] = content
+    planned[root / "desktop/display-name.json"] = json.dumps(desktop["app-name"], ensure_ascii=False)+"\n"
     return [WritePlan(path, text) for path, text in sorted(planned.items(), key=lambda item: item[0].as_posix())]
 
 

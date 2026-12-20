@@ -37,6 +37,7 @@
     },
     "files": [
       "main.js",
+      "display-name.json",
       "desktop-shell.js",
       "preload.js",
       "ai-bridge.js",
@@ -63,7 +64,7 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Draft Desk"
+      "shortcutName": "Draft Desktop"
     },
     "mac": {
       "category": "public.app-category.education",
