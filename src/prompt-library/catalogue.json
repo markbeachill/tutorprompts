@@ -1,0 +1,17 @@
+{
+  "name": "tutorprompts",
+  "layouts": {
+    "custom": {
+      "header": "pack-sections/composed/start.md",
+      "sections": [
+        "shared/01-global-rules.md",
+        "shared/05-help-system.md",
+        "shared/02-markdown-output-rules.md",
+        "pack-sections/composed/menu.md"
+      ],
+      "approved": [
+        "tutorprompts:style-clarity-review"
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "id": "style",
+  "profile": "tutorprompts",
+  "kind": "custom",
+  "include_tools": [
+    "WT6"
+  ]
+}
