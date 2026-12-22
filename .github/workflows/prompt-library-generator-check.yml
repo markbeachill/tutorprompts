@@ -96,3 +96,5 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
       - name: Test storage and recovery in Chromium
         run: node src/draft-desk/test-storage-browser.mjs
+      - name: Test Read aloud in Chromium
+        run: node src/draft-desk/test-read-aloud-browser.mjs

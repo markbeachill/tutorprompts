@@ -167,6 +167,14 @@
     return "This browser also has natural voices that sound like Word's Read Aloud. They are online: choose Better voices… under Voice.";
   }
 
+  /* How full to draw the bar while a voice gets ready, 0 to 1: how long it has taken against
+     how long it usually takes on this computer. It slows down rather than claim to be finished. */
+  function waitShare(elapsed, expected) {
+    if (!(expected > 0) || !(elapsed > 0)) return 0;
+    const x = elapsed / expected;
+    return x <= 1 ? 0.9 * x : 0.9 + 0.09 * (1 - Math.exp(1 - x));
+  }
+
   /* "Sentence 3 of 12 (paragraph 2)". */
   function where(list, i) {
     const u = list[i];
@@ -174,5 +182,5 @@
     return `Sentence ${i + 1} of ${list.length} (paragraph ${u.para})`;
   }
 
-  return { RATES, LANGS, BUILTIN, GROUPS, cleanRate, sayable, units, startAt, paragraphRange, builtinVoices, voiceChoices, pickVoice, voiceTip, where };
+  return { RATES, LANGS, BUILTIN, GROUPS, cleanRate, sayable, units, startAt, paragraphRange, builtinVoices, voiceChoices, pickVoice, voiceTip, waitShare, where };
 });

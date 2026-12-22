@@ -678,6 +678,16 @@ test("read aloud: voices on this computer and in the student's English come firs
   assert.equal(SP.cleanRate("1.2"), 1.2);
   assert.equal(SP.cleanRate(7), 1);
 });
+test("read aloud: the bar while a voice starts fills, slows down and never claims to be finished", () => {
+  assert.equal(SP.waitShare(500, 0), 0, "no estimate yet");
+  assert.equal(SP.waitShare(500, 1000), 0.45);
+  let last = 0;
+  for (let t = 100; t <= 20000; t += 100) {
+    const now = SP.waitShare(t, 1000);
+    assert.ok(now >= last && now < 1, String(t));
+    last = now;
+  }
+});
 test("read aloud: natural online voices, the built-in voice and the tip", () => {
   const voices = [
     { name: "Microsoft Hazel - English (United Kingdom)", lang: "en-GB", localService: true },

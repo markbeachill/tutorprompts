@@ -131,7 +131,20 @@
       pick.dispatchEvent(new Event("change"));
       if (!document.querySelector("dialog.dd-pop[open]")) throw Error("Better voices did not open");
     }
-    if (typeof action === "string" && action !== "trash" && action !== "better-voices" && !word && !reviewMode && !chatScene) {
+    if (action === "voice-starting") {
+      // The built-in voice, downloaded but still starting. The bar is held still for the picture.
+      Object.assign(window.DraftDeskBuiltinVoice, {
+        isDownloaded: async () => true, expect: () => 1, prefetch() {},
+        speak(text, { onStage }) { onStage("loading"); return { done: new Promise(() => {}), cancel() {} }; },
+      });
+      window.DraftDeskSpeech.waitShare = () => 0.4;
+      get("dd-settings-btn").click();
+      while (!get("dd-set-voice").value.startsWith("builtin:") && performance.now() < deadline) await wait(50);
+      document.querySelector("#dd-settings [data-close]").click();
+      get("dd-read-aloud").click();
+      if (get("dd-read-wait").hidden) throw Error("No progress while the voice starts");
+    }
+    if (typeof action === "string" && !["trash", "better-voices", "voice-starting"].includes(action) && !word && !reviewMode && !chatScene) {
       // "button#part": press the button, then show that part (for example a Settings section).
       const [button, part] = action.replace("dd-tool-WT9", "dd-tool-" + app.later).split("#");
       const target = button === "showHistory" ? document.querySelector('[data-act="showHistory"]') : get(button);

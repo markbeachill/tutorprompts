@@ -6,8 +6,11 @@
    and kept in the browser's Cache Storage; Remove deletes it again.
 
    window.DraftDeskBuiltinVoice = {supported, isDownloaded(), download(onProgress), remove(),
-   speak(text, {voice, rate}), prefetch(text, {voice, rate})}. speak returns {done, cancel}:
-   done resolves when the sentence has been read, or rejects with an Error. */
+   isReady(), expect(text), speak(text, {voice, rate, onStage}), prefetch(text, {voice, rate})}.
+   speak returns {done, cancel}: done resolves when the sentence has been read, or rejects with
+   an Error. onStage is told "loading" (the model is starting, once each time the app is opened),
+   "making" (the sentence's speech) and "playing". expect says about how many milliseconds
+   the wait for a sentence will be, from earlier waits on this computer (0: not known yet). */
 (function (root) {
   "use strict";
 
@@ -28,6 +31,34 @@
   const files = new Map(); // file → {loaded, total}
   const made = new Map(); // "voice|rate|text" → Promise<{audio, rate}>
   let audioCtx = null;
+  let ready = false; // the model has started
+  let loadFrom = 0; // when reading first asked for the model
+  let stage = null; // the onStage of the sentence being waited for
+  // How long this computer takes: {load: ms to start the model, perChar: ms to make a character}.
+  const PACE = "dd-voice-pace";
+
+  function pace() {
+    try {
+      const p = JSON.parse(root.localStorage.getItem(PACE)) || {};
+      return { load: Number(p.load) || 0, perChar: Number(p.perChar) || 0 };
+    } catch (e) {
+      return { load: 0, perChar: 0 };
+    }
+  }
+  function learn(name, ms) {
+    const p = pace();
+    p[name] = p[name] ? (p[name] + ms) / 2 : ms;
+    try {
+      root.localStorage.setItem(PACE, JSON.stringify(p));
+    } catch (e) {
+      /* the bar just stays without an estimate */
+    }
+  }
+  function expect(text) {
+    const p = pace();
+    if (!p.perChar || (!ready && !p.load)) return 0;
+    return (ready ? 0 : p.load) + p.perChar * String(text || "").length;
+  }
 
   function start() {
     if (worker) return worker;
@@ -45,11 +76,19 @@
           }
           onProgress({ loaded, total });
         }
+      } else if (m.type === "starting") {
+        if (onProgress) onProgress({ starting: true });
       } else if (m.type === "ready") {
+        ready = true;
+        if (loadFrom) learn("load", performance.now() - loadFrom);
+        loadFrom = 0;
+        if (stage) stage("making");
         loadWaiters.forEach((w) => w.resolve());
         loadWaiters = [];
       } else if (m.type === "audio" && waiting.has(m.id)) {
-        waiting.get(m.id).resolve({ audio: m.audio, rate: m.rate });
+        const w = waiting.get(m.id);
+        if (m.ms && w.chars) learn("perChar", m.ms / w.chars);
+        w.resolve({ audio: m.audio, rate: m.rate });
         waiting.delete(m.id);
       } else if (m.type === "error") {
         const err = new Error(m.message || "The built-in voice did not work");
@@ -69,6 +108,8 @@
       waiting.forEach((w) => w.reject(err));
       waiting.clear();
       worker = null;
+      ready = false;
+      loadFrom = 0;
     };
     return worker;
   }
@@ -98,6 +139,9 @@
   async function remove() {
     if (worker) worker.terminate();
     worker = null;
+    ready = false;
+    loadFrom = 0;
+    waiting.clear();
     made.clear();
     for (const name of CACHES) {
       try {
@@ -113,7 +157,9 @@
     if (!made.has(key)) {
       const p = new Promise((resolve, reject) => {
         const id = nextId++;
-        waiting.set(id, { resolve, reject });
+        waiting.set(id, { resolve, reject, chars: text.length });
+        // Not timed while the model is being downloaded.
+        if (!ready && !loadFrom && !loadWaiters.length) loadFrom = performance.now();
         start().postMessage({ type: "say", id, text, voice: opts.voice, speed: opts.rate });
       });
       p.catch(() => made.delete(key));
@@ -133,6 +179,9 @@
     let source = null;
     let cancelled = false;
     let finish = null;
+    const tell = (name) => opts.onStage && !cancelled && opts.onStage(name);
+    stage = tell;
+    tell(ready ? "making" : "loading");
     const done = new Promise((resolve, reject) => {
       finish = resolve;
       make(text, opts).then(({ audio, rate }) => {
@@ -147,12 +196,15 @@
         source.connect(audioCtx.destination);
         source.onended = () => resolve();
         source.start();
+        if (stage === tell) stage = null;
+        tell("playing");
       }, reject);
     });
     return {
       done,
       cancel() {
         cancelled = true;
+        if (stage === tell) stage = null;
         if (source) {
           source.onended = null;
           try {
@@ -166,5 +218,5 @@
     };
   }
 
-  root.DraftDeskBuiltinVoice = { supported, isDownloaded, download, remove, speak, prefetch };
+  root.DraftDeskBuiltinVoice = { supported, isDownloaded, download, remove, isReady: () => ready, expect, speak, prefetch };
 })(typeof self !== "undefined" ? self : this);

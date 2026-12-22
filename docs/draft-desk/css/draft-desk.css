@@ -861,10 +861,16 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-voices h3 { margin: .3rem 0 .2rem; font-size: 1rem; }
 .dd-voices p { margin: .35rem 0; }
 .dd-voices-tag { font-weight: normal; font-size: .82rem; color: var(--muted); margin-left: .35rem; }
+#dd-set-voice-note:empty { display: none; }
+.dd-fb-hear { min-width: 6.4em; justify-content: center; }
 .dd-voices-state:empty { display: none; }
 .dd-reader-where { font-size: 0.84rem; color: var(--muted); }
 .dd-reader-line { font-size: 0.84rem; }
 .dd-reader-note { color: var(--warn-ink); }
+.dd-reader-wait { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.dd-reader-wait[hidden] { display: none; }
+.dd-reader-wait progress { width: 9em; height: 0.7em; accent-color: var(--accent); }
+.dd-spin { flex: none; width: 1em; height: 1em; border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: dd-spin 0.8s linear infinite; }
 .dd-reading {
   flex: 1; min-height: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 8px;

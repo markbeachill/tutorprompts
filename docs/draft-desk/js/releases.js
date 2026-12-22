@@ -9,6 +9,15 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.27.0", tag: "desktop-v0.27.0", date: "22 December 2026", minor: false,
+    headline: "Hear the tutor's feedback read aloud",
+    changes: [
+      "Every reply under Feedback has a Play button that reads it to you. Press Pause to stop, and Play to carry on.",
+      "Settings has a Read aloud section, near the top, for the voice, the speed and downloading the built-in voice.",
+      "While a built-in voice gets ready, Read aloud shows that it is working, with a bar that fills once Draft Desk knows how long your computer takes.",
+    ],
+  },
+  {
     version: "0.26.1", tag: "desktop-v0.26.1", date: "22 December 2026", minor: true,
     headline: "Minor updates: shorter feedback at GCSE level",
     changes: [
