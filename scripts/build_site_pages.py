@@ -586,7 +586,7 @@ def footer_html(prefix: str) -> str:
         '<a href="https://markbeachill.github.io/sports-reporter-tools/">Sports Reporter</a> | '
         '<a href="'
         + prefix
-        + 'family/">Compare them</a></p></div></footer>'
+        + 'family/">Compare</a></p></div></footer>'
     )
 
 
