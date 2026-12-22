@@ -765,14 +765,15 @@ test("levels: ids, older names and the LEVEL line", () => {
   for (const l of C.LEVELS) {
     assert.equal(C.levelId(l.id), l.id);
     assert.equal(C.levelId(l.label), l.id);
-    assert.ok(l.about && !/\n/.test(l.about), l.id);
+    assert.ok(l.about && !/\n/.test(l.about + (l.pitch || "")), l.id);
   }
   // Names saved by older versions of Draft Desk, and the practice drafts' levels.
   const old = { GCSE: "gcse", "A level": "alevel", "First-year undergraduate": "university", "Later undergraduate": "university", "Master's": "postgraduate", Workplace: "work", Other: "writer", "": "", "Not a level": "" };
   for (const [k, v] of Object.entries(old)) assert.equal(C.levelId(k), v, k);
   for (const d of PR.DRAFTS) assert.ok(C.levelId(d.level), d.id);
   assert.equal(C.levelLabel("gcse"), "School, age 14 to 16 (GCSE)");
-  assert.equal(C.levelLine("GCSE"), "School, age 14 to 16 (GCSE). Pitch the feedback for this level: Plain words, two or three main points only.");
+  assert.equal(C.levelLine("GCSE"), "School, age 14 to 16 (GCSE). Pitch the feedback for this level: Plain words. Give only the two or three points that matter most, even where the tool asks for more: shorten its tables, lists and questions to fit. Do not ask for citations unless the brief does. In Find My Mistakes, still list every mistake.");
+  assert.equal(C.levelLine("alevel"), "School, age 16 to 18 (A level). Pitch the feedback for this level: Argument and evidence, with terms explained.");
   assert.equal(C.buildFillValues({ settings: {} }).LEVEL, "not given");
   assert.equal(C.buildFillValues({ settings: { level: "Night school" } }).LEVEL, "Night school");
 });

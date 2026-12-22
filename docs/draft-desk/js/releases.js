@@ -9,6 +9,13 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.26.1", tag: "desktop-v0.26.1", date: "22 December 2026", minor: true,
+    headline: "Minor updates: shorter feedback at GCSE level",
+    changes: [
+      "At the GCSE level, the tutor is now asked to keep to the two or three points that matter most, even in tools that usually give long lists. Find My Mistakes still lists every mistake.",
+    ],
+  },
+  {
     version: "0.26.0", tag: "desktop-v0.26.0", date: "22 December 2026", minor: false,
     headline: "Help with choosing how to use AI",
     changes: [

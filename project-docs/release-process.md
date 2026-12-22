@@ -21,7 +21,7 @@ testing_pack_version: X.Y.Z
 
 ## Normal release build
 
-Before you start: add the two test cards waiting in [`test-cards-for-next-release.md`](test-cards-for-next-release.md), then delete that file and this line.
+Before you start: add the two test cards, and the Evidence Gap Checker line if Mark has approved it, waiting in [`test-cards-for-next-release.md`](test-cards-for-next-release.md), then delete that file and this line.
 
 In the commands below, replace `X.Y.Z` with the current `release_version` from `src/release.yml`.
 

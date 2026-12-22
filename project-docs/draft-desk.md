@@ -335,7 +335,7 @@ Draft Desk fills `[[NAME]]` lines at the moment the student presses Copy. The li
 | Name | Kind | Filled with |
 |---|---|---|
 | `ENGLISH_VARIETY` | line | UK (default), US, Canadian or Australian English |
-| `LEVEL` | line | The level's label and how to pitch the feedback (`C.levelLine`), for example "School, age 14 to 16 (GCSE). Pitch the feedback for this level: Plain words, two or three main points only." |
+| `LEVEL` | line | The level's label and how to pitch the feedback (`C.levelLine`), for example "School, age 16 to 18 (A level). Pitch the feedback for this level: Argument and evidence, with terms explained." A level can have a fuller `pitch` line for the AI in place of the `about` line the student sees; GCSE has one, so that tools with fixed amounts ("Give 5 questions") still keep to two or three points. |
 | `SUBJECT` | line | free text, or "not given" |
 | `TASK_TYPE` | line | essay, report, … or "not given" |
 | `EAL_MODE` | line | on / off |
