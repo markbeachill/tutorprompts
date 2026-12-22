@@ -25,7 +25,10 @@
 
   let worker = null;
   let nextId = 1;
-  const waiting = new Map(); // id → {resolve, reject}
+  // One sentence is sent to the worker at a time, so that a sentence no longer wanted (the
+  // student has moved on) never holds up the one that is.
+  let busy = null; // the sentence being made: {id, key, text, opts, from, resolve, reject}
+  let queue = []; // sentences still to be made, in order
   let loadWaiters = [];
   let onProgress = null;
   const files = new Map(); // file → {loaded, total}
@@ -57,7 +60,9 @@
   function expect(text) {
     const p = pace();
     if (!p.perChar || (!ready && !p.load)) return 0;
-    return (ready ? 0 : p.load) + p.perChar * String(text || "").length;
+    const all = (ready ? 0 : p.load) + p.perChar * String(text || "").length;
+    // Already being made while the last sentence was read: only the rest of it.
+    return busy && busy.text === text ? Math.max(1000, all - (performance.now() - busy.from)) : all;
   }
 
   function start() {
@@ -85,16 +90,18 @@
         if (stage) stage("making");
         loadWaiters.forEach((w) => w.resolve());
         loadWaiters = [];
-      } else if (m.type === "audio" && waiting.has(m.id)) {
-        const w = waiting.get(m.id);
-        if (m.ms && w.chars) learn("perChar", m.ms / w.chars);
-        w.resolve({ audio: m.audio, rate: m.rate });
-        waiting.delete(m.id);
+      } else if (m.type === "audio" && busy && busy.id === m.id) {
+        if (m.ms && busy.text.length) learn("perChar", m.ms / busy.text.length);
+        busy.resolve({ audio: m.audio, rate: m.rate });
+        busy = null;
+        next();
       } else if (m.type === "error") {
         const err = new Error(m.message || "The built-in voice did not work");
-        if (m.id && waiting.has(m.id)) {
-          waiting.get(m.id).reject(err);
-          waiting.delete(m.id);
+        if (m.id && busy && busy.id === m.id) {
+          busy.reject(err);
+          busy = null;
+          loadFrom = 0;
+          next();
         } else {
           loadWaiters.forEach((w) => w.reject(err));
           loadWaiters = [];
@@ -105,8 +112,9 @@
       const err = new Error((e && e.message) || "The built-in voice could not start");
       loadWaiters.forEach((w) => w.reject(err));
       loadWaiters = [];
-      waiting.forEach((w) => w.reject(err));
-      waiting.clear();
+      for (const job of busy ? [busy, ...queue] : queue) job.reject(err);
+      busy = null;
+      queue = [];
       worker = null;
       ready = false;
       loadFrom = 0;
@@ -141,7 +149,8 @@
     worker = null;
     ready = false;
     loadFrom = 0;
-    waiting.clear();
+    busy = null;
+    queue = [];
     made.clear();
     for (const name of CACHES) {
       try {
@@ -152,16 +161,24 @@
     }
   }
 
+  function next() {
+    if (busy || !queue.length) return;
+    busy = queue.shift();
+    busy.from = performance.now();
+    // Not timed while the model is being downloaded.
+    if (!ready && !loadFrom && !loadWaiters.length) loadFrom = busy.from;
+    start().postMessage({ type: "say", id: busy.id, text: busy.text, voice: busy.opts.voice, speed: busy.opts.rate });
+  }
+
+  const keyOf = (text, opts) => `${opts.voice}|${opts.rate}|${text}`;
+
   function make(text, opts) {
-    const key = `${opts.voice}|${opts.rate}|${text}`;
+    const key = keyOf(text, opts);
     if (!made.has(key)) {
       const p = new Promise((resolve, reject) => {
-        const id = nextId++;
-        waiting.set(id, { resolve, reject, chars: text.length });
-        // Not timed while the model is being downloaded.
-        if (!ready && !loadFrom && !loadWaiters.length) loadFrom = performance.now();
-        start().postMessage({ type: "say", id, text, voice: opts.voice, speed: opts.rate });
+        queue.push({ id: nextId++, key, text, opts, resolve, reject });
       });
+      next();
       p.catch(() => made.delete(key));
       made.set(key, p);
       // Keep only the last few sentences.
@@ -181,6 +198,8 @@
     let finish = null;
     const tell = (name) => opts.onStage && !cancelled && opts.onStage(name);
     stage = tell;
+    // This sentence is wanted now: forget any others not started.
+    queue = queue.filter((job) => job.key === keyOf(text, opts) || !made.delete(job.key));
     tell(ready ? "making" : "loading");
     const done = new Promise((resolve, reject) => {
       finish = resolve;

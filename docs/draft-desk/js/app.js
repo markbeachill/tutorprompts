@@ -990,24 +990,25 @@
     reader.handle = null;
   }
 
-  /* While the built-in voice gets ready: a turning ring, what it is doing and a bar. The bar
-     fills by how long this computer took before; the first time it only moves. The model takes
-     a while to start each time Draft Desk is opened, so that shows at once; a short wait
-     between sentences does not show. */
+  /* While the built-in voice gets ready: a turning ring and a bar. The bar fills by how long
+     this computer took before; the first time it only moves. The first wait after Draft Desk
+     is opened (starting the model, then making the sentence) shows at once; later ones only if
+     they pass 0.7 seconds. */
   function showWait(stage, say) {
     const from = reader.wait ? reader.wait.from : performance.now();
     const expected = reader.wait ? reader.wait.expected : BV.expect(say);
-    endWait();
+    const first = stage === "loading" || (reader.wait && reader.wait.first);
+    if (reader.wait) clearInterval(reader.wait.timer);
     const draw = () => {
       $("dd-read-wait").hidden = false;
       const share = SP.waitShare(performance.now() - from, expected);
       if (expected) $("dd-read-wait-bar").value = share;
       else $("dd-read-wait-bar").removeAttribute("value");
-      const text = stage === "loading" ? "Getting the voice ready…" : "Making the next sentence…";
+      const text = "Getting the voice ready…";
       if ($("dd-read-wait-text").textContent !== text) $("dd-read-wait-text").textContent = text;
     };
-    reader.wait = { from, expected, timer: setInterval(() => (stage === "loading" || performance.now() - from > 700) && draw(), 200) };
-    if (stage === "loading") draw();
+    reader.wait = { from, expected, first, timer: setInterval(() => (first || performance.now() - from > 700) && draw(), 200) };
+    if (first) draw();
   }
   function endWait() {
     if (reader.wait) clearInterval(reader.wait.timer);

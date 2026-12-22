@@ -106,6 +106,19 @@ try {
     await page.context().close();
   });
 
+  await test("moving on drops the sentences not started, so the new one is next", async () => {
+    const page = await open({ text: "One is here. Two is here. Three is here. Four is here. Five is here." });
+    await page.click("#dd-settings-btn");
+    await page.waitForFunction(() => document.getElementById("dd-set-voice").value.startsWith("builtin:"));
+    await page.click("#dd-settings [data-close]");
+    await page.click("#dd-read-aloud");
+    for (let i = 0; i < 3; i++) await page.click("#dd-read-next");
+    await page.waitForFunction(() => window.said.length === 2);
+    assert.deepEqual(await page.evaluate(() => window.said), ["One is here.", "Four is here."]);
+    await page.waitForFunction(() => /Finished/.test(document.getElementById("dd-read-where").textContent));
+    await page.context().close();
+  });
+
   await test("a voice that fails says so and stops the progress", async () => {
     const page = await open({ text: "BROKEN sentence here." });
     await page.click("#dd-settings-btn");
