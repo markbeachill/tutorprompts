@@ -1,32 +1,167 @@
+<!-- lead: A Psychology student asks what could be said against starting school later. The tutor gives the main objections, then the full list when the student types “expand”, and helps with one limitation. The student was played by a second AI using a made-up text. The tutor's replies come from a real chat with Claude Opus 5.6 on 22 December 2026, using library version 4.5.0, and have not been edited. The opening menu is left out. -->
 <div class="ai-chat-page">
   <div class="ai-chat-window">
   <div class="ai-chat-log">
     <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
       <div class="ai-chat-role">Chatbot</div>
       <div class="ai-chat-bubble">
-        <h1>AT7 — Counterargument and Limitations Checker v4.2</h1>
-        <p>Paste your claim or argument. I will identify the counterarguments and limitations it needs to deal with, and suggest ways to qualify it.</p>
+        <h1>AT7 — Counterargument and Limitations Checker v4.5.0</h1>
+        <p>Please paste or upload the writing, argument or proposal you want checked.</p>
       </div>
     </section>
+
     <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
       <div class="ai-chat-role">User</div>
       <div class="ai-chat-bubble">
-        <p>BTS campaigns are successful because fans spread them online, so celebrity campaigns are the best advertising strategy for global brands.</p>
+        <p>hi, what could someone say against this?</p>
+        <p>Secondary schools should start at ten o'clock instead of half past eight. Teenagers' body clocks run later than adults', so an early start means they arrive tired and learn less. One school that moved its start time to ten reported fewer absences in the first term. Starting later is therefore the most effective way to raise results, and every secondary school in the country should do it.</p>
       </div>
     </section>
+
     <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
       <div class="ai-chat-role">Chatbot</div>
       <div class="ai-chat-bubble">
-        <h3>Counterarguments your claim should meet</h3>
+        <h1>Counterargument and limitations check</h1>
+        <h2>Overall judgement</h2>
+        <p>Not yet. The paragraph has a clear position and gives a reason for it (teenagers' body clocks), but it does not mention any objection, limit or practical difficulty. The biggest risk is that the conclusion is much stronger than the evidence behind it.</p>
+        <h2>What to address first</h2>
+        <p><strong>1. The evidence is about absences, but the conclusion is about results.</strong> You say the school “reported fewer absences in the first term”, then conclude that starting later will “raise results”. A critic could say that better attendance does not prove better grades. This matters because the main step in your argument is currently missing.</p>
+        <p><strong>2. “The most effective way” has no comparison behind it.</strong> A critic could ask: more effective than what? Smaller classes, extra tutoring and better teaching are all possible rivals, and the paragraph does not compare a later start with any of them. This matters because even a reader who agrees that later starts help could still reject this claim.</p>
+        <p><strong>3. One school in one term is used to support a change for “every secondary school in the country”.</strong> A critic could say that this school may not be typical, that the effect may fade, or that something else changed at the same time. They could also point to practical problems elsewhere, such as school transport, parents' working hours and a later finish. This matters because a single exception would be enough to challenge the word “every”.</p>
+        <h2>Student task</h2>
+        <p>Choose one of the three points above and draft one sentence beginning:</p>
+        <p>“However, this argument is limited because...”</p>
+        <blockquote><p>Say <code>expand</code> to see the full set of challenges, limitations and claims to qualify, or name one and I will go deeper on just that.</p></blockquote>
+        <blockquote><p>Need help using this summary? Type <code>help</code>. Need more detail? Type <code>expand</code>. Type <code>prompt</code> to return to the menu.</p></blockquote>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>expand</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Here is the full check. The first three challenges are the priorities from the summary, so start there.</p>
+        <h2>Critical reader challenges</h2>
+        <table>
+        <thead><tr>
+        <th>Possible challenge</th>
+        <th>Why it matters</th>
+        <th>How you could respond</th>
+        </tr></thead>
+        <tbody>
+        <tr>
+        <td>Fewer absences is not the same as better results.</td>
+        <td>Your conclusion is about results, but your evidence is not.</td>
+        <td>Look for evidence on grades, or explain how attendance might lead to better results and admit that this is a step in your reasoning.</td>
+        </tr>
+        <tr>
+        <td>Other changes might raise results more.</td>
+        <td>“Most effective” is a comparison, and you have not made one.</td>
+        <td>Compare a later start with at least one alternative, or drop the ranking.</td>
+        </tr>
+        <tr>
+        <td>One school may not be typical.</td>
+        <td>You use it to support a rule for the whole country.</td>
+        <td>Find evidence from more schools, or say what kind of schools your argument applies to.</td>
+        </tr>
+        <tr>
+        <td>Something else may have reduced the absences.</td>
+        <td>A new attendance policy or a healthier term, for example, could also explain the drop.</td>
+        <td>Find out what else changed at the school, or say that you cannot rule this out.</td>
+        </tr>
+        <tr>
+        <td>Teenagers might just go to bed later.</td>
+        <td>If so, they would not get more sleep, and your main reason would weaken.</td>
+        <td>Look for evidence on whether pupils actually sleep longer after the change.</td>
+        </tr>
+        <tr>
+        <td>A ten o'clock start causes problems for families and schools.</td>
+        <td>Parents' work, transport, clubs and part-time jobs could all be affected. This is probably the objection most readers will think of first.</td>
+        <td>Choose the most serious problem and decide whether it can be solved, or whether the benefit outweighs it.</td>
+        </tr>
+        <tr>
+        <td>Why ten o'clock, and not nine or half past nine?</td>
+        <td>A smaller change might bring some of the benefit with less disruption.</td>
+        <td>Explain why you chose ten, or argue for a later start without fixing the time.</td>
+        </tr>
+        </tbody>
+        </table>
+        <h2>Limitations to acknowledge</h2>
         <ul>
-        <li><strong>Selection effect.</strong> BTS already had an enormous, unusually active fanbase. The fans may explain the success more than the &ldquo;celebrity campaign&rdquo; format does — so the result might not transfer to a celebrity without that base.</li>
-        <li><strong>Survivorship.</strong> Successful celebrity campaigns are visible; failed or wasteful ones are not. Judging the strategy only from a famous success overstates how reliable it is.</li>
-        <li><strong>Cost and risk.</strong> Celebrity partnerships are expensive and carry reputational risk if the celebrity falls out of favour — a limitation &ldquo;best strategy&rdquo; ignores.</li>
+        <li><strong>Sample:</strong> your evidence comes from one school.</li>
+        <li><strong>Time:</strong> it covers only the first term, so you cannot tell whether the effect lasted.</li>
+        <li><strong>Measure:</strong> it records absences, not learning, tiredness or grades.</li>
+        <li><strong>Source:</strong> the school “reported” the change itself, and you do not say which school it was or how big the drop was. A reader cannot check it yet.</li>
+        <li><strong>Body clocks:</strong> this claim has no source. The idea that body clocks shift later in the teenage years is well known in sleep research, but you still need a reference for it.</li>
         </ul>
-        <h3>Limitations of the claim as written</h3>
-        <p>&ldquo;The best&hellip; for global brands&rdquo; is a universal. A more defensible version would qualify it: for which brands, which products, which audiences? <em>Some</em> global brands with the right fit might benefit — that is arguable; <em>all</em> of them benefiting most is not.</p>
-        <h3>Next step</h3>
-        <p>I have audited the text rather than staged a live debate. If you want someone to argue back at you in character, AT9 (Critical Opponent Review) does that. For now, try rewriting your claim so it survives at least the selection-effect objection, and paste it back.</p>
+        <h2>Claims to make more careful</h2>
+        <table>
+        <thead><tr>
+        <th>Current claim</th>
+        <th>Risk</th>
+        <th>How to qualify it</th>
+        </tr></thead>
+        <tbody>
+        <tr>
+        <td>“they arrive tired and learn less”</td>
+        <td>It sounds true of all teenagers, and it joins two claims together.</td>
+        <td>Decide whether you mean all, many or some. Check that you have support for “learn less” as well as “tired”.</td>
+        </tr>
+        <tr>
+        <td>“Starting later is therefore the most effective way to raise results”</td>
+        <td>“Therefore” suggests your evidence proves this, and it does not.</td>
+        <td>Ask what one school's absence figures can really show, then choose a verb that matches, such as “suggests” or “may”.</td>
+        </tr>
+        <tr>
+        <td>“every secondary school in the country should do it”</td>
+        <td>One school where it would not work is enough to defeat it.</td>
+        <td>Say which schools, under what conditions, or whether it should be tested first.</td>
+        </tr>
+        </tbody>
+        </table>
+        <p>You do not need to answer everything here. In a short piece, one strong objection answered properly is usually better than six mentioned quickly.</p>
+        <p><strong>Your next step:</strong> pick one challenge and draft your sentence beginning “However, this argument is limited because...”. Paste it here and I will give you feedback on it.</p>
+        <p>Would you like this as a clean Markdown file or Markdown-ready version? If yes, say <code>create md</code>.</p>
+        <blockquote><p>Stuck, short on time, or want this explained differently? Type <code>help</code>. Type <code>prompt</code> to return to the menu.</p></blockquote>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>wow ok that's a lot more than I thought. I went with the one school one:</p>
+        <p>However, this argument is limited because it is only based on one school for one term, so it might not be the same in other schools. Also the absences might of gone down for another reason, not just because of the later start.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>It is a long list, and you do not need to use all of it. Choosing one point was the right way to handle it.</p>
+        <p><strong>Your text:</strong></p>
+        <blockquote><p>However, this argument is limited because it is only based on one school for one term, so it might not be the same in other schools. Also the absences might of gone down for another reason, not just because of the later start.</p></blockquote>
+        <p><strong>What works:</strong> you have made two separate points, and both are fair. The first is that one school may not be typical. The second is that something else may have caused the drop. You also explain why the first one matters, with “so it might not be the same in other schools”.</p>
+        <p><strong>What to work on: your conclusion now disagrees with your limitation.</strong> You say the result might not be the same in other schools, but your paragraph still ends with “every secondary school in the country should do it”. A reader will notice that. Once you admit a limit, the claim has to change to fit it.</p>
+        <p>Here is the same move on a different topic.</p>
+        <p><strong>Made-up example:</strong></p>
+        <p><strong>Before:</strong></p>
+        <blockquote><p>One café sold more food after it put photos on its menu. Every café should do this. However, this was only one café.</p></blockquote>
+        <p><strong>After:</strong></p>
+        <blockquote><p>One café sold more food after it put photos on its menu. However, this was only one café, so other cafés could try photos for a month and compare their sales before changing their menus for good.</p></blockquote>
+        <p><strong>What changed:</strong> the limitation now does a job. It turns “every café should” into something the evidence can support.</p>
+        <p><strong>Two smaller things:</strong></p>
+        <ul>
+        <li>“might of” should be “might have”. They sound almost the same when spoken, so this is a common slip.</li>
+        <li>“another reason” is a bit vague. Can you name one possible reason? That would make the point more convincing.</li>
+        </ul>
+        <p><strong>Your turn:</strong> rewrite only your last sentence, the one with “most effective” and “every secondary school”, so that it fits the limitation you have just written. Ask yourself: if I only have one school for one term, what can I fairly recommend? Paste it here and I will take a look.</p>
+        <p>Type <code>prompt</code> to return to the menu.</p>
       </div>
     </section>
   </div>

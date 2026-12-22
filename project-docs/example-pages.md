@@ -149,17 +149,18 @@ titles cannot drift from the tool metadata.
 ## Provenance of the current snippets
 
 - **WT2-WT7 (6):** extracted from the pre-existing hand-made example pages.
-- **WT8, ST2 and AT6 (Dec 2026):** real chats. One AI ran the released library as
-  the tutor and another played the student with a made-up text from
-  `tools/prompt-tests/sources/`. The full transcripts are in
-  `tools/prompt-tests/records/`. The pages leave out the opening menu; replies are not edited.
-- **The other 23:** authored against the "What to look for" checklists in
-  `docs/audit-library/latest/ai_tutor_toolkit_step_by_step_test_cards.md`. These
-  are illustrative, not captured model output. Replacing any of them with a real
-  captured-and-converted session is a content-only change.
+- **WT8 and every ST, AT, RP and SW page except AT10 (Dec 2026):** real chats. One
+  AI ran the released library as the tutor and another played the student with a
+  made-up text (some from `tools/prompt-tests/sources/`). The full transcripts are in
+  `tools/prompt-tests/records/`. The pages leave out the opening menu; replies are
+  not edited.
+- **AT10:** a real chat in Draft Desk with ChatGPT (`records/dd34-at10-food-waste.md`).
+- **WT1, WT9 and WT10:** authored against the "What to look for" checklists in
+  `docs/audit-library/latest/ai_tutor_toolkit_step_by_step_test_cards.md`. These are
+  illustrative, not captured model output. Replacing one with a real captured session
+  is a content-only change.
 
-ST4 has no test card; its snippet was authored from the tool description in
-`tool_index.json`.
+ST4 has no test card.
 
 ## Spot-check
 

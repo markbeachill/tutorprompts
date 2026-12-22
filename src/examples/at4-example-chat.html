@@ -1,33 +1,176 @@
+<!-- lead: A first-year student asks which claims about free buses need evidence. The tutor lists them, then talks through which ones really are common knowledge and how to find a lost source. The student was played by a second AI using a made-up text. The tutor's replies come from a real chat with Claude Opus 5.6 on 22 December 2026, using library version 4.5.0, and have not been edited. The opening menu is left out. -->
 <div class="ai-chat-page">
   <div class="ai-chat-window">
   <div class="ai-chat-log">
     <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
       <div class="ai-chat-role">Chatbot</div>
       <div class="ai-chat-bubble">
-        <h1>AT4 — Evidence Gap Checker v4.2</h1>
-        <p>Paste your claims. I will mark which ones need supporting evidence and suggest what kind of evidence would help. I won't make up citations.</p>
+        <h1>AT4 — Evidence Gap Checker v4.5.0</h1>
+        <p>Please paste or upload the paragraph or section you want checked.</p>
       </div>
     </section>
+
     <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
       <div class="ai-chat-role">User</div>
       <div class="ai-chat-bubble">
-        <p>Young consumers always trust YouTubers more than television adverts. This means influencer marketing is the future of advertising.</p>
+        <p>hiya, which bits of this need evidence?</p>
+        <p>Free bus travel is the simplest way to help young people in rural areas. Everyone knows that teenagers in villages feel cut off, and most of them would use buses every day if they did not have to pay. When one county made buses free for under-19s, college attendance went up, which shows that cost was the only thing holding young people back. Free buses would also pay for themselves within a few years because fewer families would need a second car.</p>
       </div>
     </section>
+
     <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
       <div class="ai-chat-role">Chatbot</div>
       <div class="ai-chat-bubble">
-        <h3>Claims that need evidence</h3>
+        <h1>Evidence gap check</h1>
+        <h2>1. Overall judgement</h2>
+        <p>This paragraph is <strong>under-supported</strong>. It has a clear position and one piece of real-world evidence, the county example. But that example has no source, and it is being asked to prove more than it can. The other claims have no evidence yet.</p>
+        <p>The most important problem is the phrase "which shows that cost was the only thing holding young people back". Start there.</p>
+        <h2>2. Claims needing evidence</h2>
         <table>
-        <thead><tr><th>Claim</th><th>Why it needs support</th><th>What evidence would help</th></tr></thead>
+        <thead><tr>
+        <th>Claim or wording</th>
+        <th>Why evidence is needed</th>
+        <th>What kind of evidence would help</th>
+        </tr></thead>
         <tbody>
-        <tr><td>Young consumers <strong>always</strong> trust YouTubers more than TV adverts.</td><td>&ldquo;Always&rdquo; is an absolute; a single exception disproves it.</td><td>Survey or experimental data on trust by ad format and age group.</td></tr>
-        <tr><td>Influencer marketing is <strong>the future of advertising</strong>.</td><td>A sweeping prediction stated as fact.</td><td>Industry spend trends over time, or forecasts from a credible source.</td></tr>
+        <tr>
+        <td>"the simplest way to help young people in rural areas"</td>
+        <td>This is a comparison, but no other options are mentioned.</td>
+        <td>A report comparing ways to improve rural transport, such as more routes or on-demand buses</td>
+        </tr>
+        <tr>
+        <td>"Everyone knows that teenagers in villages feel cut off"</td>
+        <td>"Everyone knows" stands in for a source. A reader could simply disagree.</td>
+        <td>A survey or interview study with rural teenagers</td>
+        </tr>
+        <tr>
+        <td>"most of them would use buses every day if they did not have to pay"</td>
+        <td>This predicts what most people would do.</td>
+        <td>Passenger numbers before and after a free travel scheme, or a survey of young people</td>
+        </tr>
+        <tr>
+        <td>"When one county made buses free for under-19s, college attendance went up"</td>
+        <td>The reader can't check it. Which county, when, and by how much?</td>
+        <td>The council's evaluation of the scheme, or college attendance data</td>
+        </tr>
+        <tr>
+        <td>"Free buses would also pay for themselves within a few years"</td>
+        <td>This is a financial claim with a timescale.</td>
+        <td>Costs and savings from an existing scheme, or an independent cost study</td>
+        </tr>
+        <tr>
+        <td>"fewer families would need a second car"</td>
+        <td>This is a separate claim about how families would behave.</td>
+        <td>Car ownership data or a household travel survey</td>
+        </tr>
         </tbody>
         </table>
-        <p>There is also a logic gap between the two sentences: even if the first were true, &ldquo;this means&rdquo; the second does not follow automatically. Trusting one format more does not make it the whole future of the field.</p>
-        <h3>Over to you</h3>
-        <p>Some statements in your discipline may count as common knowledge that needs no citation; others clearly need a source. Go through your draft and decide, for each claim, which category it falls into — that judgement is discipline-specific and yours to make. Softening &ldquo;always&rdquo; to something defensible (for example &ldquo;tend to&rdquo;) would also reduce how much evidence you need to carry.</p>
+        <h2>3. Evidence that needs more explanation</h2>
+        <table>
+        <thead><tr>
+        <th>Evidence used</th>
+        <th>What needs explaining</th>
+        <th>Question to answer</th>
+        </tr></thead>
+        <tbody>
+        <tr>
+        <td>College attendance went up in one county</td>
+        <td>Two things happening together does not prove that one caused the other. Even if free buses did help, that would not show cost was the <em>only</em> barrier.</td>
+        <td>What else might have changed at the same time, and what else might stop a young person getting to college?</td>
+        </tr>
+        <tr>
+        <td>Fewer families would need a second car</td>
+        <td>This reason doesn't yet support the claim. Families would save that money, but whoever funds the buses would still have to pay for them.</td>
+        <td>Who pays for the buses, and how would the savings get back to them?</td>
+        </tr>
+        </tbody>
+        </table>
+        <h2>4. Claims to qualify</h2>
+        <p>These go further than your evidence does at the moment:</p>
+        <ul>
+        <li><strong>"the only thing"</strong>: this rules out every other barrier, such as whether a bus runs at all.</li>
+        <li><strong>"most of them" and "every day"</strong>: these are two strong claims in one sentence.</li>
+        <li><strong>"the simplest way"</strong>: do you mean simplest, cheapest or most effective? Each would need different evidence.</li>
+        <li><strong>"would pay for themselves"</strong>: this is stated as certain, but it is a prediction.</li>
+        </ul>
+        <p>Here is the same move on a different topic:</p>
+        <p><strong>Before:</strong></p>
+        <blockquote><p>One school banned phones and grades rose, which proves phones were the only cause of low marks.</p></blockquote>
+        <p><strong>After:</strong></p>
+        <blockquote><p>Grades rose at one school after it banned phones, which suggests that phones may have been one factor.</p></blockquote>
+        <p><strong>What changed:</strong> The claim now matches what a single example can show. It would still need a source.</p>
+        <h2>5. Priority actions</h2>
+        <ol>
+        <li>Find the source for the county example. Note the place, the date and the size of the change.</li>
+        <li>Reword the "only thing" claim yourself so that it fits what one county can show.</li>
+        <li>Replace "Everyone knows" with evidence about how rural teenagers feel.</li>
+        <li>Decide whether you need the "pay for themselves" claim. If you keep it, look for cost figures and explain who saves the money.</li>
+        </ol>
+        <p>Decide which claims in the table are common knowledge in your discipline and which need a citation. Then choose one claim and find a suitable source or example before rewriting it.</p>
+        <p>Would you like this as a clean Markdown file or Markdown-ready version? If yes, say <code>create md</code>.</p>
+        <p>Stuck, short on time, or want this explained differently? Type <code>help</code>. Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>ok thanks that helps. so i had a go at sorting them:</p>
+        <p>common knowledge - teenagers in villages feeling cut off, I think everyone would agree with that one, I grew up in a village and it's just true. so I probably don't need a source for it?</p>
+        <p>needs a source - the county one (college attendance going up), most teenagers using buses every day, the paying for themselves bit, and fewer families needing a second car.</p>
+        <p>simplest way is more my opinion so I'd have to argue for it I guess. I think I'll start with the county one, I read it somewhere but didn't write down where, oops</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Your "needs a source" list is right, all four of them. You're also right that "the simplest way" is something you have to argue for. To do that, you'd need to compare free buses with at least one other option.</p>
+        <p>I'd move one item: <strong>teenagers in villages feeling cut off</strong>. I don't doubt your experience, but growing up in one village tells you about that village. Your sentence is about teenagers in villages generally, and some readers will have had a different experience.</p>
+        <p>A quick test for common knowledge is: <em>would a reader who has never lived in a village accept this without asking "how do you know?"</em> "Villages usually have fewer buses than cities" would probably pass. How a whole group of people <em>feels</em> usually wouldn't. This claim is also the reason your whole argument matters, so it's worth a source. If your assignment allows personal experience, you could use yours as an example, as long as you say that's what it is.</p>
+        <p><strong>Finding the county source</strong></p>
+        <p>Losing track of a source happens to everyone. Try these in order:</p>
+        <ol>
+        <li>Check your browser history, downloads and class notes for words like "free bus" or "under-19".</li>
+        <li>If that fails, search for <em>free bus travel under 19 county council college attendance evaluation</em>.</li>
+        <li>If you find a news article, see whether it names a council report or study, then look for that original.</li>
+        </ol>
+        <p>I can't tell you which county it was, and I don't want to guess. If you can't find it, don't use the claim from memory. Look for a different scheme you can reference, and let your point follow what that source says.</p>
+        <p>When you find something, write down these details straight away:</p>
+        <ul>
+        <li>who published it, the title, the date and the link</li>
+        <li>which county and which age group</li>
+        <li>how much attendance changed, and over what period</li>
+        <li>whether it says free buses <em>caused</em> the change, or only that the two happened around the same time</li>
+        </ul>
+        <p>That last one matters most, because it decides how strongly you can word your "which shows that..." sentence.</p>
+        <p><strong>Your next step:</strong> spend about 15 minutes looking, then tell me what you found, even if it's nothing. If you do find it, have a go at rewriting the county sentence to match the source and paste it here. I'll check whether the claim fits the evidence.</p>
+        <p>Type <code>help</code> if you get stuck, or <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>ah yeah fair, someone from a city would probably go "how do you know". I was just going off my own village.</p>
+        <p>so for the cut off one I'll look for a survey of young people in rural areas, maybe from a youth charity or a government report on rural transport, that actually asks them about feeling isolated and not just how many buses there are. and I'll check how many people they asked and where, so I'm not doing the one village thing again. then I'll go through my history for the county one after, and write the details down this time!</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>That plan works. You've matched the evidence to the claim: a claim about how teenagers <em>feel</em> needs a source that asked them, and a count of buses wouldn't show that. Checking how many people were asked, and where, also deals with the one-village problem.</p>
+        <p>Two more things to check when you find a survey:</p>
+        <ul>
+        <li><strong>What does it say about the cause?</strong> Young people might feel isolated because of bus fares, but also because there are few buses, few places to go, or friends who live far away. Your argument is about <em>cost</em>, so note whether the survey mentions it. If it doesn't, it can still support "feel cut off", but not "free buses would fix it".</li>
+        <li><strong>Who published it, and why?</strong> A youth charity may be campaigning on this issue. You can still use its survey, but look at how the questions were asked and say in your paragraph whose survey it is.</li>
+        </ul>
+        <p>When you've read it, finish this sentence in your own words before you touch the paragraph:</p>
+        <blockquote><p>This source shows that... but it doesn't show that...</p></blockquote>
+        <p>The second half will help you decide how carefully to word your claim. You can use the same sentence for the county source afterwards.</p>
+        <p>You've got a clear order now: survey first, then the county source, then reword each claim to fit what you found. Come back with your revised sentences if you'd like me to check them against the evidence.</p>
+        <p>Type <code>help</code> if you get stuck, or <code>prompt</code> to return to the menu.</p>
       </div>
     </section>
   </div>

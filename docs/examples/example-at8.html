@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>AT8 Source Reliability Checker example | AI Personal Tutor Toolkit</title>
-<meta content="Placeholder example page for AT8 Source Reliability Checker." name="description"/>
+<meta content="Worked example page for AT8 Source Reliability Checker." name="description"/>
 <link href="../style.css" rel="stylesheet"/>
 <link href="../css/aichat.css" rel="stylesheet"/>
 </head>
@@ -15,7 +15,7 @@
 <article class="reading">
 <header class="page-intro">
 <h1>Example: AT8 — Source Reliability Checker</h1>
-<p class="lead">Example to follow...</p>
+<p class="lead">An Environmental Science student asks whether five sources are reliable. The tutor says what to check for each one, then helps the student avoid claiming more than a study found. The student was played by a second AI using a made-up text. The tutor's replies come from a real chat with Claude Opus 5.6 on 22 December 2026, using library version 4.5.0, and have not been edited. The opening menu is left out.</p>
 </header>
 </article>
 
@@ -25,20 +25,175 @@
 <!-- ************************************** -->
 <!-- ************************************** -->
 
-<section class="ai-chat-page" aria-label="Example chat">
+<div class="ai-chat-page">
   <div class="ai-chat-window">
-    <div class="ai-chat-log">
-      <section class="ai-chat-turn ai-chat-chatbot ai-chat-turn--chatbot">
-        <div class="ai-chat-role">Chatbot</div>
-        <div class="ai-chat-bubble">
-          <h1>AT8 — Source Reliability Checker</h1>
-          <p>Example to follow...</p>
-        </div>
-      </section>
-    </div>
-  </div>
-</section>
+  <div class="ai-chat-log">
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <h1>AT8 — Source Reliability Checker v4.5.0</h1>
+        <p>Please paste or upload the source list, links, bibliography or source details you want checked.</p>
+      </div>
+    </section>
 
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>Hi, my essay is about where plastic pollution in UK rivers comes from. I'm first year Environmental Science. Are my sources reliable? Here's my list:</p>
+        <ol>
+        <li>Wikipedia, "Plastic pollution" (looked at last week)</li>
+        <li>Severnbrook Water, press release: "Our rivers are cleaner than ever" (2024)</li>
+        <li>Adeyemi, T. and Marsh, L. (2016) journal article on microplastics in river sediment, peer reviewed</li>
+        <li>Clean Rivers Now, campaign group blog post, no author or date</li>
+        <li>A national environment agency's yearly water quality report (2023)</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <h1>Source reliability check</h1>
+        <p>This is a preliminary review based only on the details in your list. I have not opened or looked up any of these sources, so where I say "likely", you will need to check the source itself.</p>
+        <h2>1. Overall judgement</h2>
+        <p>Your list looks <strong>mixed</strong>. Sources 3 and 5 look like a sound base. Sources 1, 2 and 4 are not useless, but they are weak support for factual claims about where river plastic comes from.</p>
+        <p>Reliability also depends on the job you give a source. The same press release can be poor evidence that rivers are clean, but good evidence of what a water company says in public.</p>
+        <h2>2. Source table</h2>
+        <table>
+        <thead><tr>
+        <th>Source</th>
+        <th>Type of source</th>
+        <th>Likely strength</th>
+        <th>Possible concern</th>
+        <th>Question to ask about this source</th>
+        <th>How to use it</th>
+        </tr></thead>
+        <tbody>
+        <tr>
+        <td>1. Wikipedia, "Plastic pollution"</td>
+        <td>Informal, tertiary (an encyclopaedia that summarises other sources)</td>
+        <td>Weak as a citation</td>
+        <td>Can be edited by many people and can change. The topic is also much broader than UK rivers.</td>
+        <td>Where did this fact originally come from?</td>
+        <td>For background reading. Follow its references, then read and cite the originals.</td>
+        </tr>
+        <tr>
+        <td>2. Severnbrook Water press release (2024)</td>
+        <td>Commercial, primary for the company's own view</td>
+        <td>Weak as evidence of river quality</td>
+        <td>The company has an interest in looking good. "Cleaner than ever" is a broad claim, and "cleaner" may not refer to plastic at all.</td>
+        <td>Who benefits if I believe this, and what data is it based on?</td>
+        <td>As an example of what the company claims, compared with independent data.</td>
+        </tr>
+        <tr>
+        <td>3. Adeyemi and Marsh (2016)</td>
+        <td>Academic, peer-reviewed article</td>
+        <td>Strong</td>
+        <td>About ten years old. It covers microplastics in sediment (material settled on the river bed), not all river plastic. I can't tell which rivers were studied.</td>
+        <td>What exactly was measured, where, and does it show where the plastic came from?</td>
+        <td>As core evidence, within the limits of what the study measured.</td>
+        </tr>
+        <tr>
+        <td>4. Clean Rivers Now blog post</td>
+        <td>Campaign material, informal</td>
+        <td>Weak</td>
+        <td>No author or date, so you can't judge expertise or currency. A campaign group also wants to persuade.</td>
+        <td>Who wrote this, when, and what evidence do they link to?</td>
+        <td>To show a campaign viewpoint, or as a lead to better sources.</td>
+        </tr>
+        <tr>
+        <td>5. National environment agency report (2023)</td>
+        <td>Official report, often primary data</td>
+        <td>Useful with care (probably strong for water quality)</td>
+        <td>It may not measure plastic. You also haven't named the agency, so check that it covers the UK or part of it.</td>
+        <td>Does it report on plastic, and which places does it cover?</td>
+        <td>For official data or context, once you have confirmed what it covers.</td>
+        </tr>
+        </tbody>
+        </table>
+        <h2>3. Sources to use carefully</h2>
+        <p><strong>Source 2</strong> needs the most care, because it is easy to repeat its headline as a fact. If you use it, make clear that this is the company's claim.</p>
+        <p><strong>Source 4</strong> is hard to defend in assessed work without an author or date. Bias alone does not make it wrong, but you need to be able to check its evidence.</p>
+        <p><strong>Source 1</strong> is better as a starting point than as a reference.</p>
+        <p><strong>Source 3</strong> is strong, but don't stretch it. Finding microplastics in sediment does not automatically show where they came from.</p>
+        <h2>4. Gaps in the source base</h2>
+        <p>Your essay asks where the plastic <strong>comes from</strong>. From the titles and descriptions alone, I can't see a source that clearly answers that. This is the most important gap. You may need:</p>
+        <ul>
+        <li>research that traces river plastic to its sources, such as sewage, road run-off, litter or industry</li>
+        <li>more recent peer-reviewed work, ideally a review article, to set beside the 2016 study</li>
+        <li>evidence about UK rivers in particular</li>
+        <li>independent evidence to compare with the water company's claim</li>
+        </ul>
+        <p>Your university library's subject guide or a librarian can help you search for these.</p>
+        <p><strong>Your next step:</strong> open source 3 and read the abstract and conclusion. Then tell me, in one sentence, what it says about where the plastic came from. If it doesn't say, that is useful to know too.</p>
+        <h2>5. Reminder</h2>
+        <p>If this is for assessed work, check your course guidance on acceptable sources.</p>
+        <p>Would you like this as a clean Markdown file or Markdown-ready version? If yes, say <code>create md</code>.</p>
+        <blockquote><p>Stuck, short on time, or want this explained differently? Type <code>help</code>. Type <code>prompt</code> to return to the menu.</p></blockquote>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>ok I had a look at source 3, the Adeyemi and Marsh one. They measured microplastics in mud from the river bed, and they found more of it downstream of sewage works than upstream. So in one sentence: it says the plastic in rivers comes from sewage works. It's peer reviewed so I think it's a strong source and I can use it as my main evidence. It is from 2016 though so I'd probably want something newer next to it.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Checking what they measured was the right move, and you've found something useful: this source does speak to your question about where plastic comes from. You're also right to want something newer beside it.</p>
+        <p>The problem is your one-sentence version. It says more than the study found, going by your description.</p>
+        <p><strong>What they found:</strong></p>
+        <blockquote><p>more of it downstream of sewage works than upstream</p></blockquote>
+        <p><strong>What you wrote:</strong></p>
+        <blockquote><p>the plastic in rivers comes from sewage works</p></blockquote>
+        <p>Two things changed between those sentences.</p>
+        <p><strong>1. "Microplastics in mud from the river bed" became "the plastic in rivers".</strong> Microplastics are only the tiny pieces. The study, as you describe it, can't tell you about bottles, bags or wrappers.</p>
+        <p><strong>2. "More downstream than upstream" became "comes from".</strong> The pattern fits the idea that sewage works add microplastics. But if there was some upstream too, that part must have come from somewhere else. Something else might also join the river along the same stretch, such as a road drain.</p>
+        <p>Peer review means other experts checked the study. It doesn't make the study support a bigger claim than the one it tested. So it can be a main source for <strong>one part</strong> of your answer, but not for the whole question.</p>
+        <p>Here is the same move on a different topic.</p>
+        <p><strong>Made-up example:</strong></p>
+        <p><strong>Finding:</strong> A study counted more litter in one park on the days after football matches than on other days.</p>
+        <p><strong>Too strong:</strong></p>
+        <blockquote><p>Litter in parks comes from football fans.</p></blockquote>
+        <p><strong>Closer to the evidence:</strong></p>
+        <blockquote><p>In the park studied, there was more litter after match days, which suggests that matches may add to the problem.</p></blockquote>
+        <p><strong>What changed:</strong> The second version keeps to the place studied, says what was compared, and uses "suggests" and "may add to" instead of naming one cause for everything.</p>
+        <p><strong>Your turn:</strong> rewrite your sentence about Adeyemi and Marsh so that it says what was measured, where, and how sure we can be. Before you do, look in the paper for which rivers they sampled and whether the authors suggest any other causes. Paste your new sentence here and I'll check it against what you've told me.</p>
+        <p>Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>ah yeah I see, I jumped from tiny bits in mud to all plastic. New try: "In the river bed mud they sampled, Adeyemi and Marsh (2016) found more microplastics downstream of sewage works than upstream, which suggests that sewage works may add to microplastics in rivers."</p>
+        <p>I haven't written down which rivers they were yet so I need to go back and check that, and if they mention other causes like road drains. I'm going to keep it as my main source just for the sewage part of the essay, and look for a newer study plus something on litter and bigger plastic for the rest. thanks, that helped</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Your new sentence now matches the evidence you described. It says what was measured (microplastics), where (river bed mud) and what was compared (downstream and upstream). "Suggests" and "may add to" show the right level of certainty.</p>
+        <p>One small gap is left, and you've already spotted it: the reader can't tell which rivers these were. When you check, look at whether they are in the UK. If they aren't, you can still use the study, but you'd need to say so and think about whether UK rivers are likely to be similar.</p>
+        <p>Keeping this source for the sewage part only is a sensible decision. It means each part of your essay gets evidence that fits it.</p>
+        <p>So your list of things to do is:</p>
+        <ol>
+        <li>Go back to the paper for the river names and any other causes the authors mention.</li>
+        <li>Find a newer study on microplastics and sewage works. Note whether it agrees with the 2016 one.</li>
+        <li>Find a source on litter and larger plastic in UK rivers.</li>
+        </ol>
+        <p>For each new source, ask the question you've just used here: <strong>what did they actually measure, and does my sentence say more than that?</strong></p>
+        <p>If you'd like a second look at the new sources, paste their details here. If your course asks you to record AI use, make a short note that you used this chat to check your sources and test the wording of one claim.</p>
+        <p>Would you like this as a clean Markdown file or Markdown-ready version? If yes, say <code>create md</code>. Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+  </div>
+  </div>
+</div>
 <!-- ************************************** -->
 <!-- ************************************** -->
 <!-- END OF THE EXAMPLE CHAT -->

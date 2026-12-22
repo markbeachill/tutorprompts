@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>ST4 Reverse Outline Mapper example | AI Personal Tutor Toolkit</title>
-<meta content="Placeholder example page for ST4 Reverse Outline Mapper." name="description"/>
+<meta content="Worked example page for ST4 Reverse Outline Mapper." name="description"/>
 <link href="../style.css" rel="stylesheet"/>
 <link href="../css/aichat.css" rel="stylesheet"/>
 </head>
@@ -15,7 +15,7 @@
 <article class="reading">
 <header class="page-intro">
 <h1>Example: ST4 — Reverse Outline Mapper</h1>
-<p class="lead">Example to follow...</p>
+<p class="lead">A team leader asks for a work proposal to be mapped. The tutor says what each paragraph does now, and the writer decides what to move, cut and add. The student was played by a second AI using a made-up text. The tutor's replies come from a real chat with Claude Opus 5.6 on 22 December 2026, using library version 4.5.0, and have not been edited. The opening menu is left out.</p>
 </header>
 </article>
 
@@ -25,20 +25,173 @@
 <!-- ************************************** -->
 <!-- ************************************** -->
 
-<section class="ai-chat-page" aria-label="Example chat">
+<div class="ai-chat-page">
   <div class="ai-chat-window">
-    <div class="ai-chat-log">
-      <section class="ai-chat-turn ai-chat-chatbot ai-chat-turn--chatbot">
-        <div class="ai-chat-role">Chatbot</div>
-        <div class="ai-chat-bubble">
-          <h1>ST4 — Reverse Outline Mapper</h1>
-          <p>Example to follow...</p>
-        </div>
-      </section>
-    </div>
-  </div>
-</section>
+  <div class="ai-chat-log">
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <h1>ST4 — Reverse Outline Mapper v4.5.0</h1>
+        <p>Please paste or upload the draft, section or plan you want mapped. I will create a reverse outline showing what each part currently does.</p>
+      </div>
+    </section>
 
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>Hi, this is a proposal for managers at my work. Could you map it for me please?</p>
+        <h2>Proposal: office days for the support team</h2>
+        <p>Going forward, it is important that we leverage the learnings from the trial period in order to optimise the way in which the team is able to deliver value to customers across all channels.</p>
+        <p>During the six-week trial, staff worked from the office on Tuesdays and Thursdays and from home on the other days. Call answering times stayed the same, and there was less complaints than in the same period last year. Staff said the office days were useful for training new starters, and that the quieter home days helped them concentrate on written replies.</p>
+        <p>The main cost of the trial was the desk booking software, which was purchased by the operations team, and it was noted by several team leaders that the booking screen was confusing, which effected how quickly people could reserve a desk on the first morning, although this improved once a short guide was circulated.</p>
+        <p>It is therefore recommended that consideration be given to the continuation of the two office days on a permanent basis from April, subject to it's review after six months.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <h1>Reverse outline</h1>
+        <h2>1. How to use this map</h2>
+        <p>This is a working aid for you, not text to put in the proposal. It shows what each paragraph does now, so you can decide what to move, cut, clarify or develop. I have read it as a workplace proposal: managers need to see what you are asking for, why, and what it will cost.</p>
+        <h2>2. Reverse-outline table</h2>
+        <table>
+        <thead><tr>
+        <th>Part</th>
+        <th>What this part currently does</th>
+        <th>Main point or claim</th>
+        <th>Evidence / source use</th>
+        <th>Link to the whole task</th>
+        <th>Revision question</th>
+        </tr></thead>
+        <tbody>
+        <tr>
+        <td><strong>Heading</strong></td>
+        <td>Names the topic</td>
+        <td>None: it gives the subject, not the request</td>
+        <td>None</td>
+        <td>Tells managers the area, but not that a decision is needed</td>
+        <td>Should the heading show what you are asking for?</td>
+        </tr>
+        <tr>
+        <td><strong>Paragraph 1</strong></td>
+        <td>Opens with a general aim about using the trial</td>
+        <td>No clear main point. “Leverage the learnings” does not say what was learned</td>
+        <td>None</td>
+        <td>Weak: it mentions “the trial period” before the reader knows what was trialled</td>
+        <td>What does a manager most need to know first?</td>
+        </tr>
+        <tr>
+        <td><strong>Paragraph 2</strong></td>
+        <td>Describes the trial, then reports results and staff views</td>
+        <td>Implied, not stated: the trial went well</td>
+        <td>Call answering times, complaints compared with last year, staff comments. No figures</td>
+        <td>Strong: this is your main support for the recommendation</td>
+        <td>What do these results, taken together, show?</td>
+        </tr>
+        <tr>
+        <td><strong>Paragraph 3</strong></td>
+        <td>Starts with cost, then moves to a booking problem and its fix</td>
+        <td>Unclear: is the point the cost, or that the problem was solved?</td>
+        <td>Team leaders' comments and the short guide. The cost itself is not given</td>
+        <td>Partial: managers will want the cost, but most of the paragraph is about the booking screen</td>
+        <td>What should a manager conclude from this paragraph?</td>
+        </tr>
+        <tr>
+        <td><strong>Paragraph 4</strong></td>
+        <td>Makes the recommendation</td>
+        <td>Keep the two office days from April, with a review after six months</td>
+        <td>None, and it does not refer back to the results</td>
+        <td>Essential: this is the purpose of the proposal, but it comes last</td>
+        <td>Which findings justify this request?</td>
+        </tr>
+        </tbody>
+        </table>
+        <h2>3. Pattern overview</h2>
+        <p><strong>The request arrives last.</strong> Managers read three paragraphs before they learn what you want them to decide.</p>
+        <p><strong>The opening does not do a job yet.</strong> Paragraph 1 could introduce almost any project. The real information starts in paragraph 2.</p>
+        <p><strong>The evidence is listed, but not interpreted.</strong> Paragraph 2 gives useful results without saying what they add up to. Paragraph 4 then says “therefore”, but the reasoning in between is missing.</p>
+        <p><strong>Paragraph 3 does two jobs.</strong> It begins as a cost paragraph and becomes a paragraph about a booking problem that has since improved.</p>
+        <p><strong>There are gaps a manager may ask about.</strong> The draft does not say what the working pattern was before the trial, or how much the software cost. It is also unclear how “permanent” fits with a review after six months.</p>
+        <h2>4. First revision moves</h2>
+        <ol>
+        <li><strong>Decide where the recommendation belongs.</strong> Try moving paragraph 4 to the top, then check whether paragraph 1 still has anything to add.</li>
+        <li><strong>Write the missing link between paragraphs 2 and 4.</strong> In your own words, finish this thought: “These results support keeping the office days because…”</li>
+        <li><strong>Choose one main job for paragraph 3.</strong> If it is cost, find the figure. Then decide how much managers need to know about the booking screen.</li>
+        </ol>
+        <p>I would start with the first move, because it affects what every other paragraph needs to do.</p>
+        <h2>5. Student self-check</h2>
+        <p>After you revise, write one line for each paragraph saying what it does, then ask:</p>
+        <ol>
+        <li>Could a manager who read only the first paragraph say what I am asking them to approve?</li>
+        <li>Can I name one clear job for each paragraph?</li>
+        <li>Does each reason for the recommendation point to something the trial actually showed?</li>
+        </ol>
+        <p>This map covers structure only. I have not checked grammar or wording, so leave time for a separate proofread once the order is settled.</p>
+        <p>Would you like this as a clean Markdown file or Markdown-ready version? If yes, say <code>create md</code>.</p>
+        <p>Stuck, short on time, or want this explained differently? Type <code>help</code>. Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>Thanks, that's really helpful. I'd move paragraph 4 to the top, so managers know straight away we want to keep the two office days from April. Then I'd cut paragraph 1 completely as it doesn't really say anything once the ask is up front. For paragraph 3 I'd keep it as the cost one and get the figure from operations, but I'd probably leave the booking screen bit in as it is, because managers should know about the problems too.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Your first two decisions work well together. With the request at the top, managers can read the trial results as reasons for it, and paragraph 1 has no job left to do.</p>
+        <p>They do have a knock-on effect. The recommendation was written as an ending, so check two things when you move it:</p>
+        <ul>
+        <li>“Therefore” points back to reasons the reader will not have seen yet.</li>
+        <li>It does not mention the trial, so a manager may not know where the request comes from.</li>
+        </ul>
+        <p><strong>On paragraph 3,</strong> you're right that managers should know about the problems, and leaving them out would make the proposal less trustworthy. So keep the booking issue. My question is about “as it is”. At the moment the cost and the booking problem share one long sentence, and the problem takes up most of it. Once you add the figure, it could easily get lost.</p>
+        <p>Here is the same kind of choice in a made-up example about a different project:</p>
+        <p><strong>Before:</strong></p>
+        <blockquote><p>The main cost was the new café till, which was chosen by the manager, and staff found the buttons confusing, which slowed the queue on the first day, although this improved after a training session.</p></blockquote>
+        <p><strong>After:</strong></p>
+        <blockquote><p>The main cost was the new café till, at £400. Staff found the buttons confusing on the first day, but a short training session solved this.</p></blockquote>
+        <p><strong>What changed:</strong> The cost and the problem each get their own sentence. The problem is still reported honestly, and the reader can see at once that it was dealt with.</p>
+        <p>One gap from the map is still open: the link between the trial results and your request. Moving the request to the top makes this easier to spot, because managers will go straight from “we want this” to a list of results.</p>
+        <p><strong>Your next step:</strong> finish this sentence in your own words, and paste it here:</p>
+        <blockquote><p>“These results support keeping the office days because…”</p></blockquote>
+        <p>A rough version is fine. We can then look at whether the results in paragraph 2 back it up, and where it should go.</p>
+        <p>Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>Good point about the booking bit, I'll split it so the cost gets its own sentence and the booking problem gets a short one after.</p>
+        <p>Here's my rough go: "These results support keeping the office days because the team kept answering calls just as quickly, complaints went down, and we could train new starters in person without losing the quiet days at home for written replies."</p>
+        <p>I think it should go at the end of paragraph 2, after the staff comments. Does what I've got in paragraph 2 back that up?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Mostly, yes. Two of your three reasons are backed up by paragraph 2, and one goes slightly further than your evidence.</p>
+        <ul>
+        <li><strong>Calls answered just as quickly:</strong> backed up. You say answering times stayed the same.</li>
+        <li><strong>Training without losing the quiet days:</strong> backed up by what staff said. This is your strongest reason, because it explains why a mix of office and home days suits the team.</li>
+        <li><strong>Complaints went down:</strong> partly backed up. Paragraph 2 compares the trial with the same period last year. “Went down” could sound as if the office days caused the drop, but other things may have changed in a year. A manager could fairly ask about that.</li>
+        </ul>
+        <p>The end of paragraph 2 is the right place for it. The reader sees the results first, then what they add up to, which is the step that was missing from your map.</p>
+        <p>Your reasons also do different jobs. The calls and complaints results suggest that service did not suffer. The training and quiet days are the actual benefits. You don't have to separate them, but knowing the difference may help you decide which to put first.</p>
+        <p><strong>Your next step:</strong> reword the complaints part so it claims only what your comparison shows. Ask yourself: “Fewer than when?” If you can get the actual numbers for complaints and answering times, add them earlier in paragraph 2, where you report the results.</p>
+        <p>After that, try the first self-check question on your new opening: could a manager who read only that paragraph say what you are asking them to approve?</p>
+        <p>Paste the reworded sentence or your new opening if you'd like me to look at either one. Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+  </div>
+  </div>
+</div>
 <!-- ************************************** -->
 <!-- ************************************** -->
 <!-- END OF THE EXAMPLE CHAT -->
