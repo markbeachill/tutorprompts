@@ -22,6 +22,7 @@ The config is a small JavaScript module with a default export. Paths are absolut
 | `links` | Pairs of web addresses, applied to links and to addresses in the code. |
 | `replace` | Files that take the place of Draft Desk's (the compiled labels, `identity.js`, `releases.js`). |
 | `add` | Extra files, such as an icon, a stylesheet or a guide page. |
+| `pages` | Pages shared with Draft Desk, such as `how-to-use-ai.html`: the page name and the product's own template. The part of Draft Desk's page marked `SHARED` is reworded and takes the place of `{{shared}}` in the template. |
 | `files` | Settings for one file: more `words`, whole `strings` (storage names, web addresses), `constants` (levels, practice drafts, paste-box choices) and `patches`. |
 | `desktop` | `out`, `name`, `icon`, `package` (merged into `package.json`) and `files`. Leaves a folder ready for `npm ci` and `electron-builder`. |
 

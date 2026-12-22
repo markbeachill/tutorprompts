@@ -15,6 +15,7 @@ const require = createRequire(import.meta.url);
 const FT = require(join(dd, "js/features.js"));
 const TH = require(join(dd, "js/theme.js"));
 const L = require(join(dd, "js/layout.js"));
+const A = require(join(dd, "js/ai.js"));
 const app = read("docs/draft-desk/app.html");
 let passed = 0;
 function test(name, fn) {
@@ -73,6 +74,16 @@ test("ribbon groups: one caption each, plain labels, no ellipsis", () => {
   }
 });
 
+// ── How to use AI: first in Settings, with a Help page that covers every choice ──
+test("How to use AI comes first in Settings and its Help page links every service", () => {
+  const groups = [...app.matchAll(/dd-set-group"[^>]*id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(groups[0], "dd-ai-section");
+  assert.match(app.slice(app.indexOf('id="dd-ai-section"')), /^[^]{0,200}<h2>How to use AI<\/h2>\s*<p[^>]*><a [^>]*href="how-to-use-ai\.html" target="_blank"/);
+  const help = read("docs/draft-desk/how-to-use-ai.html");
+  for (const a of A.CHAT_APPS) if (a.url) assert.ok(help.includes(`href="${a.url}"`), a.name);
+  for (const [id, p] of Object.entries(A.PROVIDERS)) if (p.keyUrl) assert.ok(help.includes(`href="${p.keyUrl}"`), id);
+});
+
 // ── The names we use (project-docs/draft-desk.md, "The names we use") ──
 const RETIRED = [
   [/\bPieces?\b|\byour pieces\b/, "draft (Pieces was the old name for drafts)"],
@@ -91,7 +102,7 @@ function visibleText(html) {
   return text + " " + attrs.join(" ");
 }
 test("retired names stay out of what students read", () => {
-  for (const page of ["docs/draft-desk/app.html", "docs/draft-desk/guide.html", "docs/draft-desk/index.html"]) {
+  for (const page of ["docs/draft-desk/app.html", "docs/draft-desk/guide.html", "docs/draft-desk/how-to-use-ai.html", "docs/draft-desk/index.html"]) {
     const text = visibleText(read(page));
     for (const [word, use] of RETIRED) assert.ok(!word.test(text), `${page}: "${text.match(word)?.[0]}": say ${use}`);
   }

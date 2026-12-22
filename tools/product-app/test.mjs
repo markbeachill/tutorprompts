@@ -46,11 +46,13 @@ try {
   mkdirSync(join(web, "prompt-libraries/app"), { recursive: true });
   cpSync(prompts, join(web, "prompt-libraries/app/app_prompts.js"));
   writeFileSync(join(dir, "catalogue.js"), "window.PRODUCT_CATALOGUE = {};\n");
+  writeFileSync(join(dir, "help.html"), "<main>{{shared}}</main>\n");
   build({
     web,
     name: [["Draft Desk", "Other App"]],
     words,
     replace: { "js/catalogue.js": join(dir, "catalogue.js") },
+    pages: { "how-to-use-ai.html": join(dir, "help.html") },
     files: {
       "js/store.js": { strings: { "draftDesk.v1": "otherApp.v1", "draft-desk": "other-app" } },
       "js/core.js": { constants: { DEFAULT_LEVEL: "work" } },
@@ -66,6 +68,9 @@ try {
   assert.match(core.collectorPrompt({ toolCode: "WT2", id: "s1", toolTitle: "T" }), /### Turn 1 - Student/);
   assert.match(readFileSync(join(web, "draft-desk/js/store.js"), "utf8"), /LEGACY_KEY = "otherApp\.v1"/);
   assert.deepEqual(leftovers(web, ["Draft Desk"]).filter((l) => !l.startsWith("js/releases.js")), []);
+  const help = readFileSync(join(web, "draft-desk/how-to-use-ai.html"), "utf8");
+  assert.match(help, /^<main><h1>[^<]*Other App/);
+  assert.doesNotMatch(help, /Draft Desk|student|SHARED/);
   const pkg = JSON.parse(readFileSync(join(dir, "stage/desktop/package.json"), "utf8"));
   assert.equal(pkg.name, "other-app");
   assert.equal(pkg.build.appId, "test.other");
