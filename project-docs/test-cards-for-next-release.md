@@ -38,7 +38,7 @@ Run any tool that gives made-up examples, with its own sample text. Quote each m
 
 ## Evidence Gap Checker (AT4): new last line
 
-**Draft wording, waiting for Mark's approval.** He asked for it on 22 December 2026. Do not add it until he approves the wording.
+**Approved by Mark on 22 December 2026.** Add it when you prepare the next library release, then rebuild so that Draft Desk's prompts get it too.
 
 In `src/prompt-library/tools/evidence-gap-checker.md`, under "End behaviour", replace:
 
