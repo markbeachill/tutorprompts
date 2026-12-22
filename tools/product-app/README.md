@@ -1,6 +1,6 @@
 # Another product's app from Draft Desk
 
-Draft Desk is the only copy of the editor code. Other products in the family keep their own prompts, labels, words and settings in their own repository, and this builder turns Draft Desk into their app. Sports Reporter uses it. Writing Doctor uses it for its wording.
+Draft Desk is the only copy of the editor code. Other products in the family keep their own prompts, labels, words and settings in their own repository, and this builder turns Draft Desk into their app. Sports Reporter and Writing Doctor use it.
 
 ```bash
 cd tools/product-app && npm ci && cd ../..
@@ -34,4 +34,4 @@ The config is a small JavaScript module with a default export. Paths are absolut
 
 ## Settings every product needs
 
-All the family's websites share one web address, so their apps share one browser storage area. A new product must give its own names in `js/store.js`, `js/theme.js`, `js/connect.js`, `js/handoff.js` and `js/app.js`, or its drafts mix with Draft Desk's. Writing Doctor launched before this was noticed and still shares Draft Desk's storage. Changing its names now would hide drafts people already have.
+All the family's websites share one web address, so their apps share one browser storage area. A new product must give its own names in `js/store.js`, `js/theme.js`, `js/connect.js`, `js/handoff.js`, `js/archive.js` and `js/app.js`, or its drafts mix with Draft Desk's. Writing Doctor's website gets its names when it is published (its `scripts/website.py`), because its desktop app keeps Draft Desk's. Never change a name after launch: it hides the drafts people already have.
