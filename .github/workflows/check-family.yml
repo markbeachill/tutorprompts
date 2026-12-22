@@ -17,7 +17,7 @@ on:
       - 'desktop/**'
       - 'tools/product-app/**'
       - 'tools/family-check/**'
-      - 'tools/ui-review/**'
+      - 'tools/label-review/**'
       - '.github/workflows/check-family.yml'
 
 permissions:

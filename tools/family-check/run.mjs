@@ -8,7 +8,7 @@ import { cpus, tmpdir } from "node:os";
 import { delimiter, dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
-import { studentBackup } from "../ui-review/student.mjs";
+import { catalog as appScreens, openScene } from "../label-review/draft-desk/detail.mjs";
 import { pages, products } from "./products.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, "../..");
@@ -92,33 +92,19 @@ async function buildSide(side, commit) {
 }
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" };
-const review = (name) => readFileSync(join(here, "../ui-review", name), "utf8");
 const ORIGIN = "https://review.invalid";
 
 /** Take one screen in a fresh browser profile, with the clock stopped so pictures repeat. */
-async function take(browser, web, product, id, scene, backup) {
+async function take(browser, web, product, id, scene) {
   const context = await browser.newContext({ viewport: SIZE, reducedMotion: "reduce", serviceWorkers: "block" });
   try {
-    let status;
-    const ready = new Promise((ok) => { status = ok; });
     await context.route("**/*", (route) => {
       const url = new URL(route.request().url());
       if (url.origin !== ORIGIN) return route.abort();
-      if (url.pathname.startsWith("/status/")) { status(route.request().postData()); return route.fulfill({ status: 204 }); }
-      if (url.pathname.startsWith("/progress/")) return route.fulfill({ status: 204 });
-      if (url.pathname === "/student.zip") return route.fulfill({ body: backup, contentType: "application/zip" });
       let file = normalize(join(web, decodeURIComponent(url.pathname)));
       if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
       if (!file.startsWith(web + sep) || !existsSync(file)) return route.fulfill({ status: 404 });
-      const contentType = TYPES[extname(file)] || "application/octet-stream";
-      if (!pages[id] && url.pathname === "/draft-desk/app.html") {
-        const setup = `window.reviewKey="laptop-${id}-2";window.reviewScene=${JSON.stringify(scene)};window.reviewProduct=${JSON.stringify(product.scene || {})};`;
-        const html = readFileSync(file, "utf8")
-          .replace('<script src="js/app.js">', (tag) => `<script>${setup}${id[0] === "W" ? review("working.js") : ""}${review("scene.js")}</script>${tag}`)
-          .replace("</body>", () => "<script>window.startReview()</script></body>");
-        return route.fulfill({ body: html, contentType });
-      }
-      return route.fulfill({ path: file, contentType });
+      return route.fulfill({ path: file, contentType: TYPES[extname(file)] || "application/octet-stream" });
     });
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date("2026-12-14T10:00:00Z"));
@@ -129,9 +115,8 @@ async function take(browser, web, product, id, scene, backup) {
     if (pages[id]) {
       await page.goto(`${ORIGIN}/${scene[1]}`, { waitUntil: "load" });
     } else {
-      await page.goto(ORIGIN + "/draft-desk/app.html", { waitUntil: "load" });
-      const result = await Promise.race([ready, page.waitForTimeout(45000).then(() => "Timed out waiting for the screen")]);
-      if (result !== "ready") throw Error(result);
+      const html = readFileSync(join(web, "draft-desk/app.html"), "utf8");
+      await openScene(page, { id, url: ORIGIN + "/draft-desk/app.html", html, product: product.scene });
     }
     // Pictures further down a page load late unless they are asked for.
     await page.evaluate(async () => {
@@ -183,8 +168,7 @@ try {
   if (await git(root, "status", "--porcelain")) console.warn("Changes that are not committed are left out.");
   const [before, after] = await Promise.all([buildSide("before", base), buildSide("after", head)]);
 
-  const catalog = { ...JSON.parse(review("catalog.json")), ...pages };
-  const backup = Buffer.from(await studentBackup());
+  const catalog = { ...appScreens, ...pages };
   const browser = await chromium.launch();
   const screens = {};
   try {
@@ -197,8 +181,8 @@ try {
       for (let job; (job = jobs.shift());) {
         const { p, id, scene } = job;
         const shot = async (web) => {
-          try { return await take(browser, web, p, id, scene, backup); }
-          catch { return take(browser, web, p, id, scene, backup); }
+          try { return await take(browser, web, p, id, scene); }
+          catch { return take(browser, web, p, id, scene); }
         };
         const result = (screens[id] ??= { id, name: pages[id] ? scene[0] : `${scene[0]}: ${scene[1]}`, apps: {} });
         let now;

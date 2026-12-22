@@ -6,7 +6,7 @@ For an AI assistant (Claude Code or similar) opening this folder. It says what t
 
 The project's prompts (the prompt libraries and Draft Desk's app prompts) are instructions to another AI. They are tested by sending them to real models and reading the replies. Doing that by hand is too slow for one person, so this kit will do it automatically: it sends each test card to a model, an AI judge marks the reply against the card, and Mark reads only the failures, the unsure cases and the changes.
 
-It is the prompt equivalent of the UI review (`tools/ui-review/`), which takes screenshots automatically.
+It is the prompt equivalent of the UI review (`tools/label-review/`), which takes screenshots automatically.
 
 Status (December 2026): built. The cards and sources are reviewed by Mark; the runner, budget and pages work offline with a mock model; the first real runs happen on Mark's computer.
 

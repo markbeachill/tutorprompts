@@ -9,7 +9,7 @@
   "main": "main.js",
   "homepage": "https://markbeachill.github.io/tutorprompts/draft-desk/",
   "scripts": {
-    "ui-review": "node ../tools/ui-review/run.mjs",
+    "ui-review": "node ../tools/label-review/run.mjs --local",
     "copy-web": "node scripts/copy-web.mjs",
     "start": "npm run copy-web && electron .",
     "check": "npm run copy-web && node scripts/check-web.mjs",

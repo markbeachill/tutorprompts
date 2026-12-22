@@ -1,5 +1,5 @@
 // The apps made from Draft Desk (tools/product-app), and how to build and test each one here.
-// `scene` gives tools/ui-review/scene.js the product's own tool codes and storage name.
+// `scene` gives tools/label-review/draft-desk/scene.js the product's own tool codes and storage name.
 // `without` lists the scenes a product has no tools for (R, V4: sentence corrections, C: the
 // Socratic Tutor, P3: a redirect). The Working review (W) uses Draft Desk's own fictional backup.
 const drafts = ["W", "C"];

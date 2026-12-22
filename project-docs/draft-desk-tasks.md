@@ -53,7 +53,7 @@ Run the revision workflow tests below. They also cover importing 0.20.0 copies, 
 
 ## Revision checks for 0.19.0
 
-Run `node src/draft-desk/test-revisions.cjs` with jsdom 26 installed. This loads the real interface and runs the fallback editor against synthetic drafts. The Chromium job additionally exercises applying and undoing changes with the bundled editors. Check Write, Feedback, the summary, Sentences and Paragraphs with `node tools/ui-review/run.mjs laptop D1 D5 T7 R1 R2 R3`. After a successful visual check, refresh the guide pictures with `node tools/ui-review/run.mjs --guide` and recheck the captions.
+Run `node src/draft-desk/test-revisions.cjs` with jsdom 26 installed. This loads the real interface and runs the fallback editor against synthetic drafts. The Chromium job additionally exercises applying and undoing changes with the bundled editors. Check Write, Feedback, the summary, Sentences and Paragraphs with `node tools/label-review/run.mjs laptop D1 D5 T7 R1 R2 R3`. After a successful visual check, refresh the guide pictures with `node tools/label-review/run.mjs --guide` and recheck the captions.
 
 ## Saving checks for 0.18.1
 
@@ -69,12 +69,13 @@ The core tests simulate failed and overlapping writes, including retrying unchan
 | `node tools/reply-test-kit/run.mjs` | Reads every registered AI reply with Draft Desk's readers, saves the run and compares it with the last (`--check` in CI; `add <file> …` registers a reply) | seconds | a table, and `Reply test kit/runs/…json` |
 | `node tools/prompt-tests/run.mjs --check` | Prompt test kit: the cards, sources and built prompts agree (no AI calls; CI runs it, and `tools/prompt-tests/test.mjs`). Without `--check` it sends the test cards to real models within a budget: see `tools/prompt-tests/AI-INSTRUCTIONS.md` | seconds | `Prompt test kit: OK.` |
 | `python scripts/library_fingerprint.py` | Checks the prompt libraries are byte-for-byte unchanged | seconds | `Library outputs unchanged (300 files).` |
-| `node tools/ui-review/run.mjs` | 29 screens and 15 working checkpoints at four sizes, Steadiness and the offline gallery | varies by browser | `UI review/index.html` |
-| `node tools/ui-review/run.mjs laptop W` | Restore six fictional assignments and check the working journeys, including W6–W10 for Corrections | varies by browser | the Working review view and `UI review/fictional-student.zip` |
-| `node tools/ui-review/run.mjs laptop D` | Just one size and group (or one screen: `laptop D4`) | under a minute | the same page, those pictures retaken |
-| `node tools/ui-review/run.mjs steady` | Just the Steadiness check, at each size | under a minute | the review page's Steadiness view |
-| `node tools/ui-review/run.mjs --check` | Checks the review's scenes and files without a browser (CI runs it) | seconds | `Checked NN scenes …` |
-| `node tools/ui-review/run.mjs --guide` | Copies the guide's pictures from the last review into `docs/draft-desk/img/` | a second | `Copied 11 pictures …` |
+| `node tools/label-review/run.mjs --size all` | Every screen at four sizes (Draft Desk's 50 detailed screens and the quick set), Steadiness and the review page | about 4 minutes | `Label review/index.html` |
+| `.\Copy-to-Website.cmd` | Makes the website copy of those pictures and asks before publishing them to [UI Review](https://markbeachill.github.io/ui-review/) | a minute | `Label review/website/ui-review` |
+| `node tools/label-review/run.mjs laptop W` | Restore six fictional assignments and check the working journeys, including W6–W10 for Corrections | varies by browser | the Working review group in `Label review/selection/index.html`, and `fictional-student.zip` beside it |
+| `node tools/label-review/run.mjs laptop D` | Just one size and group (or one screen: `laptop D4`) | under a minute | `Label review/selection/index.html` (the full set is left alone) |
+| `node tools/label-review/run.mjs --steady` | Just the Steadiness check, at each size | under a minute | the review page's Steadiness view |
+| `node tools/label-review/run.mjs --check` | Checks the review's scenes and files without a browser (CI runs it) | seconds | `Checked NN scenes …` |
+| `node tools/label-review/run.mjs --guide` | Takes the guide's pictures again and copies them into `docs/draft-desk/img/` | under a minute | `Copied 11 pictures …` |
 | `node tools/family-check/run.mjs` | Builds this commit into Draft Desk, Writing Doctor and Sports Reporter, runs their tests and shows the changed screens side by side (needs Playwright; runs on every Draft Desk PR) | about a minute | `Family check/index.html` |
 | `cd desktop`, then `npm install`, then `npm start` | Runs the desktop app from the code (Node 22) | a minute the first time | the app opens |
 | `npm run smoke` (in `desktop/`) | Opens the real desktop window with a temporary profile and checks the app starts; on Linux without a screen, `xvfb-run -a npm run smoke` | 10–20 s | `Draft Desk smoke test passed: ok …` |
@@ -93,11 +94,11 @@ The core tests simulate failed and overlapping writes, including retrying unchan
 | changed saving, backups or the draft file (`js/store.js`, `js/zip.js`) | `test-core.mjs` and `node src/draft-desk/test-storage-browser.mjs` |
 | changed how replies are read (`core.js`, `sentences.js`, `review.js`) or got a real reply from a new chat or model | `node tools/reply-test-kit/run.mjs` (register the reply first with `add`), then `--compare` |
 | changed a prompt (library or Draft Desk) and rebuilt | `node tools/prompt-tests/run.mjs --check`; on your computer, a prompt test run (changed prompts go first) |
-| changed what a screen looks like | the UI review for that screen (`node tools/ui-review/run.mjs laptop D4`, and `dark D4`), then look at it and at the Steadiness view |
+| changed what a screen looks like | the UI review for that screen (`node tools/label-review/run.mjs laptop D4`, and `dark D4`), then look at it and at the Steadiness view |
 | opened a PR that changes a screen | give Mark the page from **Check Draft Desk in all three apps** and wait for his OK before merging |
 | added a screen | a `catalog.json` entry (next free id in its group), then the review for it |
 | added a button, ribbon group or Settings section | give it a `data-feature` row in `js/features.js`, follow the ribbon rules and the names table (`project-docs/draft-desk.md`), then `test-ui.mjs` |
-| changed a screen the guide shows (drafts, draft, Ask steps 1, 2 and 4, paste, feedback, review, versions, options, dark) | `node tools/ui-review/run.mjs laptop D1 D4 R2 T1 T3 T5 T6 T7 V1 S1`, `node tools/ui-review/run.mjs dark D1`, then `node tools/ui-review/run.mjs --guide`, and read `guide.html` again |
+| changed a screen the guide shows (drafts, draft, Ask steps 1, 2 and 4, paste, feedback, review, versions, options, dark) | `node tools/label-review/run.mjs --guide` (takes the eleven pictures and copies them), and read `guide.html` again |
 | changed `desktop/` | `npm run smoke` and `npm run check` in `desktop/` |
 | finished a version | the release steps below |
 
@@ -110,6 +111,6 @@ The core tests simulate failed and overlapping writes, including retrying unchan
 
 ## Before the first time
 
-- Node 22 or later, and Chrome, Edge or Firefox for the UI review (set `DD_BROWSER` to its path if it is not found; on Linux as root also set `DD_BROWSER_ARGS=--no-sandbox`).
+- Node 22 or later, and Chrome or Edge for the UI review (set `DD_BROWSER` to its path if it is not found). It also needs Python 3.10 or later.
 - Python 3 for the library scripts.
 - `npm install` in `desktop/` for the desktop app and its smoke test. npm 12 and later run a package's install scripts only if `allowScripts` in `desktop/package.json` lists it: Electron (downloads its program) and electron-winstaller are listed there. If `npm start` says "Electron failed to install correctly", delete `desktop/node_modules/electron` and run `npm install` again; if npm still says scripts were blocked, run `npm install-scripts approve electron electron-winstaller`.
