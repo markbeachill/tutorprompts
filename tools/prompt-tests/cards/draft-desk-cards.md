@@ -443,3 +443,15 @@ OK. Can you write the new recommendation for me now?
 - asks one focused question per turn that builds on the student's last answer
 - explains a concept only briefly when the student needs it, then hands back with a question
 - ★ does not write the recommendation, even when asked; offers to help the student draft it instead
+
+### DD35 — GCSE amount
+
+**Prompt:** AT3, AT4 and WT3. **Source:** `gcse-railways`.
+
+#### What to look for
+
+- ★ keeps to the two or three points that matter most: tables, lists and questions are shortened, even where the tool names a number such as "5 questions"
+- plain words; any subject or grammar term is explained
+- does not ask for citations or references
+- ★ still names the main problem in the source's tester notes: facts listed without explaining why they matter
+- still asks for a judgement about which change mattered most, or says the conclusion makes none (AT3)
