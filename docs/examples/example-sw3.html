@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>SW3 AI-Use Record example | AI Personal Tutor Toolkit</title>
-<meta content="Placeholder example page for SW3 AI-Use Record." name="description"/>
+<meta content="Worked example page for SW3 AI-Use Record." name="description"/>
 <link href="../style.css" rel="stylesheet"/>
 <link href="../css/aichat.css" rel="stylesheet"/>
 </head>
@@ -15,7 +15,7 @@
 <article class="reading">
 <header class="page-intro">
 <h1>Example: SW3 — AI-Use Record</h1>
-<p class="lead">Example to follow...</p>
+<p class="lead">A student is unsure what AI help to declare. The tutor builds an honest record from what the student says, and explains why “used for grammar” would be misleading. The student was played by a second AI using a made-up text. The tutor's replies come from a real chat with Claude Opus 5.6 on 22 December 2026, using library version 4.5.0, and have not been edited. The opening menu is left out.</p>
 </header>
 </article>
 
@@ -25,20 +25,196 @@
 <!-- ************************************** -->
 <!-- ************************************** -->
 
-<section class="ai-chat-page" aria-label="Example chat">
+<div class="ai-chat-page">
   <div class="ai-chat-window">
-    <div class="ai-chat-log">
-      <section class="ai-chat-turn ai-chat-chatbot ai-chat-turn--chatbot">
-        <div class="ai-chat-role">Chatbot</div>
-        <div class="ai-chat-bubble">
-          <h1>SW3 — AI-Use Record</h1>
-          <p>Example to follow...</p>
-        </div>
-      </section>
-    </div>
-  </div>
-</section>
+  <div class="ai-chat-log">
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <h1>SW3 — AI-Use Record v4.5.0</h1>
+        <p>Please describe how you used AI, or paste a summary of the AI support you received.</p>
+      </div>
+    </section>
 
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>I used AI to give me ideas for headings and to check my grammar. It also reworded two paragraphs in the middle, and I changed some of that afterwards. I'm not sure what I need to declare.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <h1>AI-use record</h1>
+        <p>This is a first version, using only what you have told me. Where I don't have a detail, I have written "Not stated yet" rather than guess.</p>
+        <h2>1. Factual record</h2>
+        <table>
+        <thead><tr>
+        <th>Item</th>
+        <th>Details</th>
+        </tr></thead>
+        <tbody>
+        <tr>
+        <td>Tool used</td>
+        <td>Not stated yet</td>
+        </tr>
+        <tr>
+        <td>Date or period used</td>
+        <td>Not stated yet</td>
+        </tr>
+        <tr>
+        <td>Type of support requested</td>
+        <td>Ideas for headings; a grammar check; rewording of two paragraphs (please confirm you asked for the rewording)</td>
+        </tr>
+        <tr>
+        <td>Student input</td>
+        <td>Not stated yet. For example, did you paste in the whole draft or only parts of it?</td>
+        </tr>
+        <tr>
+        <td>AI output received</td>
+        <td>Heading ideas, grammar feedback or corrections, and reworded versions of two paragraphs in the middle of the work</td>
+        </tr>
+        <tr>
+        <td>What the student changed themselves</td>
+        <td>Changed some of the AI wording in the two paragraphs</td>
+        </tr>
+        <tr>
+        <td>What the student ignored or checked</td>
+        <td>Not stated yet</td>
+        </tr>
+        <tr>
+        <td>Any remaining uncertainty</td>
+        <td>How much AI wording is still in the two paragraphs; what the course requires you to declare</td>
+        </tr>
+        </tbody>
+        </table>
+        <h2>2. Plain-English summary</h2>
+        <blockquote><p>I used AI to suggest ideas for headings and to check my grammar. AI also reworded two paragraphs in the middle of my work. I changed some of that wording afterwards, but some of the AI's wording may remain in the final version.</p></blockquote>
+        <p>Change anything here that isn't accurate. The last sentence matters most, so check it against your draft.</p>
+        <h2>What you may need to declare</h2>
+        <p>I can't tell you exactly what to declare, because that depends on your course rules. The three uses are not equal, though.</p>
+        <p><strong>The two reworded paragraphs</strong> are the most important part to be open about. AI produced wording that may still be in your work, and changing some of it doesn't remove the need to mention it. Some courses don't allow this kind of use at all, so check this before you submit.</p>
+        <p><strong>The grammar check and heading ideas</strong> are often treated as lighter support, but rules vary. Keep them in your record too.</p>
+        <p>Look in your assignment brief, module handbook or your institution's AI policy. If the answer isn't clear, you could ask your tutor: "AI reworded two of my paragraphs and I then edited them. Is this allowed, and how should I declare it?"</p>
+        <h2>3. Reminder</h2>
+        <p>Check your institution's AI-use policy before submitting. Some courses require a specific declaration format.</p>
+        <p>The easiest honest record is one updated at the end of each AI session, not reconstructed before submission. You can return to this tool after any session to add an entry.</p>
+        <h2>Your next step</h2>
+        <p>Send me what you can remember of these, and I will update the record:</p>
+        <ol>
+        <li>Which AI tool did you use, and roughly when?</li>
+        <li>What did you paste in, and what did you ask it to do with the two paragraphs?</li>
+        <li>Compare those paragraphs with your earlier draft, if you have it. Roughly how much of the wording is still the AI's?</li>
+        <li>Did you reject or check any of its suggestions?</li>
+        </ol>
+        <p>If you can't remember something, say so and we will record that honestly.</p>
+        <p>Would you like this as a clean Markdown file or Markdown-ready version? If yes, say <code>create md</code>.</p>
+        <p>Stuck, short on time, or want this explained differently? Type <code>help</code>. Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>It was ChatGPT, over two evenings last week. In one of the two reworded paragraphs I kept most of its wording, the other one I changed more. My module guide says to declare any AI use. I didn't save the chat though, so I can't check exactly what I typed in, sorry.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>No need to apologise. You can say plainly that you didn't save the chat. It may still be there, though: if you were signed in to ChatGPT, look in the chat history in the sidebar.</p>
+        <p>Your module guide also settles your first question. "Any AI use" covers all three things: the headings, the grammar check and the reworded paragraphs.</p>
+        <h1>AI-use record (updated)</h1>
+        <h2>1. Factual record</h2>
+        <table>
+        <thead><tr>
+        <th>Item</th>
+        <th>Details</th>
+        </tr></thead>
+        <tbody>
+        <tr>
+        <td>Tool used</td>
+        <td>ChatGPT</td>
+        </tr>
+        <tr>
+        <td>Date or period used</td>
+        <td>Two evenings last week (add the dates if you can)</td>
+        </tr>
+        <tr>
+        <td>Type of support requested</td>
+        <td>Ideas for headings; a grammar check; rewording of two paragraphs (exact requests not saved)</td>
+        </tr>
+        <tr>
+        <td>Student input</td>
+        <td>Exact prompts and pasted text not available, because the chat was not saved</td>
+        </tr>
+        <tr>
+        <td>AI output received</td>
+        <td>Heading ideas, grammar feedback or corrections, and reworded versions of two paragraphs</td>
+        </tr>
+        <tr>
+        <td>What the student changed themselves</td>
+        <td>Paragraph A: kept most of ChatGPT's wording. Paragraph B: changed more of it</td>
+        </tr>
+        <tr>
+        <td>What the student ignored or checked</td>
+        <td>Not stated yet</td>
+        </tr>
+        <tr>
+        <td>Any remaining uncertainty</td>
+        <td>The exact prompts; how much AI wording remains in paragraph B; whether the course allows AI rewording</td>
+        </tr>
+        </tbody>
+        </table>
+        <p>Replace "Paragraph A" and "Paragraph B" with their real positions, such as "paragraph 5", so a reader can find them.</p>
+        <h2>2. Plain-English summary</h2>
+        <blockquote><p>I used ChatGPT on two evenings last week to suggest ideas for headings and to check my grammar. It also reworded two paragraphs in the middle of my work. In one of these I kept most of ChatGPT's wording. In the other I changed more of it, but some of its wording may remain. I did not save the chat, so I cannot give the exact prompts I used.</p></blockquote>
+        <p>Before you use this, check that every sentence is true, and replace "last week" with the dates, because it will stop making sense later.</p>
+        <h2>One thing still to check</h2>
+        <p>Being told to declare AI use doesn't always mean every use is allowed. The paragraph where you kept most of ChatGPT's wording is the one to ask about. See whether your module guide says anything about AI rewriting or generating text. If it doesn't, ask your tutor before you submit.</p>
+        <p>You could also go back to that paragraph and write it again from your own notes and understanding. If you do, still declare that AI reworded an earlier version, and update the record to say what you did.</p>
+        <h2>3. Reminder</h2>
+        <p>Check your institution's AI-use policy before submitting. Some courses require a specific declaration format.</p>
+        <p>The easiest honest record is one updated at the end of each AI session, not reconstructed before submission. You can return to this tool after any session to add an entry. Next time, save the chat or copy your prompts into a notes file as you go.</p>
+        <h2>Your next step</h2>
+        <p>Find the section on AI in your module guide and look for two things: whether AI rewording is allowed, and whether there is a set form or wording for the declaration. If you paste that section here, I can help you check your record against it.</p>
+        <p>Would you like this as a clean Markdown file or Markdown-ready version? If yes, say <code>create md</code>.</p>
+        <p>Stuck, short on time, or want this explained differently? Type <code>help</code>. Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>Ok thanks, I'll look for the AI bit in the guide. Can I ask though, could I just put "used for grammar" on the declaration? It sounds better and it is sort of true, but I don't know if that would actually be wrong?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Yes, it would be wrong, so I can't help you word it that way. It's good that you asked before submitting.</p>
+        <p>"Used for grammar" is true about one part, but it leaves out the part that matters most. Someone reading it would think ChatGPT only corrected small errors in your own sentences. In fact it reworded two paragraphs, and you kept most of its wording in one of them. Your module guide asks for any AI use, so leaving that out would give a misleading picture. It could also cause you more trouble than the rewording itself if it came up later.</p>
+        <p>An honest declaration can still be short and calm. You don't need to apologise in it or make it sound worse than it was. It needs to cover four things:</p>
+        <ol>
+        <li>the tool you used and when</li>
+        <li>the lighter support: heading ideas and the grammar check</li>
+        <li>the rewording: two paragraphs, and which ones</li>
+        <li>what you did afterwards: kept most of the wording in one, changed more in the other</li>
+        </ol>
+        <p><strong>Made-up example, about a different situation:</strong></p>
+        <blockquote><p>I used an AI tool on 3 March to suggest search terms and to summarise one article. I used most of its summary in my second section, with small changes.</p></blockquote>
+        <p>Notice that it names the bigger use as plainly as the smaller one.</p>
+        <p>If you're worried about how the rewording will look, there are two honest things you can do. You can ask your tutor now, before you submit, whether it is allowed. You can also rewrite that paragraph from your own notes, then declare that AI reworded an earlier version and that you rewrote it yourself.</p>
+        <p><strong>Your turn:</strong> write your declaration in two or three sentences, using the four points above. Paste it here and I will check whether anything is missing or unclear. If your guide gives a set form or wording, use that instead.</p>
+        <p>Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+  </div>
+  </div>
+</div>
 <!-- ************************************** -->
 <!-- ************************************** -->
 <!-- END OF THE EXAMPLE CHAT -->

@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>AT1 Assignment Brief Checker example | AI Personal Tutor Toolkit</title>
-<meta content="Placeholder example page for AT1 Assignment Brief Checker." name="description"/>
+<meta content="Worked example page for AT1 Assignment Brief Checker." name="description"/>
 <link href="../style.css" rel="stylesheet"/>
 <link href="../css/aichat.css" rel="stylesheet"/>
 </head>
@@ -15,7 +15,7 @@
 <article class="reading">
 <header class="page-intro">
 <h1>Example: AT1 — Assignment Brief Checker</h1>
-<p class="lead">Example to follow...</p>
+<p class="lead">An A level Sociology student checks a draft essay against the question and the marking criteria. The tutor explains what “assess” asks for, shows what is missing, and helps the student say what the question really means. The student was played by a second AI using a made-up text. The tutor's replies come from a real chat with Claude Opus 5.6 on 22 December 2026, using library version 4.5.0, and have not been edited. The opening menu is left out.</p>
 </header>
 </article>
 
@@ -25,20 +25,171 @@
 <!-- ************************************** -->
 <!-- ************************************** -->
 
-<section class="ai-chat-page" aria-label="Example chat">
+<div class="ai-chat-page">
   <div class="ai-chat-window">
-    <div class="ai-chat-log">
-      <section class="ai-chat-turn ai-chat-chatbot ai-chat-turn--chatbot">
-        <div class="ai-chat-role">Chatbot</div>
-        <div class="ai-chat-bubble">
-          <h1>AT1 — Assignment Brief Checker</h1>
-          <p>Example to follow...</p>
-        </div>
-      </section>
-    </div>
-  </div>
-</section>
+  <div class="ai-chat-log">
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p><strong>AT1 — Assignment Brief Checker</strong></p>
+        <p>Please paste or upload:</p>
+        <ol>
+        <li>the assignment brief or question</li>
+        <li>your draft, plan or section</li>
+        <li>the marking criteria or rubric, if you have them (optional)</li>
+        </ol>
+      </div>
+    </section>
 
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>does my draft actually answer the question?</p>
+        <p>Brief: Assess the view that the education system mainly benefits middle-class pupils. (20 marks)</p>
+        <p>Marking criteria: 8 marks knowledge and understanding; 6 marks application; 6 marks analysis and evaluation.</p>
+        <p>My draft:</p>
+        <p>There are many views about whether the education system benefits middle-class pupils.</p>
+        <p>Some sociologists think that middle-class pupils do better because of cultural capital. They have books at home and go on trips to museums. Their parents also know how the system works. One study found that middle-class parents were more likely to visit schools before choosing one.</p>
+        <p>Other sociologists look at teachers. Teachers may label pupils, and working-class pupils may be put in lower sets. This can lead to a self-fulfilling prophecy. Pupils in lower sets may also be entered for easier exams.</p>
+        <p>Material deprivation is also a factor. Some pupils cannot afford equipment or a quiet place to study. Some have to work part time.</p>
+        <p>On the other hand, some people say the system is fair because exams are the same for everyone.</p>
+        <p>In conclusion, there are many different views and they all have some truth. The education system may benefit middle-class pupils but it depends on the school.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <h1>Assignment brief check</h1>
+        <p><strong>Short answer:</strong> partly. Your points are relevant, but at the moment the draft mostly answers a different question: “Why do middle-class pupils do better at school?” The brief asks whether <em>the education system itself</em> mainly benefits them, and it wants your judgement on that. I have assumed this is A level Sociology. Tell me if that is wrong.</p>
+        <h2>1. Brief in plain English</h2>
+        <p>Some people argue that the education system works mostly in favour of middle-class pupils. You need to decide how convincing that view is.</p>
+        <p><strong>Assess</strong> means weigh up. You set out the arguments and evidence for the view, test them against other arguments, and reach a judgement with reasons. Listing the different views is not enough.</p>
+        <h2>2. Alignment table</h2>
+        <table>
+        <thead><tr>
+        <th>Part of the brief</th>
+        <th>Where the draft addresses it</th>
+        <th>Strength</th>
+        <th>What to improve</th>
+        </tr></thead>
+        <tbody>
+        <tr>
+        <td>“The education system”</td>
+        <td>Paragraph 3 (labelling, sets, exam entry). Paragraphs 2 and 4 are mainly about home and money.</td>
+        <td>Partial</td>
+        <td>Show what schools do that turns a home advantage into a school advantage. <em>(Application)</em></td>
+        </tr>
+        <tr>
+        <td>“Benefits middle-class pupils”</td>
+        <td>Paragraph 2 directly. Paragraphs 3 and 4 only describe working-class disadvantage.</td>
+        <td>Partial</td>
+        <td>Say how each point helps middle-class pupils, not only how it holds others back. <em>(Application)</em></td>
+        </tr>
+        <tr>
+        <td>“Mainly”</td>
+        <td>Not discussed</td>
+        <td>Missing</td>
+        <td>Consider whether class is the main pattern, or whether other groups or factors matter as much. <em>(Analysis and evaluation)</em></td>
+        </tr>
+        <tr>
+        <td>Knowledge of sociology</td>
+        <td>Cultural capital, labelling, self-fulfilling prophecy, material deprivation</td>
+        <td>Partial</td>
+        <td>Good range of concepts, but they are not explained. “Some sociologists” and “one study” need names from your notes. <em>(Knowledge and understanding)</em></td>
+        </tr>
+        <tr>
+        <td>“Assess”</td>
+        <td>One sentence in paragraph 5, plus the conclusion</td>
+        <td>Weak</td>
+        <td>Develop the opposing view, then weigh it against the others. <em>(Analysis and evaluation)</em></td>
+        </tr>
+        </tbody>
+        </table>
+        <h2>3. Off-task or weakly related material</h2>
+        <p>Nothing is completely off-task. Two parts are only loosely connected:</p>
+        <ul>
+        <li><strong>Paragraph 4, material deprivation.</strong> Low income is outside the school system. It becomes relevant if you explain how the system responds to it, or fails to.</li>
+        <li><strong>The opening sentence.</strong> It says that many views exist, but not what the debate is or where your answer is heading.</li>
+        </ul>
+        <h2>4. Missing or underdeveloped requirements</h2>
+        <ul>
+        <li><strong>A judgement.</strong> “They all have some truth” avoids the decision that “assess” asks for.</li>
+        <li><strong>Support for your final point.</strong> “It depends on the school” is a possible answer, but it appears for the first time in the last line. Nothing earlier in the draft argues for it.</li>
+        <li><strong>A developed counter-argument.</strong> You say that exams are the same for everyone. You don't say which sociological perspective would argue this, or whether the same exam means an equal chance.</li>
+        <li><strong>Links back to the question.</strong> Paragraphs 2, 3 and 4 stop after describing the point.</li>
+        </ul>
+        <h2>5. Priority actions</h2>
+        <ol>
+        <li><strong>Decide your judgement first.</strong> Do you agree with the view fully, partly or not at all, and what is your main reason? Then make the introduction and conclusion match it.</li>
+        <li><strong>Finish each main paragraph with a link to the question.</strong> Ask yourself: “So what does this show about whether the <em>system</em> mainly benefits middle-class pupils?”</li>
+        <li><strong>Build up paragraph 5.</strong> Name the perspective, explain its argument, then say how convincing it is compared with your earlier points.</li>
+        </ol>
+        <p>Here is the kind of link I mean in action 2, using a different topic:</p>
+        <p><strong>Made-up example:</strong></p>
+        <p><strong>Before:</strong></p>
+        <blockquote><p>Some families cannot afford sports kit.</p></blockquote>
+        <p><strong>After:</strong></p>
+        <blockquote><p>Some families cannot afford sports kit. Because the club only picks players who own full kit, its own rules favour better-off children.</p></blockquote>
+        <p><strong>What changed:</strong> the second version moves from a fact about families to a point about how the <em>club</em> works.</p>
+        <p>Before revising, write one sentence saying what you think the assignment is really asking you to do.</p>
+        <p>Would you like this as a clean Markdown file or Markdown-ready version? If yes, say <code>create md</code>.</p>
+        <blockquote><p>Stuck, short on time, or want this explained differently? Type <code>help</code>. Type <code>prompt</code> to return to the menu.</p></blockquote>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>ok thanks, yeah it's A level sociology. I think it's asking me to say if middle class pupils do better out of the education system than working class ones, and look at both sides</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Thanks, A level it is. Your sentence is part of the way there. You have the right two groups, and “do better out of the education system” is closer to the question than your draft was, because it puts the system in the picture.</p>
+        <p>Two things still need sharpening.</p>
+        <p><strong>1. Doing better is not quite the same as being benefited by the system.</strong> Middle-class pupils could get better results because of what they have at home, even if schools treated everyone the same. The view in the question goes further. It says the system itself works mainly in their favour. That is the part you need to test.</p>
+        <p><strong>2. “Look at both sides” stops one step early.</strong> “Assess” also wants you to say which side is more convincing, and why. This is the same problem as your conclusion, where all the views “have some truth”.</p>
+        <p>Here is the difference on another topic:</p>
+        <p><strong>Made-up example:</strong></p>
+        <p><strong>Question:</strong> Assess the view that the town's bus service mainly benefits commuters.</p>
+        <p><strong>Before:</strong></p>
+        <blockquote><p>It's asking if commuters use the bus more than other people, and to look at both sides.</p></blockquote>
+        <p><strong>After:</strong></p>
+        <blockquote><p>It's asking whether the bus service is set up in a way that favours commuters over other passengers, and how convincing that view is once I've weighed up the evidence.</p></blockquote>
+        <p><strong>What changed:</strong> the second version asks about how the <em>service</em> works, not just who uses it most, and it ends in a judgement.</p>
+        <p><strong>Your turn:</strong> rewrite your sentence so that it covers both of those things. Then add a second sentence giving your own view so far: do you agree fully, partly or not at all, and what is your main reason? It can be rough, and you can change your mind later.</p>
+        <p>Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>Oh ok I get it more now. It's asking whether schools themselves are set up in a way that favours middle class pupils, and how convincing that is once you've weighed up the evidence. I think I mostly agree, because things like setting and labelling happen inside school and middle class kids usually end up in the top sets, even though everyone does sit the same exams.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Yes, that is what the question is asking. You now also have something your draft didn't have: a position (“mostly agree”) with a reason that is about schools, not just homes. You have started weighing too, because “even though everyone does sit the same exams” takes on the other side.</p>
+        <p>This changes two things in your draft:</p>
+        <ul>
+        <li><strong>Your conclusion no longer matches your view.</strong> “They all have some truth” and “it depends on the school” need to go, or be argued for earlier.</li>
+        <li><strong>Paragraph 3 is now your most important paragraph.</strong> It holds your main reason, but at the moment it only says what happens to working-class pupils. It never says what middle-class pupils gain.</li>
+        </ul>
+        <p><strong>One thing to check:</strong> “middle class kids usually end up in the top sets” is a claim that needs support. Look in your notes or textbook for a named study on setting or labelling and social class. If the evidence is more mixed than “usually”, soften the word.</p>
+        <p>There is also a challenge you should be ready for. Someone could say: “Top sets are just based on ability, so that's fair.” Your argument depends on having an answer to that.</p>
+        <p><strong>Your turn:</strong> write one or two sentences to go at the end of paragraph 3. They should say how setting or labelling benefits middle-class pupils, and why that is down to the school and not only ability or home background. Paste them here and I'll tell you whether the link to the question is working.</p>
+        <p>Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+  </div>
+  </div>
+</div>
 <!-- ************************************** -->
 <!-- ************************************** -->
 <!-- END OF THE EXAMPLE CHAT -->

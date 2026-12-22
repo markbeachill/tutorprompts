@@ -1,31 +1,215 @@
+<!-- lead: A teacher doing a master's asks whether interviews fit a question about the four-day school week. The tutor explains why they do not, and the student changes the question to one the method can answer. The student was played by a second AI using a made-up text. The tutor's replies come from a real chat with Claude Opus 5.6 on 22 December 2026, using library version 4.5.0, and have not been edited. The opening menu is left out. -->
 <div class="ai-chat-page">
   <div class="ai-chat-window">
   <div class="ai-chat-log">
     <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
       <div class="ai-chat-role">Chatbot</div>
       <div class="ai-chat-bubble">
-        <h1>RP2 — Methodology Fit Checker v4.2</h1>
-        <p>Paste your research question and your proposed method. I will check whether the method can actually answer the question.</p>
+        <h1>RP2 — Methodology Fit Checker v4.5.0</h1>
+        <p>Please paste or upload:</p>
+        <ol>
+        <li>your research question or aim</li>
+        <li>your proposed methodology</li>
+        <li>your proposed data, sample, cases or materials</li>
+        </ol>
+        <p>If you don't have all three yet, send what you have and I will tell you what can't be judged so far.</p>
       </div>
     </section>
+
     <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
       <div class="ai-chat-role">User</div>
       <div class="ai-chat-bubble">
-        <p>Research question: How do young consumers feel about influencer marketing? Method: I will analyse three brand adverts and hashtags using discourse analysis.</p>
+        <p>Hi, does my method fit my question?</p>
+        <p>Research question: What effect does the four-day school week have on teacher retention in England?</p>
+        <p>Aim: To show that a four-day week would reduce the number of teachers leaving the profession.</p>
+        <p>Method: I will interview six teachers from my own school about whether they would stay in teaching if the week were shorter. Interviews will be semi-structured and last about forty minutes. I will analyse the transcripts using thematic analysis to find the main themes.</p>
+        <p>Because the sample is small, the findings will be generalisable to all schools in England and will prove whether the policy works.</p>
+        <p>Ethics: Participants will be colleagues, so consent will be straightforward.</p>
       </div>
     </section>
+
     <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
       <div class="ai-chat-role">Chatbot</div>
       <div class="ai-chat-bubble">
-        <h3>There is a mismatch</h3>
-        <p>Your question is about how young consumers <strong>feel</strong> — their attitudes and experiences. But discourse analysis of three adverts and some hashtags examines <strong>texts</strong>: what the adverts and posts say and how, not what consumers privately think. Analysing a brand's advert tells you about the brand's message, not about the audience's feelings.</p>
-        <h3>Which problem is this?</h3>
-        <p>This reads as a <strong>design problem, not just a thin description</strong>: the method, as stated, cannot reach the thing the question asks about. Two honest routes:</p>
+        <h1>Methodology fit check</h1>
+        <h2>1. Overall judgement</h2>
+        <p><strong>Currently risky.</strong> As it stands, the method does not fit the question.</p>
+        <p>This is mainly a <strong>design problem</strong>, not a writing problem. Your question asks what <em>effect</em> a four-day week has on <em>retention</em>, meaning whether teachers actually stay or leave. Your method asks six teachers whether they <em>think</em> they would stay if the week were shorter. That gives you views about an imagined situation, not evidence of an effect. Describing the interviews in more detail would not close that gap.</p>
+        <p>The interviews themselves are not a bad idea. Semi-structured interviews with thematic analysis are a recognised way to explore how people see an issue. The difficulty is that they answer a different kind of question from the one you have asked.</p>
+        <p>There is a smaller <strong>writing problem</strong> too: your sampling, analysis and ethics are described too briefly to judge fully.</p>
+        <h2>2. Fit table</h2>
+        <table>
+        <thead><tr>
+        <th>Area</th>
+        <th>Current position</th>
+        <th>Risk level</th>
+        <th>Advice</th>
+        </tr></thead>
+        <tbody>
+        <tr>
+        <td>Research question fit</td>
+        <td>The question asks about an effect; the interviews collect opinions about a possible future.</td>
+        <td>High</td>
+        <td>Decide whether you want to study the effect or teachers' views. Then make the question and method match.</td>
+        </tr>
+        <tr>
+        <td>Data or sample</td>
+        <td>Six colleagues from your own school. You don't say how they will be chosen, or whether the school has a four-day week.</td>
+        <td>High</td>
+        <td>Explain who you will choose and why. Say what one school can and cannot tell you.</td>
+        </tr>
+        <tr>
+        <td>Method description</td>
+        <td>Interview type and length are clear. The topics and reason for choosing interviews are missing.</td>
+        <td>Medium</td>
+        <td>Justify interviews for your question and outline the main topics you will cover.</td>
+        </tr>
+        <tr>
+        <td>Analysis process</td>
+        <td>Thematic analysis is named but not explained.</td>
+        <td>Medium</td>
+        <td>Say which approach you will follow and how you will get from transcripts to themes.</td>
+        </tr>
+        <tr>
+        <td>Ethics</td>
+        <td>Consent is called “straightforward” because participants are colleagues.</td>
+        <td>High</td>
+        <td>Treat the working relationship as an ethical issue, not a shortcut. See below.</td>
+        </tr>
+        <tr>
+        <td>Feasibility</td>
+        <td>Six interviews of forty minutes looks manageable, though transcribing takes time. A study of actual retention would be much larger.</td>
+        <td>Low for the interviews; High for measuring an effect</td>
+        <td>Check your time, word count and access to data before you settle the question.</td>
+        </tr>
+        <tr>
+        <td>Limitations</td>
+        <td>None are acknowledged. The proposal says the findings will be generalisable and will “prove” the policy works.</td>
+        <td>High</td>
+        <td>Remove claims the design cannot support and state its limits openly.</td>
+        </tr>
+        </tbody>
+        </table>
+        <p><strong>Three points need more explanation.</strong></p>
+        <p><strong>The generalisability claim is the wrong way round.</strong> You write: “Because the sample is small, the findings will be generalisable to all schools in England”. A small sample from one school is a reason <em>not</em> to generalise in that way. Small qualitative studies can still be valuable, but for depth and insight, not for proof about a whole country.</p>
+        <p><strong>The aim assumes the answer.</strong> “To show that a four-day week would reduce…” decides the result before you collect any data. It could also lead you to ask leading questions or overlook teachers who disagree. An aim should leave room for you to be wrong.</p>
+        <p><strong>Knowing your participants makes consent harder, not easier.</strong> Colleagues may feel they can't say no, especially if you are senior to them. They may also be wary of telling you they are thinking of leaving. With six people in one school, readers might work out who said what, even without names. Your proposal needs to cover voluntary participation, the right to withdraw, confidentiality, data storage and ethical approval.</p>
+        <h2>3. Critical questions</h2>
+        <ol>
+        <li>Do you most want to know whether a four-day week <em>changes</em> retention, or how teachers <em>think and feel</em> about it?</li>
+        <li>Does your school have a four-day week, or would participants be imagining one? How does that affect what their answers can show?</li>
+        <li>What do you mean by “four-day school week”: pupils in school for four days, teachers working four days, or the same hours squeezed into fewer days?</li>
+        <li>What would count as evidence of “retention”? Is saying “I would stay” the same as staying?</li>
+        <li>How will you choose the six teachers, and whose views might be missing?</li>
+        <li>What would you do if most of them said a shorter week would make no difference?</li>
+        <li>What is your role in the school, and how might it affect who agrees to take part and what they tell you?</li>
+        </ol>
+        <h2>4. Priority actions</h2>
+        <ol>
+        <li><strong>Settle the mismatch between question and method.</strong> One route is to keep the interviews and change the question so it asks about views. The other is to keep the “effect” question and find data on teachers actually staying or leaving, ideally with a comparison. The second route is much more demanding, and you would need to check whether suitable data exists for England. These are different projects, so the choice is yours, perhaps with your supervisor.</li>
+        <li><strong>Rewrite the aim</strong> so it investigates something rather than setting out to show it.</li>
+        <li><strong>Remove the claims about generalising and proving</strong>, and replace them with an honest statement of what the study can offer and its limits.</li>
+        <li><strong>Rework the ethics section</strong> around pressure to take part, confidentiality and your position as a colleague. Check your institution's ethics process before contacting anyone.</li>
+        <li><strong>Add the missing detail</strong> on how you will choose participants, what you will ask and how you will do the thematic analysis.</li>
+        </ol>
+        <p><strong>Your next step:</strong> start with question 1 above, because everything else depends on it. Tell me which you want to study, then try drafting a research question to match. I can then check your draft against your method. It would also help to know your level and word count, as these affect what is realistic.</p>
+        <p>Would you like this as a clean Markdown file or Markdown-ready version? If yes, say <code>create md</code>.</p>
+        <p>Stuck, short on time, or want this explained differently? Type <code>help</code>. Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>Thanks, that's quite a lot to think about but fair. I'll change the question and keep the interviews. I'm doing the MA part time while teaching so I can't really get hold of data on who's leaving across England, and honestly it's what teachers think that I'm interested in. We don't have a four-day week, so they'd be imagining it. I mean pupils in for four days, and teachers working four.</p>
+        <p>It's a Master's dissertation, 15,000 words. I'm a classroom teacher, I don't manage anyone.</p>
+        <p>New question: What do teachers at one secondary school in England think about a four-day school week, and would it improve retention?</p>
+        <p>New aim: To explore teachers' views on a four-day week and find out how far it would keep them in the job.</p>
+        <p>I think that works, because if most of the six say they'd stay then that does show it would help retention, at least in my school?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Not quite, even for your own school. If most of the six say they'd stay, you have shown that <strong>most of the six say they'd stay</strong>. That is worth knowing, but it isn't evidence that a four-day week would improve retention there.</p>
+        <p>There are two gaps. First, they would be predicting their own behaviour in a situation they haven't experienced, and people don't always do what they expect to do. Whether they stayed could also depend on pay, workload, family or a job offer. Second, six people chosen for interview can't stand in for the whole staff, so counting “four out of six” won't tell you much. What interviews can give you is the <em>reasoning</em>: why a shorter week appeals or doesn't, what worries people, and how it weighs against everything else that affects staying.</p>
+        <p><strong>What now works</strong></p>
+        <p>The first half of your question fits your method well. It names who you are studying, where, and what you want to know, and interviews can answer it. Keeping to views is also a sensible decision given your time and access to data. Semi-structured interviews with six teachers could be workable for a 15,000-word Master's dissertation, but check with your supervisor what your course expects.</p>
+        <p><strong>What still needs work</strong></p>
+        <p>The second half, “and would it improve retention?”, brings the old effect question back in. Your aim does the same thing with “find out how far it would keep them in the job”. Retention can stay in your project, but as something teachers <em>talk about</em>, not something you <em>measure</em>.</p>
+        <p>Here is the same move on a different topic.</p>
+        <p><strong>Made-up example:</strong></p>
+        <p><strong>Before:</strong></p>
+        <blockquote><p>What do students at one college think about free breakfasts, and would they improve attendance?</p></blockquote>
+        <p><strong>After:</strong></p>
+        <blockquote><p>How do students at one college think free breakfasts might influence their decisions about attending?</p></blockquote>
+        <p><strong>What changed:</strong> Attendance is still there, but the question now asks how students see the link. Interviews can answer that. They couldn't answer whether attendance would improve.</p>
+        <p><strong>Two things from your message to put in the proposal</strong></p>
         <ul>
-        <li><strong>Change the method to fit the question.</strong> If you want feelings, you likely need to hear from consumers — interviews, a survey, or focus groups.</li>
-        <li><strong>Change the question to fit the method.</strong> If you want to keep discourse analysis, ask something about the <em>texts</em> instead, e.g. &ldquo;How do these campaigns represent young consumers?&rdquo;</li>
+        <li><strong>Your definition:</strong> pupils in for four days and teachers working four. Also decide whether pay and total hours stay the same, and tell every participant. Otherwise, six people may be imagining six different policies.</li>
+        <li><strong>Your role:</strong> not managing anyone lowers the pressure on colleagues, but doesn't remove it. They still work with you, and may be telling you they are thinking of leaving. Confidentiality in a group of six remains the harder problem.</li>
         </ul>
-        <p>Which direction matches what you actually care about? Decide that first, then paste the revised pairing and I will check the fit again.</p>
+        <p><strong>Your turn:</strong> redraft the second half of your question so that retention is something teachers give their views on. Then adjust the aim to match. Send me both, and finish this sentence too: “If most of my participants say they would stay, I will be able to claim that…”</p>
+        <p>Type <code>prompt</code> to return to the menu.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>Ah right, so what they say they'd do isn't the same as what they'd do. I think I've got it now.</p>
+        <p>Question: How do teachers at one secondary school in England think a four-day school week might affect their decisions about staying in teaching?</p>
+        <p>Aim: To explore how teachers at one school see the link between a four-day week and their own decisions about staying or leaving.</p>
+        <p>If most of my participants say they would stay, I will be able to claim that these teachers saw a shorter week as a reason to stay, and explain why, but not that it would actually keep them or anyone else.</p>
+        <p>For the definition I'd say same pay but the same total hours squeezed into four days, as I think that's more realistic. I'd tell everyone that at the start. I'm still a bit worried about the confidentiality thing with only six of us, everyone knows everyone. Would it be better to ask teachers at another school?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p>Yes, that's the distinction, and your question, aim and method now line up. The question asks how teachers <em>think</em> a four-day week <em>might</em> affect their decisions, and interviews can answer that. The aim no longer assumes a result. The original design problem is fixed.</p>
+        <p><strong>One check on your claim</strong></p>
+        <p>You are right to rule out “it would actually keep them or anyone else”. But look at the first half: someone can say they would stay without the four-day week being the <em>reason</em>. They might have stayed anyway. You can only claim they saw it as a reason if they tell you so. That means your interviews need to ask about their current plans, and what shapes them, before you bring up the four-day week.</p>
+        <p><strong>Your definition</strong></p>
+        <p>Same pay and same total hours is clear, and telling everyone at the start is right. It does mean you are studying a <em>compressed</em> week, not a reduction in work, so be careful with the phrase “shorter week”. Longer days may be exactly what some teachers object to. If you call it “more realistic” in the proposal, you'll need a source or a reason.</p>
+        <p><strong>Your school or another one?</strong></p>
+        <p>Another school would help with some problems but not all of them.</p>
+        <table>
+        <thead><tr>
+        <th></th>
+        <th>Your own school</th>
+        <th>Another school</th>
+        </tr></thead>
+        <tbody>
+        <tr>
+        <td><strong>Confidentiality</strong></td>
+        <td>Harder. Colleagues may recognise each other's comments.</td>
+        <td>You are no longer a colleague, but six people in one school could still recognise each other.</td>
+        </tr>
+        <tr>
+        <td><strong>Openness</strong></td>
+        <td>They may trust you, or hold back because they'll see you tomorrow.</td>
+        <td>They may speak more freely, or be warier of a stranger.</td>
+        </tr>
+        <tr>
+        <td><strong>Access</strong></td>
+        <td>Probably easier, though you should still expect to need the school's permission.</td>
+        <td>You need a school to agree, and time to travel or interview online.</td>
+        </tr>
+        <tr>
+        <td><strong>Your knowledge</strong></td>
+        <td>You know the context, but may assume you know what people mean.</td>
+        <td>You have more to learn, but may take less for granted.</td>
+        </tr>
+        </tbody>
+        </table>
+        <p>A third possibility is recruiting teachers from several schools. That makes individuals harder to identify, but you would lose the single-school focus and need to change your question.</p>
+        <p>If you stay at your own school, there are ways to reduce the risk: invite people privately, don't tell anyone who took part, leave out details such as subject or years of service, and take care with quotations that give someone away. You also shouldn't promise complete anonymity. Tell participants honestly that colleagues might recognise them, so they can decide with that in mind.</p>
+        <p>I can't tell you which is best, because it depends on your access and your university's ethics rules. Take this one to your supervisor or ethics contact before you approach anyone.</p>
+        <p><strong>Your next step:</strong> write two or three sentences for your proposal saying which setting you have chosen, why, and how you will handle the confidentiality risk that comes with it. Paste them here if you'd like me to check them. After that, the main gaps left from the review are how you will choose your six teachers and how you will carry out the thematic analysis.</p>
+        <p>Type <code>prompt</code> to return to the menu.</p>
       </div>
     </section>
   </div>
