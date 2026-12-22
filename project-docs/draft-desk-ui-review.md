@@ -1,6 +1,6 @@
 # Draft Desk: UI review papers
 
-Written reviews of the Draft Desk UI gallery (`node tools/ui-review/run.mjs`), after ChordMusic's `docs/ui-improvements.md`. Each finding has an id, says what was seen (with the gallery's screen id and size, such as *laptop D4*), where it is in the code, what to change, and how to tell it is done. Keep finding ids stable; record what each release did in the table, and what was left and why. Ideas that are not findings go in `roadmaps/plans/draft-desk-ideas.md`.
+Written reviews of the Draft Desk UI gallery (`node tools/label-review/run.mjs`), after ChordMusic's `docs/ui-improvements.md`. Each finding has an id, says what was seen (with the gallery's screen id and size, such as *laptop D4*), where it is in the code, what to change, and how to tell it is done. Keep finding ids stable; record what each release did in the table, and what was left and why. Ideas that are not findings go in `roadmaps/plans/draft-desk-ideas.md`.
 
 ## Review 1: Draft Desk 0.7.0 and 0.8.0 (14 December 2026)
 

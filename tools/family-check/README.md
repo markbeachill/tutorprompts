@@ -18,7 +18,7 @@ Commit first: it checks commits, in temporary copies, and never changes your fol
 
 ```bash
 node tools/family-check/run.mjs                        # this commit against main
-node tools/family-check/run.mjs --only S,T1            # only some screens (tools/ui-review/catalog.json)
+node tools/family-check/run.mjs --only S,T1            # only some screens (tools/label-review/draft-desk/catalog.json)
 node tools/family-check/run.mjs --base v0.25.0         # against another commit
 node tools/family-check/run.mjs --products ..          # use the product repositories in this folder, at their current commit
 ```
@@ -31,4 +31,4 @@ The product builder stops if Draft Desk no longer has something a product's sett
 
 ## Adding screens or products
 
-Screens come from the UI review (`tools/ui-review/catalog.json` and `scene.js`), so a screen added there is checked here. Whole pages, products, their tests and the scenes they leave out are in `products.mjs`.
+Screens come from the UI review (`catalog.json` and `scene.js` in `tools/label-review/draft-desk/`), so a screen added there is checked here. Whole pages, products, their tests and the scenes they leave out are in `products.mjs`.

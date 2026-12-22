@@ -6,6 +6,7 @@
   "catalogue": "docs/draft-desk/js/catalogue.js",
   "bundle": "docs/prompt-libraries/app/app_prompts.js",
   "engine": "desk",
+  "detail": "tools/label-review/draft-desk",
   "sources": [
     "docs/index.html",
     "docs/draft-desk/app.html",

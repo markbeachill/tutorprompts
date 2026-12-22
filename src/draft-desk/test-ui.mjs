@@ -182,8 +182,8 @@ test("intro and guide pages: title, description, one heading, alt text, working 
   }
 });
 test("the guide's pictures are the UI review's guide pictures", () => {
-  const run = read("tools/ui-review/run.mjs");
-  const guide = JSON.parse(run.match(/const GUIDE = (\{[^}]+\});/)[1]);
+  const review = read("tools/label-review/draft-desk/detail.mjs");
+  const guide = JSON.parse(review.match(/const guide = (\{[^}]+\});/)[1]);
   const html = read("docs/draft-desk/guide.html");
   for (const name of Object.values(guide)) assert.ok(html.includes(`img/guide-${name}.png`), name);
 });

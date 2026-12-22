@@ -52,15 +52,15 @@ Check W6 through W10 as one journey. W11 and W12 cover resuming and completing w
 
 Start with the action the student is trying to finish. Record what should stay visible, what may change the draft and where the student should land afterwards. When simplifying a screen, check whether fewer visible controls would force a reader to remember hidden choices or repeatedly reopen a panel.
 
-From the repository root, run the relevant checks and inspect the pictures in `UI review/index.html`.
+From the repository root, run the relevant checks and inspect the pictures in `Label review/selection/index.html`.
 
 ```sh
-node tools/ui-review/run.mjs laptop W
-node tools/ui-review/run.mjs ipad W5 W6 W7 W9 W14
-node tools/ui-review/run.mjs steady
+node tools/label-review/run.mjs laptop W
+node tools/label-review/run.mjs ipad W5 W6 W7 W9 W14
+node tools/label-review/run.mjs --steady
 ```
 
-- **Screen review** uses short examples for isolated screens. **Working review** restores a fictional ZIP in a fresh profile for each checkpoint. It includes a 2,000-word report with eight replies. **Guide images** shows the selected examples used to teach the interface. Keep personal backups out of the test data.
+- Most screens use short examples. The **Working review** group restores a fictional ZIP in a fresh profile for each checkpoint. It includes a 2,000-word report with eight replies. Keep personal backups out of the test data.
 - Check the laptop first, then narrower widths, enlarged text and dark mode. Look for an obscured completion button, clipped explanation, unexpected jump or a lost selection. An iPad-sized browser window tests layout only.
 - Check both plain and Word-like editors for passage selection, scrolling and undo. The browser tests exercise both. The screenshot gallery alone cannot establish that the correct occurrence was changed or saved.
 
@@ -72,9 +72,9 @@ node tools/ui-review/run.mjs steady
 | Selection, feedback and return position | `docs/draft-desk/js/app.js` — search for `editInFocus`, `renderFeedbackList`, `showPassage`, `openCorrections` and `restoreFeedback` |
 | Editor behaviour | `src/draft-desk/editor/entry.js` and `src/draft-desk/milkdown/entry.js`. Rebuild the bundles after changing the source. |
 | Behaviour checks | `src/draft-desk/test-revisions.cjs` and `src/draft-desk/test-storage-browser.mjs` |
-| Review questions and replay steps | `tools/ui-review/catalog.json` and `tools/ui-review/working.js` |
+| Review questions and replay steps | `catalog.json` and `working.js` in `tools/label-review/draft-desk/` |
 
-Use the [technical overview](draft-desk.md) for implementation details, [maintenance tasks](draft-desk-tasks.md) for build and test commands, [gallery instructions](../tools/ui-review/README.md) for capture options and [UI review papers](draft-desk-ui-review.md) for historical findings. Earlier screenshots and proposals may show controls that were subsequently removed.
+Use the [technical overview](draft-desk.md) for implementation details, [maintenance tasks](draft-desk-tasks.md) for build and test commands, [gallery instructions](../tools/label-review/README.md) for capture options and [UI review papers](draft-desk-ui-review.md) for historical findings. Earlier screenshots and proposals may show controls that were subsequently removed.
 
 ## Conversations
 

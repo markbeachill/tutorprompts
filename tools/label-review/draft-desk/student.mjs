@@ -1,12 +1,12 @@
 // Only fictional material. Use the same ZIP and AI record writers as Back up all drafts.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import practice from "../../docs/draft-desk/js/practice.js";
-import core from "../../docs/draft-desk/js/core.js";
-import zip from "../../docs/draft-desk/js/zip.js";
+import practice from "../../../docs/draft-desk/js/practice.js";
+import core from "../../../docs/draft-desk/js/core.js";
+import zip from "../../../docs/draft-desk/js/zip.js";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8").replaceAll("\r\n","\n").trim();
-const promptVersion = JSON.parse(read("../../docs/prompt-libraries/app/app_prompts.js")
+const promptVersion = JSON.parse(read("../../../docs/prompt-libraries/app/app_prompts.js")
   .match(/"prompt_library_version":\s*("[^"]+")/)[1]);
 
 export async function studentBackup() {
