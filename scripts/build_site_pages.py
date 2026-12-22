@@ -579,7 +579,14 @@ def footer_html(prefix: str) -> str:
         + GITHUB_URL
         + '" rel="noopener noreferrer" target="_blank">GitHub</a> | <a href="'
         + prefix
-        + 'about.html">About this site</a></p></div></footer>'
+        + 'about.html">About this site</a></p>'
+        '<p class="footer-links">From the same family: '
+        '<a href="https://markbeachill.github.io/reflectivewriter/">Reflective Writer</a> | '
+        '<a href="https://markbeachill.github.io/writing-doctor/">Writing Doctor</a> | '
+        '<a href="https://markbeachill.github.io/sports-reporter-tools/">Sports Reporter</a> | '
+        '<a href="'
+        + prefix
+        + 'family/">Compare</a></p></div></footer>'
     )
 
 
