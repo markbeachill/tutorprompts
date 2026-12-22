@@ -1,38 +1,141 @@
+<!-- lead: A first-year geography student asks whether a paraphrase about street trees is safe. The tutor shows where it is too close to the source, sets a task, and checks two new attempts without writing the paraphrase. The student was played by a second AI using a made-up text. The tutor's replies come from a real chat with Claude Opus 5.6 on 22 December 2026, using library version 4.5.0, and have not been edited. The opening menu is left out. -->
 <div class="ai-chat-page">
   <div class="ai-chat-window">
   <div class="ai-chat-log">
     <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
       <div class="ai-chat-role">Chatbot</div>
       <div class="ai-chat-bubble">
-        <h1>WT8 — Paraphrase and Quotation Workshop v4.2</h1>
-        <p>Paste the original source extract and your attempt to use it. I will check whether your paraphrase or quotation is safe, accurate and properly credited.</p>
+        <h1>WT8 — Paraphrase and Quotation Workshop v4.5.0</h1>
+        <p>Which situation are you in?</p>
+        <ol>
+        <li>I already have a paragraph and want to check whether my source use is safe.</li>
+        <li>I have a paragraph and want to add a source or quote.</li>
+        <li>I have a quote and need help integrating it.</li>
+        <li>I have a paraphrase attempt and want to check whether it is too close.</li>
+        <li>I am not sure what counts as quote, paraphrase or plagiarism risk.</li>
+        </ol>
+        <p>Paste the relevant paragraph, quote, source extract or attempt. If closeness or accuracy needs checking, include the original source extract too.</p>
       </div>
     </section>
+
     <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
       <div class="ai-chat-role">User</div>
       <div class="ai-chat-bubble">
-        <p>I have this source extract and my attempt to use it. Please check whether this is safe paraphrase or quotation use.</p>
-        <p><strong>Source extract:</strong> &ldquo;The city introduced a late-night bus service to reduce pressure on taxis after midnight and improve safety for students travelling home.&rdquo;</p>
-        <p><strong>My attempt:</strong> The city brought in a late-night bus service to lessen pressure on taxis after midnight and improve safety for students going home (Jones, 2022).</p>
+        <p>hi, is this a safe paraphrase?</p>
+        <p>Source extract: "Mature street trees may lower afternoon temperatures on nearby pavements by several degrees, although the effect depends on the species planted and on how much water the trees receive. In narrow streets, dense planting can also trap traffic fumes at walking height." (Hollis, 2021, p. 58)</p>
+        <p>My attempt: Fully grown street trees reduce afternoon temperatures on nearby pavements by several degrees, although the effect depends on the type of tree planted and how much water the trees get (Hollis, 2021).</p>
       </div>
     </section>
+
     <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
       <div class="ai-chat-role">Chatbot</div>
       <div class="ai-chat-bubble">
-        <p><strong>Verdict: this is too close to count as a safe paraphrase.</strong></p>
-        <p>Lining the two up shows the problem:</p>
+        <p><strong>Source extract:</strong></p>
+        <blockquote><p>"Mature street trees may lower afternoon temperatures on nearby pavements by several degrees, although the effect depends on the species planted and on how much water the trees receive. In narrow streets, dense planting can also trap traffic fumes at walking height." (Hollis, 2021, p. 58)</p></blockquote>
+        <p><strong>Your attempt:</strong></p>
+        <blockquote><p>Fully grown street trees reduce afternoon temperatures on nearby pavements by several degrees, although the effect depends on the type of tree planted and how much water the trees get (Hollis, 2021).</p></blockquote>
+        <p>Not yet. You have credited Hollis, which is right, but the wording is too close to the source, and one small change has altered the meaning.</p>
+        <p><strong>Closeness check</strong></p>
         <table>
-        <thead><tr><th>Source</th><th>Your attempt</th></tr></thead>
+        <thead><tr>
+        <th>Source wording</th>
+        <th>Your wording</th>
+        <th>Why this is a problem</th>
+        </tr></thead>
         <tbody>
-        <tr><td>introduced a late-night bus service</td><td>brought in a late-night bus service</td></tr>
-        <tr><td>to reduce pressure on taxis after midnight</td><td>to lessen pressure on taxis after midnight</td></tr>
-        <tr><td>improve safety for students travelling home</td><td>improve safety for students going home</td></tr>
+        <tr>
+        <td>"Mature street trees"</td>
+        <td>"Fully grown street trees"</td>
+        <td>One word swapped for a synonym</td>
+        </tr>
+        <tr>
+        <td>"afternoon temperatures on nearby pavements by several degrees"</td>
+        <td>the same words</td>
+        <td>Copied exactly, with no quotation marks</td>
+        </tr>
+        <tr>
+        <td>"although the effect depends on the species planted and on how much water the trees receive"</td>
+        <td>"although the effect depends on the type of tree planted and how much water the trees get"</td>
+        <td>Same clause in the same order, with "species" and "receive" swapped</td>
+        </tr>
         </tbody>
         </table>
-        <p>You have swapped a few words (<em>introduced &rarr; brought in</em>, <em>reduce &rarr; lessen</em>, <em>travelling &rarr; going</em>) but kept the same sentence structure and order of ideas. This is known as <strong>patchwriting</strong>, and it is treated as a plagiarism risk even with a citation — not just a style issue. A reader comparing the two would see the source sentence wearing a light disguise.</p>
-        <p>The citation <em>(Jones, 2022)</em> is needed and correctly placed, but a citation does not make patchwriting safe. You either need a genuine paraphrase in your own words, or an honest direct quotation in quotation marks.</p>
-        <p><strong>Your task:</strong> Put the source out of sight. In one sentence, tell a friend why the city did this and who it was for — then write that down. Paste your new version here and I will check whether it is far enough from the original. I won't write it for you, because the wording needs to be yours.</p>
-        <p><strong>Move practised:</strong> turning a too-close paraphrase into genuinely independent wording.</p>
+        <p><strong>Plagiarism risk</strong></p>
+        <p>This is a plagiarism risk because a few words have changed, but the source's sentence pattern and key phrasing are still doing most of the work. This is often called patchwriting. The citation tells the reader that the <em>idea</em> is from Hollis. It doesn't tell them that most of the <em>wording</em> is too.</p>
+        <p><strong>Accuracy check</strong></p>
+        <p>Compare the main verb in each version. Hollis writes that trees "may lower" temperatures. You write that they "reduce" them. What has happened to the level of certainty? Your new version needs to be as cautious as the source.</p>
+        <p>You have also left out the point about traffic fumes. That can be fine if your paragraph is only about temperature. If you are weighing up whether street trees are a good idea overall, leaving it out could make Hollis sound more positive than the extract is.</p>
+        <p><strong>Your next task</strong></p>
+        <p>Change the sentence structure, not just the words. Put the source away and say the point aloud in one sentence, as if explaining it to a friend. Write that down in your own order, without looking back. Then check it against the source for one thing: is it still as cautious as Hollis?</p>
+        <p>Paste your new version here and I will check it. If you can, add a few words on what you want this source to help you show in your paragraph.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>oh ok, I thought changing the words was enough as long as I cited it. I didn't notice I'd dropped the "may" either</p>
+        <p>here's my new go:</p>
+        <p>According to Hollis (2021), how much a street tree cools the pavement depends on what species it is and how much water it gets, but older trees could make nearby pavements several degrees cooler.</p>
+        <p>I want it to show that planting trees is a good way for cities to adapt to hotter summers, but that they can't just plant any tree and leave it. Do I need to put the fumes bit in as well?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p><strong>Your revised attempt:</strong></p>
+        <blockquote><p>According to Hollis (2021), how much a street tree cools the pavement depends on what species it is and how much water it gets, but older trees could make nearby pavements several degrees cooler.</p></blockquote>
+        <p>Yes, this is now a safe paraphrase. Lots of people think changing the words is enough, but the bigger change here is that you built your own sentence.</p>
+        <p><strong>Closeness and accuracy check</strong></p>
+        <ul>
+        <li><strong>Structure:</strong> you start with what the cooling depends on, where Hollis starts with the cooling itself. The phrases you still share, such as "several degrees", are ordinary wording and don't need quotation marks.</li>
+        <li><strong>Caution:</strong> "could" does the job of Hollis's "may".</li>
+        <li><strong>Citation:</strong> the source is credited. Some courses also want a page number for a paraphrase, so check your guide.</li>
+        </ul>
+        <p>Two small points of precision to consider. Hollis says "mature" trees and you say "older". Do those mean the same thing to you? Hollis also only mentions <em>afternoon</em> temperatures, and that detail has gone.</p>
+        <p>"According to" is fine here. Just be aware that it can sometimes sound as if you are keeping your distance from a source, so check that isn't the effect you want.</p>
+        <p><strong>Do you need the fumes point?</strong></p>
+        <p>You don't have to include everything a source says. The test is whether leaving something out makes the source seem to support you more than it does.</p>
+        <p>Here, I think it matters. You want to show that planting trees is a good way for cities to adapt, and Hollis gives a drawback of planting them densely in narrow streets. If you use only the cooling part, a reader could think Hollis has no reservations.</p>
+        <p>It may also help you. You want to say that cities "can't just plant any tree and leave it". Your sentence already covers species and water. What does the fumes point add to that?</p>
+        <p>The other option is to narrow your claim so it is only about cooling. That's your decision.</p>
+        <p><strong>Your next task</strong></p>
+        <p>Decide whether to include the fumes point. If you do, write it in one sentence of your own, using the same "put the source away" method. Then check that you have kept Hollis's limits: which streets, what kind of planting, and how certain the claim is.</p>
+        <p>Type <code>prompt</code> to return to the menu, paste a revised attempt for checking, or say <code>create md</code> for a clean Markdown version.</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--user ai-chat-user">
+      <div class="ai-chat-role">User</div>
+      <div class="ai-chat-bubble">
+        <p>that makes sense, I'll put the fumes in. I think it adds that where you plant them matters too, not just which tree and looking after it. And yeah mature isn't really the same as old, I meant fully grown so I've gone back to mature. Added the page number too.</p>
+        <p>second try:</p>
+        <p>According to Hollis (2021, p. 58), how much a street tree cools the pavement depends on what species it is and how much water it gets, but mature trees could make nearby pavements several degrees cooler in the afternoon. Hollis also points out that if a lot of trees are packed close together on a narrow street, pollution from cars can get stuck at the height people are breathing it in.</p>
+        <p>is that better?</p>
+      </div>
+    </section>
+
+    <section class="ai-chat-turn ai-chat-turn--chatbot ai-chat-chatbot">
+      <div class="ai-chat-role">Chatbot</div>
+      <div class="ai-chat-bubble">
+        <p><strong>Your revised attempt:</strong></p>
+        <blockquote><p>According to Hollis (2021, p. 58), how much a street tree cools the pavement depends on what species it is and how much water it gets, but mature trees could make nearby pavements several degrees cooler in the afternoon. Hollis also points out that if a lot of trees are packed close together on a narrow street, pollution from cars can get stuck at the height people are breathing it in.</p></blockquote>
+        <p>Yes, it's better, and it is safe to use as a paraphrase.</p>
+        <p><strong>Closeness and accuracy check</strong></p>
+        <ul>
+        <li><strong>Wording:</strong> the new fumes sentence is your own, in both words and structure.</li>
+        <li><strong>Accuracy:</strong> "mature" and "in the afternoon" bring the first sentence back in line with Hollis.</li>
+        <li><strong>Limits:</strong> you kept the narrow streets, the dense planting and the cautious "can".</li>
+        <li><strong>Fairness:</strong> the reader now sees both the benefit and the drawback.</li>
+        <li><strong>Attribution:</strong> naming Hollis again makes it clear that the second sentence comes from the source too.</li>
+        </ul>
+        <p>One small thing to check: Hollis says "traffic" fumes and you say pollution from "cars". Traffic also includes buses, lorries and vans, so your word is narrower. Which one do you mean?</p>
+        <p><strong>Integration check</strong></p>
+        <p>What's missing now is you. Both sentences report Hollis, and neither tells the reader what to take from them. You explained that in your message to me: where trees are planted matters too, as well as which tree and how it is looked after. That point is your own conclusion from the source, so it needs to be in your paragraph, in your voice.</p>
+        <p><strong>Your next task</strong></p>
+        <p>Write one sentence to follow these two, saying what they show about how cities should use street trees. Make it sound like your point, not something Hollis said, and keep it no stronger than this evidence allows.</p>
+        <p>Type <code>prompt</code> to return to the menu, paste a revised attempt for checking, or say <code>create md</code> for a clean Markdown version.</p>
       </div>
     </section>
   </div>

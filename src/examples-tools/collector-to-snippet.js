@@ -123,12 +123,14 @@
         continue;
       }
       if (/^\s*\d+\.\s+/.test(line)) {
+        // Items split by blank lines become separate lists, so keep the first number.
+        var oStart = parseInt(line.match(/\d+/)[0], 10);
         var oItems = [];
         while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
           oItems.push(lines[i].replace(/^\s*\d+\.\s+/, ""));
           i++;
         }
-        push("<ol>");
+        push(oStart === 1 ? "<ol>" : '<ol start="' + oStart + '">');
         oItems.forEach(function (it) {
           push("<li>" + renderInline(it) + "</li>");
         });

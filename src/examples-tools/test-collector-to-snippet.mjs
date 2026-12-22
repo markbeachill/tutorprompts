@@ -63,6 +63,10 @@ check("ordered list rendered", r.html.includes("<ol>") && r.html.includes("<li>W
 check("table rendered", r.html.includes("<table>") && r.html.includes("<th>A</th>"));
 check("lead placeholder present", r.html.includes("<!-- lead:"));
 
+// a list with blank lines between items keeps its numbers
+const loose = C.renderMarkdown("1. One\n\n2. Two\n\n3. Three");
+check("spaced list keeps numbers", loose.includes('<ol start="2">') && loose.includes('<ol start="3">') && loose.startsWith("<ol>"));
+
 // determinism: same input -> identical output
 const r2 = C.convert(record);
 check("deterministic", r.html === r2.html);

@@ -3,7 +3,7 @@
 This note records how tool example pages are built and how to make new ones. It
 is a maintainer note kept in `project-docs/`, not in the published `docs/` tree.
 
-> **Current status (Dec 2026):** `build_example_pages.py --check` reports 29 of the
+> **Current status (Dec 2026):** `build_example_pages.py --check` reports many of the
 > published example pages as stale. The live pages have been edited after they were
 > generated (lead lines, stylesheet), so the snippets in `src/examples/` are behind.
 > Running `build_example_pages.py` without a tool code would replace the live lead
@@ -149,7 +149,11 @@ titles cannot drift from the tool metadata.
 ## Provenance of the current snippets
 
 - **WT2-WT7 (6):** extracted from the pre-existing hand-made example pages.
-- **The other 26:** authored against the "What to look for" checklists in
+- **WT8, ST2 and AT6 (Dec 2026):** real chats. One AI ran the released library as
+  the tutor and another played the student with a made-up text from
+  `tools/prompt-tests/sources/`. The full transcripts are in
+  `tools/prompt-tests/records/`. The pages leave out the opening menu; replies are not edited.
+- **The other 23:** authored against the "What to look for" checklists in
   `docs/audit-library/latest/ai_tutor_toolkit_step_by_step_test_cards.md`. These
   are illustrative, not captured model output. Replacing any of them with a real
   captured-and-converted session is a content-only change.
