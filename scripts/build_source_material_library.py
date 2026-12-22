@@ -27,6 +27,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+from build_site_pages import footer_html
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT / "src" / "source-material" / "items"
 OUT_DIR = ROOT / "docs" / "source-material"
@@ -205,7 +207,7 @@ def build_index_html(items: Sequence[SourceItem]) -> str:
 {cards}
 </article>
 </main>
-<footer class="footer"><div class="container"><p>AI Personal Tutor Toolkit. Structured writing support for learning-focused AI use.</p><p class="footer-links"><a href="../changelog/">Changelog</a> | <a href="https://github.com/markbeachill/tutorprompts" rel="noopener noreferrer" target="_blank">GitHub</a> | <a href="../about.html">About this site</a></p></div></footer>
+{footer_html("../")}
 <script>
 function copyBox(id,btn){{var t=document.getElementById(id).textContent;navigator.clipboard.writeText(t).then(function(){{var o=btn.textContent;btn.textContent='Copied';setTimeout(function(){{btn.textContent=o;}},1500);}});}}
 </script>

@@ -27,6 +27,8 @@ import re
 import sys
 from pathlib import Path
 
+from build_site_pages import footer_html
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 JS_SRC = ROOT / "src" / "examples-tools" / "collector-to-snippet.js"
@@ -65,14 +67,7 @@ NAV = (
     "</ul></nav></div></header>"
 )
 
-FOOTER = (
-    '<footer class="footer"><div class="container">'
-    "<p>AI Personal Tutor Toolkit. Structured writing support for learning-focused AI use.</p>"
-    '<p class="footer-links"><a href="../changelog/">Changelog</a> | '
-    '<a href="https://github.com/markbeachill/tutorprompts" rel="noopener noreferrer" '
-    'target="_blank">GitHub</a> | <a href="../about.html">About this site</a></p>'
-    "</div></footer>"
-)
+FOOTER = footer_html("../")
 
 
 def read_collector_prompt() -> str:
