@@ -1193,6 +1193,7 @@
       restartVoice();
     });
     builtinVoiceBox(q("builtin"));
+    q("get").focus();
     d.add("Close", () => d.close(), true);
   }
 
