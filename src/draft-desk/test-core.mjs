@@ -366,7 +366,7 @@ test("AI-use record names draft versions", () => {
 });
 
 
-// ---------------------------------------------------------------- How you use AI (ai.js)
+// ---------------------------------------------------------------- How to use AI (ai.js)
 const msgs = [{ role: "user", content: "PROMPT" }, { role: "assistant", content: "Q?" }, { role: "user", content: "A." }];
 
 test("copy and paste: chat links", () => {

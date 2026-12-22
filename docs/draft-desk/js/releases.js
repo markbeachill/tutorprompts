@@ -9,6 +9,14 @@
 // - date: "14 December 2026"; changes: one line each, saying what the student can now do.
 window.DraftDeskReleases = [
   {
+    version: "0.26.0", tag: "desktop-v0.26.0", date: "22 December 2026", minor: false,
+    headline: "Help with choosing how to use AI",
+    changes: [
+      "How to use AI is now the first section in Settings.",
+      "Its Help button opens a page that explains copy and paste, signing in, API keys and Ollama, says which suits you, and links to each AI service.",
+    ],
+  },
+  {
     version: "0.25.0", tag: "desktop-v0.25.0", date: "20 December 2026", minor: false,
     headline: "Recognise your writing tools in Draft Desk and Draft Desktop",
     changes: [

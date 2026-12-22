@@ -269,7 +269,7 @@ async function chatgptSignIn() {
 let refreshing = null;
 async function chatgptAccessToken() {
   const creds = chatgptCreds();
-  if (!creds || !creds.access_token) throw new Error("Sign in with ChatGPT first (Settings, How you use AI).");
+  if (!creds || !creds.access_token) throw new Error("Sign in with ChatGPT first (Settings, How to use AI).");
   if (creds.expires_at && creds.expires_at - Date.now() > 120000) return creds.access_token;
   if (!creds.refresh_token) throw new Error("Your ChatGPT sign-in has expired. Sign in again in Settings.");
   // One refresh at a time: the refresh token rotates.

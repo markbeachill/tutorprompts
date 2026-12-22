@@ -138,6 +138,11 @@ export function buildWeb(config) {
     text = file === "app.html" ? rewordHtml(text, words, config.links) : changeScript(text, { ...settings, words, name: config.name, links: config.links }, file);
     write(join(to, file), text);
   }
+  for (const [page, template] of Object.entries(config.pages || {})) {
+    const shared = read(join(from, page)).split(/<!-- (?:END )?SHARED -->/);
+    if (shared.length !== 3) throw new Error(`${page}: expected one part marked SHARED`);
+    write(join(to, page), patch(read(template), [["{{shared}}", rewordHtml(shared[1].trim(), config.words, config.links)]], template));
+  }
   for (const [item, file] of Object.entries(config.add || {})) {
     mkdirSync(dirname(join(to, item)), { recursive: true });
     cpSync(file, join(to, item), { recursive: true });
