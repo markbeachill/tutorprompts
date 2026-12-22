@@ -64,6 +64,11 @@ jobs:
           node tools/prompt-tests/run.mjs --check
           node tools/prompt-tests/test.mjs
 
+      - name: Test the builder that makes other products' apps from Draft Desk
+        run: |
+          npm ci --prefix tools/product-app
+          node tools/product-app/test.mjs
+
       - name: Check desktop app web files
         run: |
           node desktop/scripts/copy-web.mjs

@@ -219,8 +219,15 @@
     return problems.length === 0;
   });
   // Hidden app prompts (such as WT5-E, "Explain this mistake more") are built by buttons, not chosen.
-  const tools = allTools.filter((t) => t.picker !== "hidden");
-  const toolByCode = (code) => tools.find((t) => t.code === code);
+  // A product's labels file may offer one prompt twice for different purposes (Writing Doctor's tone
+  // and wordiness both use WT6). pickerId tells them apart; for a tool offered once it is the code.
+  const tools = [];
+  for (const t of allTools.filter((x) => x.picker !== "hidden")) {
+    const again = tools.some((x) => x.code === t.code);
+    tools.push({ ...t, family_label: t.category || t.family_label, pickerId: again ? t.code + "-" + String(t.choiceId).toUpperCase() : t.code });
+  }
+  const sharedCode = (code) => tools.filter((t) => t.code === code).length > 1;
+  const toolByCode = (id) => tools.find((t) => t.pickerId === id);
   const currentTool = () => toolByCode(state.ui.tool) || tools[0];
 
   // ---------------------------------------------------------------- how the student uses AI
@@ -759,7 +766,7 @@
     if (!h) return flash("The paragraph from the website did not reach Draft Desk. Start a new draft and paste it there instead.");
     const p = await createDraft(HO.titleFor(h.text), h.text, "", { note: "when the paragraph was pasted on the website" });
     if (!p) return;
-    openAskWith(h.tool);
+    openAskWith((tools.find((t) => t.choiceId === h.choiceId && t.code === h.tool) || {}).pickerId || h.tool);
     flash("Your paragraph is a new draft, saved as v0. Check what to send, then go on.");
   }
 
@@ -1377,7 +1384,7 @@
       host.innerHTML = '<p class="dd-warn">The tutor prompts did not load. Reload the page, or use the downloadable prompt libraries instead.</p>';
       return;
     }
-    if (!toolByCode(state.ui.tool)) state.ui.tool = tools[0].code;
+    if (!toolByCode(state.ui.tool)) state.ui.tool = tools[0].pickerId;
     let family = "";
     for (const t of tools) {
       // A heading for each family (Writing, Structure, Academic Thinking …), as the libraries' menus have.
@@ -1388,19 +1395,19 @@
         h.textContent = family;
         host.appendChild(h);
       }
-      const id = "dd-tool-" + t.code;
+      const id = "dd-tool-" + t.pickerId;
       const label = document.createElement("label");
       label.className = "dd-tool";
       label.htmlFor = id;
       const scopeNote = t.code === "AT10" ? "Start with a topic, question or draft" : t.recommended_scope === "whole" ? "Best with the whole piece" : "Best with a selected passage";
       label.innerHTML =
-        `<input type="radio" name="dd-tool" id="${id}" value="${C.escapeHtml(t.code)}">` +
+        `<input type="radio" name="dd-tool" id="${id}" value="${C.escapeHtml(t.pickerId)}">` +
         `<span class="dd-tool-name"><span class="dd-code">${C.escapeHtml(t.code)}</span> ${C.escapeHtml(t.title)}</span>` +
         `<span class="dd-tool-desc">${C.escapeHtml(t.description)}</span>` +
         `<span class="dd-tool-scope">${scopeNote}</span>`;
       const input = label.querySelector("input");
-      input.checked = t.code === state.ui.tool;
-      input.addEventListener("change", () => chooseTool(t.code));
+      input.checked = t.pickerId === state.ui.tool;
+      input.addEventListener("change", () => chooseTool(t.pickerId));
       host.appendChild(label);
     }
   }
@@ -1429,7 +1436,8 @@
   }
 
   function lastSentWithTool(code) {
-    const steps = piece().steps.filter((s) => s.type === "sent" && s.toolCode === code);
+    const choice = sharedCode(code) ? currentTool().choiceId : "";
+    const steps = piece().steps.filter((s) => s.type === "sent" && s.toolCode === code && (!choice || s.choiceId === choice));
     return steps[steps.length - 1] || null;
   }
 
@@ -1696,7 +1704,8 @@
       level: C.levelLabel(o.level || defaultLevel()),
       subject: o.subject,
       taskType: o.taskType,
-      focus: o.focus,
+      // A choice may have its own focus, set in the product's labels file (none in Draft Desk).
+      focus: [currentTool()?.focus, o.focus].filter(Boolean).join(" "),
       brief: o.brief,
       returnMode: o.returnMode || "feedback",
     };
@@ -1856,6 +1865,7 @@
       id: "s" + Date.now().toString(36),
       time: new Date().toISOString(),
       toolCode: t.code,
+      ...(t.choiceId ? { choiceId: t.choiceId } : {}),
       toolTitle: t.title,
       promptVersion: P.prompt_library_version,
       ...promptShas(t),

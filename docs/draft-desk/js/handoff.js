@@ -54,7 +54,10 @@
     const age = (Number(now) || Date.now()) - Number(h.time);
     if (!(age >= 0 && age <= MAX_AGE_MS)) return null;
     const ok = make(h.text, h.tool, h.time);
-    return ok.error ? null : ok;
+    if (ok.error) return null;
+    // Which of two choices that share a prompt (a product's labels file); not used by Draft Desk.
+    if (h.choiceId) ok.choiceId = String(h.choiceId).slice(0, 60);
+    return ok;
   }
 
   // A title from the first words: "Pasted: Students need quiet places to work …".
