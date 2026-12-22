@@ -151,9 +151,8 @@ titles cannot drift from the tool metadata.
 - **WT2-WT7 (6):** extracted from the pre-existing hand-made example pages.
 - **WT8, ST2 and AT6 (Dec 2026):** real chats. One AI ran the released library as
   the tutor and another played the student with a made-up text from
-  `tools/prompt-tests/sources/`. The full transcripts and an independent marking
-  against the test cards are in `tools/prompt-tests/records/` (`<name>.md` and
-  `<name>-audit.md`). The pages leave out the opening menu; replies are not edited.
+  `tools/prompt-tests/sources/`. The full transcripts are in
+  `tools/prompt-tests/records/`. The pages leave out the opening menu; replies are not edited.
 - **The other 23:** authored against the "What to look for" checklists in
   `docs/audit-library/latest/ai_tutor_toolkit_step_by_step_test_cards.md`. These
   are illustrative, not captured model output. Replacing any of them with a real
