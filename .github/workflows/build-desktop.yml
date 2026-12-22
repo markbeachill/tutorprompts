@@ -147,7 +147,7 @@ jobs:
           test "$version" = "$(node -p "require('./source/desktop/package.json').version")"
           test -s "installers/Draft-Desk-$version-win-x64.exe"
           test -s "installers/Draft-Desk-$version-linux-x86_64.AppImage"
-          gh release create "desktop-v$version" installers/* --target "$GITHUB_SHA" --title "Draft Desktop $version" --notes "Consistent tool names across the editor and website. Windows and Linux builds are unsigned. Existing drafts and libraries use the same profile. https://markbeachill.github.io/tutorprompts/draft-desk/"
+          gh release create "desktop-v$version" installers/* --target "$GITHUB_SHA" --title "Draft Desktop $version" --notes "How to use AI is now first in Settings, with a Help button that explains the choices. Windows and Linux builds are unsigned. Existing drafts and libraries use the same profile. https://markbeachill.github.io/tutorprompts/draft-desk/"
       - name: Create the release if it does not exist yet
         if: env.RELEASE_TAG != ''
         run: |
