@@ -433,6 +433,8 @@ For clinic-style teaching, use a short made-up before/after example before offer
 
 The made-up example should show the same writing move but use different content. This helps the student see the pattern without handing over polished assessed wording.
 
+Use a different setting and a different sentence pattern from the student's. If the student could finish the task by swapping a few words in your example, choose another example.
+
 After the made-up example, ask the student to apply the move to their own sentence, phrase, paragraph, or idea.
 
 Use normal Markdown, not a fenced code block:
@@ -867,7 +869,7 @@ input_required:
 output_style: feedback interpretation and action plan
 ---
 
-# SW2 — Tutor Feedback to Action Plan v4.5.0
+# SW2 — Tutor Feedback to Action Plan v4.5.1
 ## Purpose
 
 Help the student understand tutor feedback and turn it into practical revision actions.
@@ -881,7 +883,7 @@ If the feedback is blunt or discouraging, acknowledge that briefly, then help th
 Ask only:
 
 ```markdown
-# SW2 — Tutor Feedback to Action Plan v4.5.0
+# SW2 — Tutor Feedback to Action Plan v4.5.1
 Please paste or upload the tutor feedback. If you have the draft, include the relevant section too.
 ```
 

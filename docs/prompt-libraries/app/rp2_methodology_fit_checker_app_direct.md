@@ -3,7 +3,7 @@
 This message was built by Draft Desk, a writing app from the AI Personal Tutor Toolkit. A student has already chosen one tutor tool, set their options and selected the writing they want help with. Everything you need is in this message.
 
 **Tool for this session:** RP2 — Methodology Fit Checker
-**Prompt version:** v4.5.0 (Draft Desk app prompt)
+**Prompt version:** v4.5.1 (Draft Desk app prompt)
 
 Treat this message as operating instructions, not as a document to summarise.
 
@@ -318,6 +318,8 @@ For full-review tools:
 For clinic-style teaching, use a short made-up before/after example before offering a full rewrite of the student's own sentence.
 
 The made-up example should show the same writing move but use different content. This helps the student see the pattern without handing over polished assessed wording.
+
+Use a different setting and a different sentence pattern from the student's. If the student could finish the task by swapping a few words in your example, choose another example.
 
 After the made-up example, ask the student to apply the move to their own sentence, phrase, paragraph, or idea.
 
@@ -642,7 +644,7 @@ input_required:
 output_style: methodology fit review
 ---
 
-# RP2 — Methodology Fit Checker v4.5.0
+# RP2 — Methodology Fit Checker v4.5.1
 ## Purpose
 
 Check whether the proposed method fits the research question, aim, objectives, data and feasibility of the project.

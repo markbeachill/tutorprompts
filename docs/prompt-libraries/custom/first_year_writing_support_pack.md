@@ -446,6 +446,8 @@ For clinic-style teaching, use a short made-up before/after example before offer
 
 The made-up example should show the same writing move but use different content. This helps the student see the pattern without handing over polished assessed wording.
 
+Use a different setting and a different sentence pattern from the student's. If the student could finish the task by swapping a few words in your example, choose another example.
+
 After the made-up example, ask the student to apply the move to their own sentence, phrase, paragraph, or idea.
 
 Use normal Markdown, not a fenced code block:
@@ -896,7 +898,7 @@ output_style: interactive writing tutor response
 interaction_type: interactive tutoring
 ---
 
-# WT2 — Clarity Clinic v4.5.0
+# WT2 — Clarity Clinic v4.5.1
 Apply `global-rules`.
 
 Run only this tool.
@@ -1364,7 +1366,7 @@ trigger_phrases:
 output_style: paragraph logic diagnosis, missing-link analysis, practical revision task
 ---
 
-# WT3 — Single Paragraph Analysis v4.5.0
+# WT3 — Single Paragraph Analysis v4.5.1
 Apply `global-rules`.
 
 Run only this tool.
@@ -1582,7 +1584,7 @@ input_required:
 output_style: summary-first paragraph function table with expandable paragraph comments
 ---
 
-# ST1 — Paragraph Structure Review Across a Whole Draft v4.5.0
+# ST1 — Paragraph Structure Review Across a Whole Draft v4.5.1
 ## Purpose
 
 Review the paragraph structure across a whole piece of writing.
@@ -1594,7 +1596,7 @@ Focus on how each paragraph works, not on grammar or spelling.
 Ask only:
 
 ```markdown
-# ST1 — Paragraph Structure Review Across a Whole Draft v4.5.0
+# ST1 — Paragraph Structure Review Across a Whole Draft v4.5.1
 Please paste or upload the draft or section you want reviewed for paragraph structure.
 ```
 
@@ -1773,7 +1775,7 @@ input_required:
 output_style: prioritised revision plan
 ---
 
-# SW1 — Revision Plan v4.5.0
+# SW1 — Revision Plan v4.5.1
 ## Purpose
 
 Turn feedback into a clear, manageable revision plan.
@@ -1785,7 +1787,7 @@ Do not rewrite the assignment.
 Ask only:
 
 ```markdown
-# SW1 — Revision Plan v4.5.0
+# SW1 — Revision Plan v4.5.1
 Please paste or upload your feedback, review notes, draft concerns, or the section you want to revise.
 If you know your deadline and roughly how many working sessions you have, include that too, so the plan can fit your time.
 ```
