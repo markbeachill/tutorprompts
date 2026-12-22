@@ -75,6 +75,7 @@ The core tests simulate failed and overlapping writes, including retrying unchan
 | `node tools/ui-review/run.mjs steady` | Just the Steadiness check, at each size | under a minute | the review page's Steadiness view |
 | `node tools/ui-review/run.mjs --check` | Checks the review's scenes and files without a browser (CI runs it) | seconds | `Checked NN scenes …` |
 | `node tools/ui-review/run.mjs --guide` | Copies the guide's pictures from the last review into `docs/draft-desk/img/` | a second | `Copied 11 pictures …` |
+| `node tools/family-check/run.mjs` | Builds this commit into Draft Desk, Writing Doctor and Sports Reporter, runs their tests and shows the changed screens side by side (needs Playwright; runs on every Draft Desk PR) | about a minute | `Family check/index.html` |
 | `cd desktop`, then `npm install`, then `npm start` | Runs the desktop app from the code (Node 22) | a minute the first time | the app opens |
 | `npm run smoke` (in `desktop/`) | Opens the real desktop window with a temporary profile and checks the app starts; on Linux without a screen, `xvfb-run -a npm run smoke` | 10–20 s | `Draft Desk smoke test passed: ok …` |
 | `npm run check` (in `desktop/`) | Copies the web files into `desktop/web/` and checks nothing is missing | seconds | `desktop/web OK` |
@@ -93,6 +94,7 @@ The core tests simulate failed and overlapping writes, including retrying unchan
 | changed how replies are read (`core.js`, `sentences.js`, `review.js`) or got a real reply from a new chat or model | `node tools/reply-test-kit/run.mjs` (register the reply first with `add`), then `--compare` |
 | changed a prompt (library or Draft Desk) and rebuilt | `node tools/prompt-tests/run.mjs --check`; on your computer, a prompt test run (changed prompts go first) |
 | changed what a screen looks like | the UI review for that screen (`node tools/ui-review/run.mjs laptop D4`, and `dark D4`), then look at it and at the Steadiness view |
+| opened a PR that changes a screen | give Mark the page from **Check Draft Desk in all three apps** and wait for his OK before merging |
 | added a screen | a `catalog.json` entry (next free id in its group), then the review for it |
 | added a button, ribbon group or Settings section | give it a `data-feature` row in `js/features.js`, follow the ribbon rules and the names table (`project-docs/draft-desk.md`), then `test-ui.mjs` |
 | changed a screen the guide shows (drafts, draft, Ask steps 1, 2 and 4, paste, feedback, review, versions, options, dark) | `node tools/ui-review/run.mjs laptop D1 D4 R2 T1 T3 T5 T6 T7 V1 S1`, `node tools/ui-review/run.mjs dark D1`, then `node tools/ui-review/run.mjs --guide`, and read `guide.html` again |
@@ -104,7 +106,7 @@ The core tests simulate failed and overlapping writes, including retrying unchan
 1. Raise the version in `desktop/package.json` and `desktop/package-lock.json` (`npm version X.Y.Z --no-git-tag-version` in `desktop/`).
 2. Add an entry at the top of `docs/draft-desk/js/releases.js`: a headline in plain words, the date, and one line per change saying what the student can now do (rules at the top of the file). A release of fixes only is `minor: true`, headline "Minor updates: …".
 3. Run `test-release.mjs`, `test-ui.mjs`, `test-core.mjs` and the UI review. For desktop library or storage changes, complete the [library checks](#desktop-library-testing) and record the [Windows results](#windows-release-checklist).
-4. After the change is on `main`, publish a GitHub release (tag `vX.Y.Z` or `desktop-vX.Y.Z`: either works). Then raise `FALLBACK` in `js/downloads.js` and the links in `index.html` to it in the next change, so the page starts at a release that exists. The **Build Draft Desk desktop app** workflow builds the Windows and Linux installers, after a smoke test on Linux, and attaches them. The intro page offers the new downloads once both files are there. If the release was published before the workflow could attach files, or a run failed, use Actions > Build Draft Desk desktop app > Run workflow with `release_tag` set to the release's tag.
+4. After the change is on `main`, publish a GitHub release (tag `vX.Y.Z` or `desktop-vX.Y.Z`: either works). Then raise `FALLBACK` in `js/downloads.js` and the links in `index.html` to it in the next change, so the page starts at a release that exists. The **Build Draft Desk desktop app** workflow builds the Windows and Linux installers, opens the app on both, and attaches them. The intro page offers the new downloads once both files are there. If the release was published before the workflow could attach files, or a run failed, use Actions > Build Draft Desk desktop app > Run workflow with `release_tag` set to the release's tag.
 
 ## Before the first time
 

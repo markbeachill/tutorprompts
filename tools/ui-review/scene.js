@@ -10,6 +10,9 @@
   window.addEventListener("error", e => failure(e.error || e.message || e.target.src), true);
   window.addEventListener("unhandledrejection", e => failure(e.reason));
   const [, , tab, action] = window.reviewScene;
+  // tools/family-check opens the other products' apps with these scenes, so their tool codes,
+  // level and storage name can be given in window.reviewProduct.
+  const app = {store:"draftDesk.v1", level:"university", first:"WT3-P", later:"WT9", whole:"ST2", ...window.reviewProduct};
   if (tab === "working") {
     window.DraftDeskTheme?.set(window.reviewKey.startsWith("dark-") ? "dark" : "light");
     window.startReview = () => window.workingReview(action).then(() => report("ready"), failure);
@@ -19,15 +22,16 @@
   const original = text.replace("quiet places", "places").replace("For students who rely on that bus, the extra hours make little difference.", "This is a problem.");
   const time = "2026-12-12T14:00:00Z";
   const feedback = "### What connects\nThe library and bus times give the reader a concrete contrast.\n\n### Your next edit\nWho loses access to those extra hours? Explain the consequence in your own words.";
+  const first = window.DRAFT_DESK_PROMPTS.tools?.find(t => t.code === app.first) || {code:"WT3-P", title:"Map my paragraph"};
   const steps = [
     {type:"snapshot", id:"v0", v:0, text:original, time, note:"First draft"},
-    {type:"sent", id:"s1", toolCode:"WT3-P", toolTitle:"Map my paragraph", scope:"selection", text:original.split("\n\n")[1], time, version:0,
+    {type:"sent", id:"s1", toolCode:first.code, toolTitle:first.title, scope:"selection", text:original.split("\n\n")[1], time, version:0,
       words:original.split("\n\n")[1].split(/\s+/).length, settings:{englishVariety:"UK English"}, promptVersion:window.DRAFT_DESK_PROMPTS.prompt_library_version},
-    {type:"feedback", id:"f1", forSentId:"s1", time, kind:"feedback", text:feedback, toolCode:"WT3-P", toolTitle:"Map my paragraph", version:0},
+    {type:"feedback", id:"f1", forSentId:"s1", time, kind:"feedback", text:feedback, toolCode:first.code, toolTitle:first.title, version:0},
     {type:"snapshot", id:"v1", v:1, text, time, note:"Clarified the link"}
   ];
-  const piece = { id:"example", title:"Access to study spaces", project:"Education module 1", created:time, updated:time, text, steps, options:{subject:"Education", level:"university"} };
-  const ui = { tab, scope:"whole", tool:"ST2", askStep:typeof action === "number" ? action : 1, cmpA:"0", cmpB:"1" };
+  const piece = { id:"example", title:"Access to study spaces", project:"Education module 1", created:time, updated:time, text, steps, options:{subject:"Education", level:app.level} };
+  const ui = { tab, scope:"whole", tool:app.whole, askStep:typeof action === "number" ? action : 1, cmpA:"0", cmpB:"1" };
   // R: Feedback and Corrections on a version with mistakes.
   const importing = ["review-import","review-preview"].includes(action);
   const chatScene = importing || ["review-topic","review-chat","review-chat-side"].includes(action);
@@ -87,7 +91,7 @@
   if (word) piece.text = text.replace("leaves at six.", "leaves at six.[^1]") + "\n\n| Place | Open until |\n| - | - |\n| Library | 8 pm |\n| Bus station room | 6 pm |\n\n[^1]: Made-up timetable, for this example.";
   // D6: a draft in Recently deleted, deleted yesterday.
   const trash = action === "trash" ? [{deleted:new Date(Date.now()-864e5).toISOString(), piece:{id:"old", title:"Essay plan (old)", created:time, updated:time, text:"An earlier plan.", steps:[]}}] : [];
-  localStorage.setItem("draftDesk.v1", JSON.stringify({version:1, pieces:[piece], currentPieceId:piece.id, ui, trash, settings:word ? {editor:"word"} : chatScene ? {ai:{mode:"apikey",apiProvider:"ollama",models:{ollama:"practice"}}} : {}}));
+  localStorage.setItem(app.store, JSON.stringify({version:1, pieces:[piece], currentPieceId:piece.id, ui, trash, settings:word ? {editor:"word"} : chatScene ? {ai:{mode:"apikey",apiProvider:"ollama",models:{ollama:"practice"}}} : {}}));
   // The "dark" size is the desktop size in the dark theme; every other size is light.
   window.DraftDeskTheme?.set(window.reviewKey.startsWith("dark-") ? "dark" : "light");
 
@@ -102,7 +106,7 @@
     progress("checking-editor");
     if (!get("dd-main").dataset.view) throw Error("Draft Desk did not initialise its main view");
     if (word) while (!document.querySelector(".dd-milkdown table") && performance.now() < deadline) await wait(50);
-    if (!document.querySelector(word ? ".dd-milkdown table" : ".cm-editor") || !get("dd-tool-WT9")) throw Error("Editor or app prompts failed to load");
+    if (!document.querySelector(word ? ".dd-milkdown table" : ".cm-editor") || !get("dd-tool-" + app.later)) throw Error("Editor or app prompts failed to load");
     if (chatScene && tab === "conversation") document.querySelector("[data-open-chat]").click();
     if (importing) {
       get("dd-import").click();
@@ -129,7 +133,7 @@
     }
     if (typeof action === "string" && action !== "trash" && action !== "better-voices" && !word && !reviewMode && !chatScene) {
       // "button#part": press the button, then show that part (for example a Settings section).
-      const [button, part] = action.split("#");
+      const [button, part] = action.replace("dd-tool-WT9", "dd-tool-" + app.later).split("#");
       const target = button === "showHistory" ? document.querySelector('[data-act="showHistory"]') : get(button);
       if (target?.closest("#dd-help-menu")) get("dd-help-btn").click(); // a Help menu item: open the menu first
       if (!target?.getClientRects().length) throw Error("Missing control " + button);

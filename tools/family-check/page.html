@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Changed screens in all three apps</title>
+<style>
+:root { color-scheme: light dark; --bg:#f5f6f8; --card:#fff; --ink:#1c2430; --soft:#5a6575; --line:#d5dae2; --accent:#1f4fa3; --bad:#a32020; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14181f; --card:#1e242d; --ink:#e8ecf2; --soft:#a3aebd; --line:#36404e; --accent:#8db4ff; --bad:#ff9d9d; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+header { padding:20px 24px 12px; }
+h1 { font-size:1.4rem; margin:0; }
+p { margin:.4em 0; max-width:75ch; }
+.soft { color:var(--soft); }
+.bar { position:sticky; top:0; z-index:1; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; padding:10px 24px; background:var(--card); border-block:1px solid var(--line); }
+button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:5px 12px; cursor:pointer; }
+button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+main { padding:0 24px 48px; }
+section { margin-top:28px; }
+h2 { font-size:1.1rem; margin:0 0 8px; }
+.row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+@media (max-width:800px) { .row { grid-template-columns:1fr; } }
+figure { margin:0; }
+figcaption { font-size:.9rem; margin-bottom:4px; }
+.shot { position:relative; display:block; width:100%; padding:0; overflow:hidden; max-height:75vh; border-radius:4px; }
+.shot img { display:block; width:100%; }
+.box { position:absolute; border:2px solid #e0661a; border-radius:3px; pointer-events:none; }
+.none { border:1px dashed var(--line); border-radius:4px; padding:16px; color:var(--soft); }
+.problem { border-left:4px solid var(--bad); background:var(--card); padding:10px 14px; margin-top:12px; }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.8rem; margin:.4em 0 0; }
+dialog { width:96vw; max-width:1330px; max-height:96vh; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); }
+dialog img { display:block; width:100%; margin-top:10px; }
+</style>
+</head>
+<body>
+<header><h1>Changed screens in all three apps</h1><p id="summary"></p><p class="soft" id="from"></p></header>
+<div class="bar"><span role="group" aria-label="Pictures to show"><button id="after" aria-pressed="true">After</button> <button id="before" aria-pressed="false">Before</button></span><span class="soft">The orange box marks the area that changes. Select a picture to enlarge it.</span></div>
+<main id="main"></main>
+<dialog id="big" aria-label="Enlarged screen"><button id="flip"></button> <button id="close">Close</button> <strong id="name"></strong><img id="picture" alt=""></dialog>
+<script>
+const D = /*DATA*/;
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+let side = "after";
+const many = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+$("summary").textContent = (D.problems.length ? many(D.problems.length, "problem") + " to fix before this can go out. " : "All three apps built and passed their tests. ")
+  + (D.changed.length ? many(D.changed.length, "screen") + " changed." : "No screens changed.");
+$("from").textContent = D.title + " (" + D.commit + ", compared with " + D.base + "). The writing in the pictures is made up."
+  + D.products.filter((p) => p.ref).map((p) => " " + p.name + " uses its own open pull request, " + p.ref + ".").join("");
+for (const p of D.problems) $("main").append(el("div", { className: "problem" }, el("strong", { textContent: p.product + ": " + p.what }), el("pre", { textContent: p.text })));
+const pictures = [];
+for (const s of D.changed) {
+  const row = el("div", { className: "row" });
+  for (const p of D.products) {
+    const a = s.apps[p.id];
+    const f = el("figure", {}, el("figcaption", { textContent: p.name + (a?.after && !a.before ? " (new)" : "") }));
+    if (!a) f.append(el("div", { className: "none", textContent: D.problems.some((x) => x.product === p.name) ? "No picture. See the problems above." : "This app does not have this screen." }));
+    else if (a.same) f.append(el("div", { className: "none", textContent: "No change." }));
+    else {
+      const img = el("img", { alt: p.name + ", " + s.name });
+      const b = el("button", { className: "shot" }, img);
+      if (a.box) { const box = el("span", { className: "box" }); for (const k in a.box) box.style[k] = a.box[k] + "%"; b.append(box); }
+      b.onclick = () => open(p.name + ", " + s.name, a);
+      pictures.push([img, a]);
+      f.append(b);
+    }
+    row.append(f);
+  }
+  $("main").append(el("section", {}, el("h2", { textContent: s.name }), row));
+}
+if (D.same.length) $("main").append(el("section", {}, el("details", {}, el("summary", { textContent: many(D.same.length, "screen") + " checked with no change" }), el("p", { textContent: D.same.join(" · ") }))));
+function show(next) {
+  side = next;
+  for (const k of ["after", "before"]) $(k).setAttribute("aria-pressed", k === side);
+  for (const [img, a] of pictures) img.src = a[side] || a.after;
+}
+let current;
+function open(name, a) { current = a; $("name").textContent = name; big(side); $("big").showModal(); }
+function big(which) {
+  const s = current[which] ? which : "after";
+  $("picture").src = current[s];
+  $("flip").hidden = !current.before;
+  $("flip").textContent = s === "after" ? "Show before" : "Show after";
+  $("flip").onclick = () => big(s === "after" ? "before" : "after");
+}
+$("after").onclick = () => show("after");
+$("before").onclick = () => show("before");
+$("close").onclick = () => $("big").close();
+show("after");
+</script>
+</body>
+</html>

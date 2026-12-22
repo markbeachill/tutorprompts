@@ -1,0 +1,68 @@
+name: Check Draft Desk in all three apps
+
+# Writing Doctor and Sports Reporter are built from Draft Desk. This builds a pull request into
+# all three apps, runs their tests and makes one page of the screens that change, side by side.
+# The page is attached to the run and opens in the browser. See tools/family-check/README.md.
+on:
+  pull_request:
+    paths:
+      - 'docs/draft-desk/**'
+      - 'docs/prompt-libraries/app/**'
+      - '!docs/prompt-libraries/app/archive/**'
+      - 'src/prompt-library/**'
+      - 'scripts/build_prompt_libraries.py'
+      - 'scripts/prompt_engine.py'
+      - 'scripts/compose.py'
+      - 'scripts/product_labels.py'
+      - 'desktop/**'
+      - 'tools/product-app/**'
+      - 'tools/family-check/**'
+      - 'tools/ui-review/**'
+      - '.github/workflows/check-family.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-family-${{ github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  apps:
+    name: Build, test and compare the three apps
+    # Playwright 1.56.1 supports 24.04. Revisit both together.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # The pull request merged into main, with main as its first parent.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Build, test and compare
+        env:
+          BRANCH: ${{ github.head_ref }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/family-check/run.mjs --base HEAD^1 --branch "$BRANCH" --out changed-screens.html
+      - name: Attach the page
+        id: page
+        if: always() && hashFiles('changed-screens.html') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: changed-screens.html
+          archive: false
+          retention-days: 90
+      - name: Link to the page
+        if: always() && steps.page.outputs.artifact-url != ''
+        env:
+          URL: ${{ steps.page.outputs.artifact-url }}
+        run: echo "**[Open the changed screens]($URL)**" >> "$GITHUB_STEP_SUMMARY"
