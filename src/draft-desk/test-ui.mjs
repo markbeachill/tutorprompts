@@ -182,10 +182,9 @@ test("intro and guide pages: title, description, one heading, alt text, working 
   }
 });
 test("the guide's pictures are the UI review's guide pictures", () => {
-  const review = read("tools/label-review/draft-desk/detail.mjs");
-  const guide = JSON.parse(review.match(/const guide = (\{[^}]+\});/)[1]);
+  const guide = JSON.parse(read("tools/label-review/product.json")).pictures;
   const html = read("docs/draft-desk/guide.html");
-  for (const name of Object.values(guide)) assert.ok(html.includes(`img/guide-${name}.png`), name);
+  for (const path of Object.values(guide)) assert.ok(html.includes(path.replace("docs/draft-desk/", "")), path);
 });
 test("Help opens the guide (F1 too), Check for new versions and About", () => {
   const menu = app.slice(app.indexOf('id="dd-help-menu"'), app.indexOf("</div>\n  </div>", app.indexOf('id="dd-help-menu"')));

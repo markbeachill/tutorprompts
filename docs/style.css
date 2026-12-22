@@ -1070,3 +1070,6 @@ body.reference.start-page .links-col .compact-links {
   }
 }
 
+
+/* Pictures of the app */
+.screens{display:grid;margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:18px}.screens figure{margin:0}.screens img{display:block;width:100%;height:auto;border:1px solid #cdd6d2;border-radius:10px}.screens figcaption{margin-top:6px;font-size:.92rem}

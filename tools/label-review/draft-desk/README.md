@@ -42,7 +42,7 @@ A whole run, or `--steady`, goes through every tab, the four Ask steps, the Draf
 
 ## The guide's pictures
 
-`--guide` takes the eleven pictures in `docs/draft-desk/guide.html` and copies them to `docs/draft-desk/img/`. The list is `guide` in `detail.mjs`. Do this when a screen the guide shows changes, then read the guide again.
+`--guide` takes the eleven pictures in `docs/draft-desk/guide.html` and copies them to `docs/draft-desk/img/`. The list is `pictures` in `../product.json`. The Draft Desk page shows three of the same pictures. Do this when a screen the guide shows changes, then read the guide again.
 
 ## Files
 
@@ -52,7 +52,7 @@ A whole run, or `--steady`, goes through every tab, the four Ask steps, the Draf
 | `scene.js` | Sets up each screen inside the app, checks it, and measures Steadiness |
 | `working.js` | The working review's steps |
 | `student.mjs`, `canteen.md` | The made-up student's drafts and scripted replies |
-| `detail.mjs` | Connects these to the review, and holds the guide's list |
+| `detail.mjs` | Connects these to the review |
 
 To add a screen, give it the next free ID in its group in `catalog.json`. Keep IDs the same when a screen changes, so that reviews can be compared. The action is a button's ID or an Ask step. `"button#part"` presses the button, then scrolls to that part. Anything else is handled in `scene.js`.
 
