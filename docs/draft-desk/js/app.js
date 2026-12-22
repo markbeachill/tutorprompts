@@ -1292,6 +1292,7 @@
     }
     const say = reader.list[i].say;
     reader.playing = true;
+    markReading();
     readerNote();
     const spoken = utter(say, i < reader.last ? reader.list[i + 1].say : "", {
       onStage: (stage) => (stage === "playing" ? endWait() : showWait(stage, say)),
@@ -1303,7 +1304,8 @@
         readerNote(why ? why + " Press Read to try again, or choose another voice." : "Your browser did not let the voice start on its own. Press Read.");
       },
     });
-    reader.playing = spoken;
+    if (spoken) return; // a browser can refuse at once: failed has already said so
+    reader.playing = false;
     markReading();
   }
 

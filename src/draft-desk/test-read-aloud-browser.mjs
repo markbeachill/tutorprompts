@@ -117,6 +117,19 @@ try {
     await page.context().close();
   });
 
+  await test("a browser that refuses to speak at once leaves Read and Play ready to press", async () => {
+    const page = await open({ downloaded: false, tab: "feedback" });
+    await page.evaluate(() => { speechSynthesis.speak = (u) => u.onerror({ error: "not-allowed" }); });
+    const play = page.locator('[data-reply="f2"] [data-hear]');
+    await play.click();
+    assert.equal(await play.innerText(), "Play");
+    await page.click("#dd-tab-draft");
+    await page.click("#dd-read-aloud");
+    assert.match(await page.innerText("#dd-read-pause"), /Read/);
+    assert.match(await page.innerText("#dd-read-note"), /Press Read/);
+    await page.context().close();
+  });
+
   await test("feedback: one Play or Pause button, which carries on where it stopped", async () => {
     const page = await open({ tab: "feedback" });
     await page.click("#dd-settings-btn");
