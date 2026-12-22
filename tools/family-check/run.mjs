@@ -133,7 +133,11 @@ async function take(browser, web, product, id, scene, backup) {
       const result = await Promise.race([ready, page.waitForTimeout(45000).then(() => "Timed out waiting for the screen")]);
       if (result !== "ready") throw Error(result);
     }
-    await page.evaluate(() => document.fonts.ready);
+    // Pictures further down a page load late unless they are asked for.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.images].map((image) => { image.loading = "eager"; return image.decode().catch(() => {}); }));
+    });
     if (errors.length) throw Error(errors.join("\n"));
     return await page.screenshot({ animations: "disabled", caret: "hide", fullPage: !!pages[id] });
   } finally { await context.close(); }
