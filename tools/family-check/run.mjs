@@ -205,8 +205,14 @@ try {
         try { now = await shot(after[p.id]); }
         catch (e) { problem(p.name, `the screen "${result.name}" (${id}) did not open`, e); continue; }
         // A screen that could not be opened before is a new one.
-        const old = pages[id] && !existsSync(join(before[p.id], scene[1])) ? null : await shot(before[p.id]).catch(() => null);
-        const box = old && await difference(compare, old, now);
+        const isNew = pages[id] && !existsSync(join(before[p.id], scene[1]));
+        const earlier = () => (isNew ? null : shot(before[p.id]).catch(() => null));
+        let old = await earlier(), box = old && await difference(compare, old, now);
+        if (box) {
+          // Look twice, so that a picture taken a moment too soon is not reported as a change.
+          [old, now] = [await earlier() || old, await shot(after[p.id]).catch(() => now)];
+          box = await difference(compare, old, now);
+        }
         if (old && !box) { result.apps[p.id] = { same: true }; continue; }
         result.apps[p.id] = { after: await shrink(compare, now), before: old && await shrink(compare, old), box };
         console.log(`${old ? "Changed" : "New"}: ${p.name}, ${result.name}`);
