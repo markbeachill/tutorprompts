@@ -1,7 +1,7 @@
 // Draft Desk's detailed screens for the shared screen review (tools/label-review), also used by
 // tools/family-check. The screens are listed in catalog.json and set up by scene.js and working.js.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { Script } from "node:vm";
 import { studentBackup } from "./student.mjs";
@@ -9,8 +9,6 @@ import { studentBackup } from "./student.mjs";
 const here = import.meta.dirname, root = resolve(here, "../../..");
 const read = (name) => readFileSync(join(here, name), "utf8");
 export const catalog = JSON.parse(read("catalog.json"));
-// The pictures in the student guide (docs/draft-desk/guide.html): screen, then guide-<name>.png.
-export const guide = {"laptop-d1":"draft","laptop-d4":"drafts","laptop-r2":"review","laptop-t1":"ask-tool","laptop-t3":"ask-send-what","laptop-t5":"ask-send","laptop-t6":"paste","laptop-t7":"feedback","laptop-v1":"versions","laptop-s1":"options","dark-d1":"dark"};
 // "steady" goes through every screen and measures it, instead of setting up one for a picture.
 const STEADY = ["Steadiness", "Steadiness", "draft", "steady"];
 
@@ -56,16 +54,6 @@ export async function openScene(page, { id, size = "laptop", url, html, product 
   return result;
 }
 
-/** Copy the guide's pictures from a finished review. */
-export function copyGuide(from) {
-  const to = join(root, "docs/draft-desk/img");
-  mkdirSync(to, { recursive: true });
-  for (const [picture, name] of Object.entries(guide)) {
-    writeFileSync(join(to, `guide-${name}.png`), readFileSync(join(from, picture + ".png")));
-  }
-  return `Copied ${Object.keys(guide).length} pictures to docs/draft-desk/img/`;
-}
-
 /** Quick checks without a browser. Taking the pictures is the full test. */
 export async function check() {
   const app = readFileSync(join(root, "docs/draft-desk/app.html"), "utf8");
@@ -81,10 +69,6 @@ export async function check() {
     } else if (typeof action === "string" && !named.test(action)) {
       for (const part of action.split("#")) assert.ok(app.includes(`="${part}"`), `${id}: no ${part} in app.html`);
     }
-  }
-  for (const [picture, name] of Object.entries(guide)) {
-    assert.ok(catalog[picture.split("-")[1].toUpperCase()], picture);
-    assert.ok(existsSync(join(root, "docs/draft-desk/img", `guide-${name}.png`)), name);
   }
   // Building the backup reads it back and compares every draft.
   await zip();

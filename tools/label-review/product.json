@@ -7,6 +7,19 @@
   "bundle": "docs/prompt-libraries/app/app_prompts.js",
   "engine": "desk",
   "detail": "tools/label-review/draft-desk",
+  "pictures": {
+    "laptop-d1": "docs/draft-desk/img/guide-draft.png",
+    "laptop-d4": "docs/draft-desk/img/guide-drafts.png",
+    "laptop-r2": "docs/draft-desk/img/guide-review.png",
+    "laptop-t1": "docs/draft-desk/img/guide-ask-tool.png",
+    "laptop-t3": "docs/draft-desk/img/guide-ask-send-what.png",
+    "laptop-t5": "docs/draft-desk/img/guide-ask-send.png",
+    "laptop-t6": "docs/draft-desk/img/guide-paste.png",
+    "laptop-t7": "docs/draft-desk/img/guide-feedback.png",
+    "laptop-v1": "docs/draft-desk/img/guide-versions.png",
+    "laptop-s1": "docs/draft-desk/img/guide-options.png",
+    "dark-d1": "docs/draft-desk/img/guide-dark.png"
+  },
   "sources": [
     "docs/index.html",
     "docs/draft-desk/app.html",
