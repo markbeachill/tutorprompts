@@ -214,6 +214,12 @@ Draft Desk is an editor first, laid out like a word processor with a ribbon. Mar
 - **Each pane scrolls on its own**. On narrow screens the tab row scrolls sideways and the page scrolls as one.
 - `state.ui.tab` is one of `TABS`, `drafts` or `review`, and is also `#dd-main[data-tab]`.
 
+## Other products' apps
+
+Draft Desk is the only copy of the editor code. `tools/product-app/build.mjs` turns it into another product's app: it copies the web and desktop files and puts in that product's prompts, labels, words, levels, practice drafts, storage names and web addresses. `tools/product-app/README.md` explains the settings. A setting that no longer matches stops the build, so when you rename a string or constant that `tools/product-app/test.mjs` or a product uses, expect the product to need a matching change when it moves to the newer commit.
+
+A labels file can offer one prompt for two purposes. `app.js` then gives the second its own `pickerId`, keeps `choiceId` with the request, and adds the choice's `focus` to the FOCUS line. Draft Desk itself offers each prompt once.
+
 ## Draft Desk releases and UI review
 
 Draft Desk has its own version, separate from the toolkit and prompt versions. For 0.6.0, the picker adds WT3-P (a compact map of each sentence’s role), WT6 (style and clarity) and WT9 (flow and coherence). The original WT3 remains available. Only the Draft Desk app-pack definition and variant need changing for these additions. No shared tool or generator edits are required.

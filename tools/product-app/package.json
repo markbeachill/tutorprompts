@@ -1,0 +1,9 @@
+{
+  "name": "product-app",
+  "private": true,
+  "type": "module",
+  "description": "Builds another product's writing app from Draft Desk. See README.md.",
+  "dependencies": {
+    "acorn": "8.15.0"
+  }
+}
