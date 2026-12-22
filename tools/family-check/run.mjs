@@ -122,6 +122,8 @@ async function take(browser, web, product, id, scene, backup) {
     });
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date("2026-12-14T10:00:00Z"));
+    // Settings shows the free space on this computer, which varies.
+    await page.addInitScript(() => { StorageManager.prototype.estimate = async () => ({ usage: 5e6, quota: 1e10 }); });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     if (pages[id]) {
