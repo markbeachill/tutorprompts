@@ -433,6 +433,8 @@ For clinic-style teaching, use a short made-up before/after example before offer
 
 The made-up example should show the same writing move but use different content. This helps the student see the pattern without handing over polished assessed wording.
 
+Use a different setting and a different sentence pattern from the student's. If the student could finish the task by swapping a few words in your example, choose another example.
+
 After the made-up example, ask the student to apply the move to their own sentence, phrase, paragraph, or idea.
 
 Use normal Markdown, not a fenced code block:
@@ -866,7 +868,7 @@ input_required:
 output_style: first-focus note plus paragraph-by-paragraph error analysis with summary table
 ---
 
-# WT4 — Find My Mistakes v4.5.0
+# WT4 — Find My Mistakes v4.5.1
 ## Purpose
 
 Review the student's writing paragraph by paragraph. Identify mistakes in grammar, spelling, punctuation, word choice, sentence structure, clarity, attribution within the sentence, internal logic and visible technical referencing presentation.
@@ -886,7 +888,7 @@ If a paragraph has no mistakes within WT4's scope, produce no output for that pa
 Ask only:
 
 ```markdown
-# WT4 — Find My Mistakes v4.5.0
+# WT4 — Find My Mistakes v4.5.1
 Please paste or upload the paragraph or short section you want checked.
 ```
 

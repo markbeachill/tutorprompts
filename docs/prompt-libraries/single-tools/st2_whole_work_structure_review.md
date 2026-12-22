@@ -433,6 +433,8 @@ For clinic-style teaching, use a short made-up before/after example before offer
 
 The made-up example should show the same writing move but use different content. This helps the student see the pattern without handing over polished assessed wording.
 
+Use a different setting and a different sentence pattern from the student's. If the student could finish the task by swapping a few words in your example, choose another example.
+
 After the made-up example, ask the student to apply the move to their own sentence, phrase, paragraph, or idea.
 
 Use normal Markdown, not a fenced code block:
@@ -866,7 +868,7 @@ input_required:
 output_style: summary-first structure snapshot with expandable reverse outline and issues
 ---
 
-# ST2 — Whole-Work Structure Review v4.5.0
+# ST2 — Whole-Work Structure Review v4.5.1
 ## Purpose
 
 Review the structure of the whole piece of writing. Focus on organisation, sequence, flow, proportion and whether the reader can follow the argument.
@@ -878,7 +880,7 @@ Do not rewrite the work.
 Ask only:
 
 ```markdown
-# ST2 — Whole-Work Structure Review v4.5.0
+# ST2 — Whole-Work Structure Review v4.5.1
 Please paste or upload the draft, section or plan you want reviewed for structure.
 ```
 

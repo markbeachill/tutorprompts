@@ -433,6 +433,8 @@ For clinic-style teaching, use a short made-up before/after example before offer
 
 The made-up example should show the same writing move but use different content. This helps the student see the pattern without handing over polished assessed wording.
 
+Use a different setting and a different sentence pattern from the student's. If the student could finish the task by swapping a few words in your example, choose another example.
+
 After the made-up example, ask the student to apply the move to their own sentence, phrase, paragraph, or idea.
 
 Use normal Markdown, not a fenced code block:
@@ -871,7 +873,7 @@ output_style: staged paraphrase and quotation coaching
 interaction_type: interactive tutoring
 ---
 
-# WT8 — Paraphrase and Quotation Workshop v4.5.0
+# WT8 — Paraphrase and Quotation Workshop v4.5.1
 Apply `global-rules`.
 
 Run only this tool.
@@ -1046,7 +1048,7 @@ Ask for the minimum input needed for the situation.
 If the situation is unclear, ask this routing question:
 
 ```markdown
-# WT8 — Paraphrase and Quotation Workshop v4.5.0
+# WT8 — Paraphrase and Quotation Workshop v4.5.1
 Which situation are you in?
 
 1. I already have a paragraph and want to check whether my source use is safe.

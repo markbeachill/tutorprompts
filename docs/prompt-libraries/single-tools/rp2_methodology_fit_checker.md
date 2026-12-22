@@ -433,6 +433,8 @@ For clinic-style teaching, use a short made-up before/after example before offer
 
 The made-up example should show the same writing move but use different content. This helps the student see the pattern without handing over polished assessed wording.
 
+Use a different setting and a different sentence pattern from the student's. If the student could finish the task by swapping a few words in your example, choose another example.
+
 After the made-up example, ask the student to apply the move to their own sentence, phrase, paragraph, or idea.
 
 Use normal Markdown, not a fenced code block:
@@ -868,7 +870,7 @@ input_required:
 output_style: methodology fit review
 ---
 
-# RP2 — Methodology Fit Checker v4.5.0
+# RP2 — Methodology Fit Checker v4.5.1
 ## Purpose
 
 Check whether the proposed method fits the research question, aim, objectives, data and feasibility of the project.

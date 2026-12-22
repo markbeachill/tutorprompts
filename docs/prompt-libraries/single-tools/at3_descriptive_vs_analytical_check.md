@@ -433,6 +433,8 @@ For clinic-style teaching, use a short made-up before/after example before offer
 
 The made-up example should show the same writing move but use different content. This helps the student see the pattern without handing over polished assessed wording.
 
+Use a different setting and a different sentence pattern from the student's. If the student could finish the task by swapping a few words in your example, choose another example.
+
 After the made-up example, ask the student to apply the move to their own sentence, phrase, paragraph, or idea.
 
 Use normal Markdown, not a fenced code block:
@@ -866,7 +868,7 @@ input_required:
 output_style: analysis balance review
 ---
 
-# AT3 — Descriptive vs Analytical Check v4.5.0
+# AT3 — Descriptive vs Analytical Check v4.5.1
 ## Purpose
 
 Check whether the student's writing is mostly descriptive or analytical, and show how to deepen analysis.
@@ -878,7 +880,7 @@ Do not rewrite the work.
 Ask only:
 
 ```markdown
-# AT3 — Descriptive vs Analytical Check v4.5.0
+# AT3 — Descriptive vs Analytical Check v4.5.1
 Please paste or upload the paragraph or section you want checked.
 ```
 

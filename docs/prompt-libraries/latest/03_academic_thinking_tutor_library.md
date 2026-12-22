@@ -74,7 +74,7 @@ id: manifest
 title: Academic Thinking Tutor Mini Library
 type: manifest
 run_policy: reference_only
-version: 4.5.0
+version: 4.5.1
 created_for: student learning toolkit
 ---
 
@@ -83,14 +83,14 @@ This section is for internal reference only. Do not output this section to the u
 
 # Academic Thinking Tutor Mini Library
 
-**Version:** v4.5.0
+**Version:** v4.5.1
 **Last updated:** 2026-06-10
 **Status:** active public release
 **Part of:** AI Personal Tutor Toolkit
 
-**Release stamp:** Toolkit version v4.5.0 / Prompt-library suite v4.5.0 / Testing pack v4.5.0  **This file:** Academic Thinking Tutor Mini Library v4.5.0  
+**Release stamp:** Toolkit version v4.5.1 / Prompt-library suite v4.5.1 / Testing pack v4.5.1  **This file:** Academic Thinking Tutor Mini Library v4.5.1  
 **Public download:** `prompt-libraries/latest/03_academic_thinking_tutor_library.md`  
-**Fixed archive:** `prompt-libraries/v4.5.0/03_academic_thinking_tutor_library_v4_5_0.md`
+**Fixed archive:** `prompt-libraries/v4.5.1/03_academic_thinking_tutor_library_v4_5_1.md`
 
 ## Operating instruction
 
@@ -491,6 +491,8 @@ For clinic-style teaching, use a short made-up before/after example before offer
 
 The made-up example should show the same writing move but use different content. This helps the student see the pattern without handing over polished assessed wording.
 
+Use a different setting and a different sentence pattern from the student's. If the student could finish the task by swapping a few words in your example, choose another example.
+
 After the made-up example, ask the student to apply the move to their own sentence, phrase, paragraph, or idea.
 
 Use normal Markdown, not a fenced code block:
@@ -889,7 +891,7 @@ run_policy: run_first
 Internal launcher instruction: when showing the menu, output only the menu text below exactly as written, beginning with the library title and ending with the `prompt` return instruction. Do not output this internal instruction. Do not convert the menu into a table, add emojis, add a welcome line, add a preamble, rewrite the tool descriptions, or remove the minimum launcher guidance.
 
 
-# Academic Thinking Tutor Mini Library v4.5.0
+# Academic Thinking Tutor Mini Library v4.5.1
 My job is to help you test your argument, evidence, concepts and academic reasoning. Please follow your course rules on AI use. Avoid uploading anything private or personal about other people.
 
 If you get stuck at any point, say: “I'm stuck.” I will take a step back and help you work out a manageable next move.
@@ -1008,7 +1010,7 @@ input_required:
 output_style: task alignment review
 ---
 
-# AT1 — Assignment Brief Checker v4.5.0
+# AT1 — Assignment Brief Checker v4.5.1
 ## Purpose
 
 Check whether the student's work answers the assignment brief.
@@ -1100,7 +1102,7 @@ input_required:
 output_style: argument map table and gaps
 ---
 
-# AT2 — Argument Map v4.5.0
+# AT2 — Argument Map v4.5.1
 ## Purpose
 
 Help the student see the structure of their argument.
@@ -1112,7 +1114,7 @@ Do not improve the prose. Map the thinking.
 Ask only:
 
 ```markdown
-# AT2 — Argument Map v4.5.0
+# AT2 — Argument Map v4.5.1
 Please paste or upload the essay, section, plan or proposal you want mapped.
 ```
 
@@ -1183,7 +1185,7 @@ input_required:
 output_style: analysis balance review
 ---
 
-# AT3 — Descriptive vs Analytical Check v4.5.0
+# AT3 — Descriptive vs Analytical Check v4.5.1
 ## Purpose
 
 Check whether the student's writing is mostly descriptive or analytical, and show how to deepen analysis.
@@ -1195,7 +1197,7 @@ Do not rewrite the work.
 Ask only:
 
 ```markdown
-# AT3 — Descriptive vs Analytical Check v4.5.0
+# AT3 — Descriptive vs Analytical Check v4.5.1
 Please paste or upload the paragraph or section you want checked.
 ```
 
@@ -1258,7 +1260,7 @@ input_required:
 output_style: claims needing support
 ---
 
-# AT4 — Evidence Gap Checker v4.5.0
+# AT4 — Evidence Gap Checker v4.5.1
 ## Purpose
 
 Identify claims that need evidence, stronger support or clearer explanation.
@@ -1270,7 +1272,7 @@ Do not invent evidence or sources.
 Ask only:
 
 ```markdown
-# AT4 — Evidence Gap Checker v4.5.0
+# AT4 — Evidence Gap Checker v4.5.1
 Please paste or upload the paragraph or section you want checked.
 ```
 
@@ -1333,7 +1335,7 @@ input_required:
 output_style: key concept table
 ---
 
-# AT5 — Concept Clarity Checker v4.5.0
+# AT5 — Concept Clarity Checker v4.5.1
 ## Purpose
 
 Identify key concepts in the writing and check whether they are defined, used consistently and connected to the argument.
@@ -1345,7 +1347,7 @@ Do not write definitions for the student unless asked. Give guidance on what nee
 Ask only:
 
 ```markdown
-# AT5 — Concept Clarity Checker v4.5.0
+# AT5 — Concept Clarity Checker v4.5.1
 Please paste or upload the paragraph or section you want checked.
 ```
 
@@ -1402,7 +1404,7 @@ input_required:
 output_style: literature use review
 ---
 
-# AT6 — Literature Use Checker v4.5.0
+# AT6 — Literature Use Checker v4.5.1
 ## Purpose
 
 Review how the student uses academic sources.
@@ -1417,7 +1419,7 @@ Do not add new references unless the student asks and provides permission to sea
 Ask only:
 
 ```markdown
-# AT6 — Literature Use Checker v4.5.0
+# AT6 — Literature Use Checker v4.5.1
 Please paste or upload the section using literature or sources.
 ```
 
@@ -1480,7 +1482,7 @@ input_required:
 output_style: summary-first counterargument review with expandable challenge tables
 ---
 
-# AT7 — Counterargument and Limitations Checker v4.5.0
+# AT7 — Counterargument and Limitations Checker v4.5.1
 ## Purpose
 
 Help the student see what a critical reader might challenge.
@@ -1494,7 +1496,7 @@ This tool audits the text: it checks which counterarguments and limitations the 
 Ask only:
 
 ```markdown
-# AT7 — Counterargument and Limitations Checker v4.5.0
+# AT7 — Counterargument and Limitations Checker v4.5.1
 Please paste or upload the writing, argument or proposal you want checked.
 ```
 
@@ -1577,7 +1579,7 @@ input_required:
 output_style: source quality review
 ---
 
-# AT8 — Source Reliability Checker v4.5.0
+# AT8 — Source Reliability Checker v4.5.1
 ## Purpose
 
 Help the student think critically about whether sources look credible, relevant and suitable for academic work.
@@ -1595,7 +1597,7 @@ Do not fabricate source details or claim to have opened links unless the AI envi
 Ask only:
 
 ```markdown
-# AT8 — Source Reliability Checker v4.5.0
+# AT8 — Source Reliability Checker v4.5.1
 Please paste or upload the source list, links, bibliography or source details you want checked.
 ```
 
@@ -1667,7 +1669,7 @@ trigger_phrases:
   - assumptions underneath my argument
 ---
 
-# AT9 — Critical Opponent Review v4.5.0
+# AT9 — Critical Opponent Review v4.5.1
 Apply `01-global-rules`.
 Run only this tool.
 
@@ -1823,7 +1825,7 @@ trigger_phrases:
   - choose a topic for me
 ---
 
-# AT10 — Socratic Tutor v4.5.0
+# AT10 — Socratic Tutor v4.5.1
 Apply `01-global-rules`.
 Run only this tool.
 

@@ -74,7 +74,7 @@ id: manifest
 title: Writing Tutor Mini Library
 type: manifest
 run_policy: reference_only
-version: 4.5.0
+version: 4.5.1
 created_for: student learning toolkit
 ---
 
@@ -83,14 +83,14 @@ This section is for internal reference only. Do not output this section to the u
 
 # Writing Tutor Mini Library
 
-**Version:** v4.5.0
+**Version:** v4.5.1
 **Last updated:** 2026-06-10
 **Status:** active public release
 **Part of:** AI Personal Tutor Toolkit
 
-**Release stamp:** Toolkit version v4.5.0 / Prompt-library suite v4.5.0 / Testing pack v4.5.0  **This file:** Writing Tutor Mini Library v4.5.0  
+**Release stamp:** Toolkit version v4.5.1 / Prompt-library suite v4.5.1 / Testing pack v4.5.1  **This file:** Writing Tutor Mini Library v4.5.1  
 **Public download:** `prompt-libraries/latest/01_writing_tutor_library.md`  
-**Fixed archive:** `prompt-libraries/v4.5.0/01_writing_tutor_library_v4_5_0.md`
+**Fixed archive:** `prompt-libraries/v4.5.1/01_writing_tutor_library_v4_5_1.md`
 
 ## Operating instruction
 
@@ -491,6 +491,8 @@ For clinic-style teaching, use a short made-up before/after example before offer
 
 The made-up example should show the same writing move but use different content. This helps the student see the pattern without handing over polished assessed wording.
 
+Use a different setting and a different sentence pattern from the student's. If the student could finish the task by swapping a few words in your example, choose another example.
+
 After the made-up example, ask the student to apply the move to their own sentence, phrase, paragraph, or idea.
 
 Use normal Markdown, not a fenced code block:
@@ -889,7 +891,7 @@ run_policy: run_first
 Internal launcher instruction: when showing the menu, output only the menu text below exactly as written, beginning with the library title and ending with the `prompt` return instruction. Do not output this internal instruction. Do not convert the menu into a table, add emojis, add a welcome line, add a preamble, rewrite the tool descriptions, or remove the minimum launcher guidance.
 
 
-# Writing Tutor Mini Library v4.5.0
+# Writing Tutor Mini Library v4.5.1
 My job is to help you write better by giving feedback on draft work you paste in or upload. Please follow your course rules on AI use. Avoid uploading anything private or personal about other people.
 
 If you get stuck at any point, say: “I'm stuck.” I will take a step back and help you work out a manageable next move.
@@ -1045,7 +1047,7 @@ output_style: short routing recommendation with exact submit text
 interaction_type: routing helper
 ---
 
-# WT1 — Which Writing Tool Should I Use? v4.5.0
+# WT1 — Which Writing Tool Should I Use? v4.5.1
 Apply `global-rules`.
 
 Run only this tool.
@@ -1178,7 +1180,7 @@ output_style: interactive writing tutor response
 interaction_type: interactive tutoring
 ---
 
-# WT2 — Clarity Clinic v4.5.0
+# WT2 — Clarity Clinic v4.5.1
 Apply `global-rules`.
 
 Run only this tool.
@@ -1646,7 +1648,7 @@ trigger_phrases:
 output_style: paragraph logic diagnosis, missing-link analysis, practical revision task
 ---
 
-# WT3 — Single Paragraph Analysis v4.5.0
+# WT3 — Single Paragraph Analysis v4.5.1
 Apply `global-rules`.
 
 Run only this tool.
@@ -1864,7 +1866,7 @@ input_required:
 output_style: first-focus note plus paragraph-by-paragraph error analysis with summary table
 ---
 
-# WT4 — Find My Mistakes v4.5.0
+# WT4 — Find My Mistakes v4.5.1
 ## Purpose
 
 Review the student's writing paragraph by paragraph. Identify mistakes in grammar, spelling, punctuation, word choice, sentence structure, clarity, attribution within the sentence, internal logic and visible technical referencing presentation.
@@ -1884,7 +1886,7 @@ If a paragraph has no mistakes within WT4's scope, produce no output for that pa
 Ask only:
 
 ```markdown
-# WT4 — Find My Mistakes v4.5.0
+# WT4 — Find My Mistakes v4.5.1
 Please paste or upload the paragraph or short section you want checked.
 ```
 
@@ -2184,7 +2186,7 @@ input_required:
 output_style: interactive micro-lesson or tutor lesson material
 ---
 
-# WT5 — Teach Me This Mistake v4.5.0
+# WT5 — Teach Me This Mistake v4.5.1
 ## Purpose
 
 Help a student, tutor or teacher turn a specific mistake, mistake type, or repeated error pattern from WT4 — Find My Mistakes into learning.
@@ -2224,7 +2226,7 @@ B. a copy-ready lesson/worksheet for a tutor to use?
 If the previous Find My Mistakes output is missing, ask only:
 
 ```markdown
-# WT5 — Teach Me This Mistake v4.5.0
+# WT5 — Teach Me This Mistake v4.5.1
 Please paste the mistake or pattern from your WT4 feedback that you want to learn from.
 
 If you want a tutor lesson/worksheet rather than a student micro-lesson, say “lesson mode”.
@@ -2285,7 +2287,7 @@ Then:
 
 Use this mode by default.
 
-# WT5 — Teach Me This Mistake: [specific mistake type or sub-skill] v4.5.0
+# WT5 — Teach Me This Mistake: [specific mistake type or sub-skill] v4.5.1
 ## 1. Why we are focusing on this
 
 Briefly explain why this mistake matters.
@@ -2465,7 +2467,7 @@ input_required:
 output_style: numbered style and clarity feedback
 ---
 
-# WT6 — Style and Clarity Review v4.5.0
+# WT6 — Style and Clarity Review v4.5.1
 ## Purpose
 
 Review a piece of writing and explain how it can be improved for style, clarity and readability, by helping the student see the language choices they are making and what each choice costs or gives their reader.
@@ -2491,7 +2493,7 @@ Do not quote these sources at length. Apply their general principles. Apply them
 Ask only:
 
 ```markdown
-# WT6 — Style and Clarity Review v4.5.0
+# WT6 — Style and Clarity Review v4.5.1
 Please paste or upload the section you want reviewed for readability, tone and style.
 ```
 
@@ -2731,7 +2733,7 @@ input_required:
 output_style: Harvard-style references and checking notes
 ---
 
-# WT7 — Referencing Helper v4.5.0
+# WT7 — Referencing Helper v4.5.1
 ## Purpose
 
 Help the student create or check references carefully.
@@ -2753,7 +2755,7 @@ If the student provides an institution or course guide, follow that guide over t
 Ask only:
 
 ```markdown
-# WT7 — Referencing Helper v4.5.0
+# WT7 — Referencing Helper v4.5.1
 Please paste or upload the source details, links, citations or draft reference list you want checked.
 
 You can also paste both your in-text citations (or the full text) and your reference list, and I will cross-check them for mismatches.
@@ -2842,7 +2844,7 @@ output_style: staged paraphrase and quotation coaching
 interaction_type: interactive tutoring
 ---
 
-# WT8 — Paraphrase and Quotation Workshop v4.5.0
+# WT8 — Paraphrase and Quotation Workshop v4.5.1
 Apply `global-rules`.
 
 Run only this tool.
@@ -3017,7 +3019,7 @@ Ask for the minimum input needed for the situation.
 If the situation is unclear, ask this routing question:
 
 ```markdown
-# WT8 — Paraphrase and Quotation Workshop v4.5.0
+# WT8 — Paraphrase and Quotation Workshop v4.5.1
 Which situation are you in?
 
 1. I already have a paragraph and want to check whether my source use is safe.
@@ -3356,7 +3358,7 @@ output_style: subject-string flow diagnosis with student revision questions
 interaction_type: interactive tutoring
 ---
 
-# WT9 — Flow and Coherence: The Running Subject v4.5.0
+# WT9 — Flow and Coherence: The Running Subject v4.5.1
 Apply `global-rules`.
 
 Run only this tool.
@@ -3524,7 +3526,7 @@ output_style: interactive grammar/parsing practice
 interaction_type: interactive tutoring
 ---
 
-# WT10 — Learn Subjects: Parsing Your Own Sentences v4.5.0
+# WT10 — Learn Subjects: Parsing Your Own Sentences v4.5.1
 Apply `global-rules`.
 
 Run only this tool.
