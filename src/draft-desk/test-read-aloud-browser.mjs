@@ -243,6 +243,9 @@ try {
     await box.getByLabel("Hear a sample of Ryan").click();
     assert.equal(await box.locator('[data-voice]:has(input:checked)').innerText().then((t) => t.trim()), "Hazel");
     await box.getByLabel("Ryan", { exact: true }).check();
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await box.evaluate((d) => { d.scrollTop = d.scrollHeight; });
+    assert.ok(await box.evaluate((d) => d.scrollTop > 0 && d.querySelector(".dd-voice-top button").getBoundingClientRect().bottom < d.getBoundingClientRect().top + 80), "Close stays in view");
     await shot(page, "choose-a-voice");
     await box.getByText("Close", { exact: true }).click();
     assert.match(await page.innerText("#dd-read-voice"), /^Ryan/);

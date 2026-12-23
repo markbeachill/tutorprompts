@@ -1279,7 +1279,13 @@
       if (was.draft && reader.on) speakFrom(reader.i);
       else if (was.feedback && heard.id) resumeFeedback();
     });
-    d.add("Close", () => d.close(), true);
+    // Close is at the top right and stays there while the voices scroll.
+    d.classList.add("dd-voice-pop");
+    const top = el("div", "dd-voice-top");
+    d.prepend(top);
+    top.append(d.querySelector("h2"));
+    iconLabel(button(top, "", () => d.close(), true), "close", "Close");
+    d.querySelector("footer").remove();
     const now = d.querySelector("input:checked");
     if (now) now.focus();
   }

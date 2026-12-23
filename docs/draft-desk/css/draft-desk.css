@@ -871,6 +871,9 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-voice input { margin: 0; accent-color: var(--accent); }
 .dd-voice .dd-btn { border: 0; background: none; width: 34px; padding: 3px; }
 .dd-voice .dd-btn:hover { background: var(--hover-panel); }
+.dd-pop.dd-voice-pop { padding-top: 0; scroll-padding-top: 5rem; }
+.dd-voice-top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -1.5rem .6rem; padding: 1rem 1.5rem .7rem; background: var(--panel); border-bottom: 1px solid var(--line); }
+.dd-voice-top h2 { margin: 0; }
 .dd-voices-wait { display: flex; align-items: center; gap: 7px; font-size: .84rem; }
 .dd-voices-wait[hidden] { display: none; }
 .dd-set-voice { font-size: .9rem; font-weight: 600; }
