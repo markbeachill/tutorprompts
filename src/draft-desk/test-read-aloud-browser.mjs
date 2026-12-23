@@ -25,7 +25,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 self.onmessage = (e) => { queue = queue.then(async () => {
   const m = e.data;
   if (!ready) {
-    if (m.type === "load") { postMessage({type:"progress", file:"model", loaded:6e7, total:9e7}); await wait(400); }
+    if (m.type === "load") { postMessage({type:"progress", file:"model", loaded:6e7, total:9e7}); await wait(400); await (await caches.open("transformers-cache")).put("${MODEL}", new Response("x")); }
     postMessage({type:"starting"}); await wait(1200); ready = true; postMessage({type:"ready"});
   }
   if (m.type !== "say") return;
@@ -82,7 +82,7 @@ try {
     const read = async () => {
       // The voice is chosen first: the stand-in "download" is found when reading starts.
       await page.evaluate(() => { document.getElementById("dd-settings-btn").click(); });
-      await page.waitForFunction(() => document.getElementById("dd-set-voice").value.startsWith("builtin:"));
+      await page.waitForFunction(() => document.getElementById("dd-set-voice").dataset.voice.startsWith("builtin:"));
       await page.click("#dd-settings [data-close]");
       await page.click("#dd-read-aloud");
       await page.waitForSelector("#dd-read-wait");
@@ -109,7 +109,7 @@ try {
   await test("moving on drops the sentences not started, so the new one is next", async () => {
     const page = await open({ text: "One is here. Two is here. Three is here. Four is here. Five is here." });
     await page.click("#dd-settings-btn");
-    await page.waitForFunction(() => document.getElementById("dd-set-voice").value.startsWith("builtin:"));
+    await page.waitForFunction(() => document.getElementById("dd-set-voice").dataset.voice.startsWith("builtin:"));
     await page.click("#dd-settings [data-close]");
     await page.click("#dd-read-aloud");
     for (let i = 0; i < 3; i++) await page.click("#dd-read-next");
@@ -122,7 +122,7 @@ try {
   await test("a voice that fails says so and stops the progress", async () => {
     const page = await open({ text: "BROKEN sentence here." });
     await page.click("#dd-settings-btn");
-    await page.waitForFunction(() => document.getElementById("dd-set-voice").value.startsWith("builtin:"));
+    await page.waitForFunction(() => document.getElementById("dd-set-voice").dataset.voice.startsWith("builtin:"));
     await page.click("#dd-settings [data-close]");
     await page.click("#dd-read-aloud");
     await page.waitForFunction(() => /stand-in fault/.test(document.getElementById("dd-read-note").textContent));
@@ -146,7 +146,7 @@ try {
   await test("feedback: one Play or Pause button, which carries on where it stopped", async () => {
     const page = await open({ tab: "feedback" });
     await page.click("#dd-settings-btn");
-    await page.waitForFunction(() => document.getElementById("dd-set-voice").value.startsWith("builtin:"));
+    await page.waitForFunction(() => document.getElementById("dd-set-voice").dataset.voice.startsWith("builtin:"));
     await page.click("#dd-settings [data-close]");
     const play = (id) => page.locator(`[data-reply="${id}"] [data-hear]`);
     const wasOpen = await page.getAttribute('[data-reply="f2"]', "open");
@@ -183,18 +183,54 @@ try {
     await box.getByText("Getting the voice ready").waitFor();
     assert.equal(await box.locator("progress").getAttribute("value"), null);
     await box.locator('[data-v="remove"]').waitFor();
-    assert.equal(await page.inputValue("#dd-set-voice"), "builtin:bf_emma");
+    const voice = (id = "dd-set-voice") => page.getAttribute("#" + id, "data-voice");
+    assert.equal(await voice(), "builtin:bf_emma");
     await shot(page, "settings-downloaded");
-    await page.selectOption("#dd-set-voice", "builtin:bm_george");
     await page.selectOption("#dd-set-rate", "1.2");
-    assert.equal(await page.inputValue("#dd-read-voice"), "builtin:bm_george");
     assert.equal(await page.inputValue("#dd-read-rate"), "1.2");
-    await page.selectOption("#dd-set-voice", "better-voices");
+    await page.click("#dd-set-voice");
+    await page.locator("dialog.dd-pop[open]").getByText("George", { exact: true }).click();
+    await page.waitForFunction(() => window.said.some((t) => t.startsWith("Hello.")));
     await page.locator("dialog.dd-pop[open]").getByText("Close", { exact: true }).click();
-    assert.equal(await page.inputValue("#dd-set-voice"), "builtin:bm_george");
+    assert.equal(await voice(), "builtin:bm_george");
+    assert.equal(await voice("dd-read-voice"), "builtin:bm_george");
     await box.locator('[data-v="remove"]').click();
     await box.locator('[data-v="get"]').waitFor();
-    assert.ok(!(await page.inputValue("#dd-set-voice")).startsWith("builtin:"));
+    assert.ok(!(await voice()).startsWith("builtin:"));
+    await page.context().close();
+  });
+  await test("Choose a voice: only the types there are, facts, more voices, a sample, then reading goes on", async () => {
+    const page = await open({ downloaded: false });
+    await page.evaluate(() => {
+      const v = (name, lang, localService) => ({ name, lang, localService });
+      speechSynthesis.getVoices = () => [
+        v("Microsoft Hazel - English (United Kingdom)", "en-GB", true), v("Microsoft Zira - English (United States)", "en-US", true), v("Hortense", "fr-FR", true),
+        ...["Sonia", "Ryan", "Libby", "Maisie", "Thomas", "Oliver", "Mia"].map((n) => v(`Microsoft ${n} Online (Natural) - English (United Kingdom)`, "en-GB", false)),
+      ];
+      window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+      speechSynthesis.speak = (u) => { window.said.push([u.voice.name.split(" ")[1], u.text]); window.last = u; };
+    });
+    await page.click("#dd-read-aloud");
+    assert.match(await page.innerText("#dd-read-voice"), /^Hazel/);
+    await page.click("#dd-read-voice");
+    const box = page.locator("dialog.dd-pop[open]");
+    const shown = await box.locator("[data-kind]:visible h3").allInnerTexts();
+    assert.deepEqual(shown, ["Downloaded voice", "Computer voice", "Natural online voices"]);
+    assert.deepEqual(await box.locator('[data-kind="local"] [data-voice]').allInnerTexts(), ["Hazel", "Zira (US)"], "English only");
+    assert.match(await box.locator('[data-kind="local"]').innerText(), /Private: stays on this computer/);
+    assert.match(await box.locator('[data-kind="natural"]').innerText(), /Not private: your text goes to Microsoft/);
+    await box.getByText("More voices (1)").click();
+    assert.equal(await box.locator('[data-kind="natural"] [data-voice]').count(), 7);
+    await box.getByText("Ryan", { exact: true }).click();
+    assert.equal(await box.locator('[aria-pressed="true"]').innerText(), "Ryan");
+    await shot(page, "choose-a-voice");
+    await box.getByText("Close", { exact: true }).click();
+    assert.match(await page.innerText("#dd-read-voice"), /^Ryan/);
+    const said = await page.evaluate(() => window.said);
+    assert.deepEqual(said[0], ["Hazel", "The library closes at eight."]);
+    assert.equal(said[1][0], "Ryan");
+    assert.match(said[1][1], /^Hello/);
+    assert.deepEqual(said[2], ["Ryan", "The library closes at eight."], "the draft carries on from the same sentence");
     await page.context().close();
   });
 } finally {

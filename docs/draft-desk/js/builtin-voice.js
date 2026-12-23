@@ -1,8 +1,9 @@
-/* Draft Desk: Read aloud's built-in voice (Kokoro, an open-source voice model).
+/* Draft Desk: Read aloud's built-in voice, which students see as the
+   Downloaded voice (Kokoro, an open-source voice model).
 
    The page side: it starts js/voice-worker.js, asks it for one sentence of speech at a time and
    plays it with Web Audio. Nothing is sent anywhere: the model runs on this computer. The model
-   is downloaded once, only when the student asks for it (Better voices, in the reading view),
+   is downloaded once, only when the student asks for it (Settings, Read aloud, or Choose a voice),
    and kept in the browser's Cache Storage; Remove deletes it again.
 
    window.DraftDeskBuiltinVoice = {supported, isDownloaded(), download(onProgress), remove(),
@@ -96,7 +97,7 @@
         busy = null;
         next();
       } else if (m.type === "error") {
-        const err = new Error(m.message || "The built-in voice did not work");
+        const err = new Error(m.message || "The voice did not work");
         if (m.id && busy && busy.id === m.id) {
           busy.reject(err);
           busy = null;
@@ -109,7 +110,7 @@
       }
     };
     worker.onerror = (e) => {
-      const err = new Error((e && e.message) || "The built-in voice could not start");
+      const err = new Error((e && e.message) || "The voice could not start");
       loadWaiters.forEach((w) => w.reject(err));
       loadWaiters = [];
       for (const job of busy ? [busy, ...queue] : queue) job.reject(err);
@@ -135,7 +136,7 @@
 
   /* Download the model (once) and get it ready. onProgress({loaded, total}) in bytes. */
   function download(progress) {
-    if (!supported) return Promise.reject(new Error("This browser cannot run the built-in voice"));
+    if (!supported) return Promise.reject(new Error("This browser cannot run the voice"));
     onProgress = progress || null;
     files.clear();
     return new Promise((resolve, reject) => {

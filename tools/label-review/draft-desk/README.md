@@ -1,10 +1,10 @@
 # Draft Desk's detailed screens
 
-These 52 screens are part of the [screen review](../README.md). `.\Review-UI.cmd` takes them with the rest. `tools/family-check` also uses them to compare a change in all three apps made from Draft Desk.
+These 53 screens are part of the [screen review](../README.md). `.\Review-UI.cmd` takes them with the rest. `tools/family-check` also uses them to compare a change in all three apps made from Draft Desk.
 
 | Group | Screens |
 | --- | --- |
-| D | Writing, File, focus mode, all drafts, Recently deleted, Read aloud (and while a voice starts), practice drafts |
+| D | Writing, File, focus mode, all drafts, Recently deleted, Read aloud (also while a voice starts, and choosing a voice), practice drafts |
 | T | Choosing a tool, what to send, options, send, paste and feedback |
 | C | The Socratic conversation and bringing in an outside chat |
 | R | Feedback with corrections, editing a sentence and reading it in context |

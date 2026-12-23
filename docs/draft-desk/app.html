@@ -189,7 +189,7 @@
         <button class="dd-btn dd-btn-small" id="dd-read-para" type="button" data-icon="speakPara" title="Read just the paragraph of the sentence that is highlighted">This paragraph</button>
         <span class="dd-bar-gap"></span>
         <label class="dd-reader-pick">Speed <select id="dd-read-rate"></select></label>
-        <label class="dd-reader-pick">Voice <select id="dd-read-voice"></select></label>
+        <span class="dd-reader-pick">Voice <button class="dd-btn dd-btn-small" id="dd-read-voice" type="button" aria-haspopup="dialog" title="Choose a voice, and hear a sample of each"></button></span>
       </div>
       <div class="dd-reader-bar dd-reader-line">
         <span class="dd-reader-where" id="dd-read-where" aria-live="polite"></span>
@@ -727,7 +727,7 @@
       <h2>Read aloud</h2>
       <p class="dd-small">The voice that reads your draft (Write, Read aloud) and the tutor's feedback (Play on each reply).</p>
       <div class="dd-grid">
-        <label>Voice <select id="dd-set-voice"></select></label>
+        <div class="dd-set-voice">Voice <span><span id="dd-set-voice-name"></span> <button class="dd-btn dd-btn-small" id="dd-set-voice" type="button" aria-haspopup="dialog">Choose voice…</button></span></div>
         <label>Speed <select id="dd-set-rate"></select></label>
       </div>
       <p class="dd-small" id="dd-set-voice-note"></p>

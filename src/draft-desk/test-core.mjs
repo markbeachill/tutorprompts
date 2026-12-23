@@ -697,7 +697,13 @@ test("read aloud: natural online voices, the built-in voice and the tip", () => 
   ];
   const list = SP.voiceChoices(voices, "UK English");
   assert.deepEqual(list.map((c) => c.kind), ["local", "natural", "online", "natural"], "on this computer, then natural, then other online; this English first");
-  assert.equal(list[1].label, "Microsoft Sonia Online (Natural) - English (United Kingdom) (online)");
+  assert.deepEqual(list.map((c) => c.label), ["Hazel", "Sonia", "UK English Female", "Aria (US)"], "short names, with the country when it is not the student's English");
+  assert.equal(SP.sentTo("natural", [list[1]]), "Microsoft");
+  assert.equal(SP.sentTo("online", [list[2]]), "Google");
+  assert.equal(SP.sentTo("local", [list[0]]), "");
+  // With the Windows add-on, natural voices are on this computer and come before the basic ones.
+  const added = SP.voiceChoices([...voices, { name: "Microsoft Sonia (Natural) - English (United Kingdom)", lang: "en-GB", localService: true }], "UK English");
+  assert.deepEqual([added[0].kind, added[0].label], ["narrator", "Sonia"]);
   assert.equal(SP.pickVoice(voices, "UK English").kind, "local", "an online voice is never the default");
   // The tip appears only while a basic voice on this computer reads and a natural voice is there.
   assert.match(SP.voiceTip(list, list[0]), /natural voices/);
@@ -707,7 +713,7 @@ test("read aloud: natural online voices, the built-in voice and the tip", () => 
   assert.ok(!SP.voiceChoices(voices, "UK English").some((c) => c.kind === "builtin"));
   const withB = SP.voiceChoices(voices, "UK English", { builtin: true });
   assert.equal(withB[0].name, "builtin:bf_emma");
-  assert.equal(withB[0].label, "Emma (built-in)");
+  assert.equal(withB[0].label, "Emma");
   assert.equal(SP.pickVoice(voices, "UK English", "", { builtin: true }).id, "bf_emma");
   assert.equal(SP.pickVoice(voices, "US English", "", { builtin: true }).id, "af_heart");
   assert.equal(SP.pickVoice(voices, "Canadian English", "", { builtin: true }).lang, "en-US");

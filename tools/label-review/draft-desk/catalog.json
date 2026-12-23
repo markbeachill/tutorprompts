@@ -52,15 +52,21 @@
   ],
   "D10": [
     "Writing",
-    "Better voices for Read aloud",
+    "Choose a voice",
     "draft",
-    "better-voices"
+    "voices"
   ],
   "D11": [
     "Writing",
     "Read aloud while a voice starts",
     "draft",
     "voice-starting"
+  ],
+  "D12": [
+    "Writing",
+    "Choose a voice, before any download",
+    "draft",
+    "voices-first"
   ],
   "R1": ["Corrections", "Feedback with corrections", "feedback", "review-feedback"],
   "R2": ["Corrections", "Correct one sentence", "review", "review-sentences"],

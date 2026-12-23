@@ -123,13 +123,27 @@
     }
     if (action === "steady") return steady();
     if (reviewMode && tab === "review") document.querySelector("[data-open-review]").click();
-    if (action === "better-voices") {
-      // Read aloud, then Better voices… (the last entry of the Voice list).
+    if (action === "voices" || action === "voices-first") {
+      // Choose a voice, with the voices Edge on Windows has: "voices" with the downloaded voice
+      // there, "voices-first" in Chrome before the download.
+      const all = action === "voices";
+      const v = (name, lang, localService) => ({ name, lang, localService });
+      Object.defineProperty(navigator, "userAgent", { value: "Windows" });
+      window.DraftDeskBuiltinVoice.isDownloaded = async () => all;
+      speechSynthesis.getVoices = () => [
+        ...["Hazel", "George", "Susan"].map(n => v(`Microsoft ${n} - English (United Kingdom)`, "en-GB", true)),
+        ...(all ? ["Sonia", "Ryan", "Libby", "Maisie", "Thomas"].map(n => v(`Microsoft ${n} Online (Natural) - English (United Kingdom)`, "en-GB", false))
+          .concat(["Aria", "Guy", "Jenny"].map(n => v(`Microsoft ${n} Online (Natural) - English (United States)`, "en-US", false)))
+          : ["Female", "Male"].map(n => v("Google UK English " + n, "en-GB", false))),
+      ];
+      window.SpeechSynthesisUtterance = function () {};
+      speechSynthesis.speak = () => {};
       get("dd-read-aloud").click();
-      const pick = get("dd-read-voice");
-      pick.value = "better-voices";
-      pick.dispatchEvent(new Event("change"));
-      if (!document.querySelector("dialog.dd-pop[open]")) throw Error("Better voices did not open");
+      get("dd-read-voice").click();
+      const box = document.querySelector("dialog.dd-pop[open]");
+      if (!box) throw Error("Choose a voice did not open");
+      while (all && !box.querySelector('[data-voice="builtin:bf_emma"]') && performance.now() < deadline) await wait(50);
+      if (box.querySelectorAll("[data-voice]").length < 5) throw Error("Missing voices");
     }
     if (action === "voice-starting") {
       // The built-in voice, downloaded but still starting. The bar is held still for the picture.
@@ -139,12 +153,12 @@
       });
       window.DraftDeskSpeech.waitShare = () => 0.4;
       get("dd-settings-btn").click();
-      while (!get("dd-set-voice").value.startsWith("builtin:") && performance.now() < deadline) await wait(50);
+      while (!get("dd-set-voice").dataset.voice.startsWith("builtin:") && performance.now() < deadline) await wait(50);
       document.querySelector("#dd-settings [data-close]").click();
       get("dd-read-aloud").click();
       if (get("dd-read-wait").hidden) throw Error("No progress while the voice starts");
     }
-    if (typeof action === "string" && !["trash", "better-voices", "voice-starting"].includes(action) && !word && !reviewMode && !chatScene) {
+    if (typeof action === "string" && !["trash", "voices", "voices-first", "voice-starting"].includes(action) && !word && !reviewMode && !chatScene) {
       // "button#part": press the button, then show that part (for example a Settings section).
       const [button, part] = action.replace("dd-tool-WT9", "dd-tool-" + app.later).split("#");
       const target = button === "showHistory" ? document.querySelector('[data-act="showHistory"]') : get(button);

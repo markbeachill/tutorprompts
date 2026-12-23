@@ -860,6 +860,12 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-voices:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
 .dd-voices h3 { margin: .3rem 0 .2rem; font-size: 1rem; }
 .dd-voices p { margin: .35rem 0; }
+.dd-voices[hidden], .dd-voices-names[hidden] { display: none; }
+.dd-voices-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .84rem; color: var(--muted); }
+.dd-voices-facts [role="img"] { color: var(--accent); letter-spacing: 1px; }
+.dd-voices-names { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .4rem 0; }
+.dd-set-voice { font-size: .9rem; font-weight: 600; }
+.dd-set-voice > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 36px; font-weight: normal; }
 .dd-voices-tag { font-weight: normal; font-size: .82rem; color: var(--muted); margin-left: .35rem; }
 #dd-set-voice-note:empty { display: none; }
 .dd-fb-hear { min-width: 6.4em; justify-content: center; }
