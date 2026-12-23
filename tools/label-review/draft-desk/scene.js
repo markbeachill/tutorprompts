@@ -124,11 +124,10 @@
     if (action === "steady") return steady();
     if (reviewMode && tab === "review") document.querySelector("[data-open-review]").click();
     if (action === "voices" || action === "voices-first") {
-      // Choose a voice, with the voices Edge on Windows has: "voices" with the downloaded voice
+      // Choose a voice, with the voices Edge has: "voices" with the downloaded voice
       // there, "voices-first" in Chrome before the download.
       const all = action === "voices";
       const v = (name, lang, localService) => ({ name, lang, localService });
-      Object.defineProperty(navigator, "userAgent", { value: "Windows" });
       window.DraftDeskBuiltinVoice.isDownloaded = async () => all;
       speechSynthesis.getVoices = () => [
         ...["Hazel", "George", "Susan"].map(n => v(`Microsoft ${n} - English (United Kingdom)`, "en-GB", true)),
