@@ -676,6 +676,8 @@ test("read aloud: voices on this computer and in the student's English come firs
   assert.equal(SP.pickVoice(voices, "UK English", "Gone voice").name, "Daniel");
   assert.equal(SP.pickVoice([], "UK English"), null);
   assert.equal(SP.cleanRate("1.2"), 1.2);
+  const apple = [{ name: "Zarvox", lang: "en-US", localService: true }, { name: "Cloches", lang: "en-US", localService: true, voiceURI: "com.apple.speech.synthesis.voice.Bells" }];
+  assert.deepEqual(SP.voiceChoices([...voices, ...apple], "UK English"), SP.voiceChoices(voices, "UK English"), "Apple's joke voices are left out");
   assert.equal(SP.cleanRate(7), 1);
 });
 test("read aloud: the bar while a voice starts fills, slows down and never claims to be finished", () => {

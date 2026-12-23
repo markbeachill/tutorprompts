@@ -144,6 +144,11 @@
       if (!box) throw Error("Choose a voice did not open");
       while (all && !box.querySelector('[data-voice="builtin:bf_emma"]') && performance.now() < deadline) await wait(50);
       if (box.querySelectorAll("[data-voice]").length < 5) throw Error("Missing voices");
+      if (all) {
+        // Previewing the downloaded voice's George, which is still starting.
+        window.DraftDeskBuiltinVoice.speak = (text, { onStage }) => { onStage("loading"); return { done: new Promise(() => {}), cancel() {} }; };
+        box.querySelector('[data-voice="builtin:bm_george"] button').click();
+      }
     }
     if (action === "voice-starting") {
       // The built-in voice, downloaded but still starting. The bar is held still for the picture.

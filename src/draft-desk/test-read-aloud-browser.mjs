@@ -60,6 +60,9 @@ async function open({ downloaded = true, tab = "draft", text } = {}) {
     if (!localStorage.getItem("draftDesk.v1")) localStorage.setItem("draftDesk.v1", JSON.stringify(state));
     // What is said, in order.
     window.said = [];
+    window.heard = [];
+    const play = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function () { window.heard.push(document.querySelector('[aria-label="Stop the sample"]')?.closest("[data-voice]").dataset.voice || ""); return play.apply(this, arguments); };
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (m) { if (m.type === "say") window.said.push(m.text); return post.apply(this, arguments); };
   }, { state: { version: 1, pieces: [{ ...piece, text: text || piece.text }], currentPieceId: "p1", trash: [], ui: { tab }, settings: {} } });
@@ -189,8 +192,24 @@ try {
     await page.selectOption("#dd-set-rate", "1.2");
     assert.equal(await page.inputValue("#dd-read-rate"), "1.2");
     await page.click("#dd-set-voice");
-    await page.locator("dialog.dd-pop[open]").getByText("George", { exact: true }).click();
-    await page.waitForFunction(() => window.said.some((t) => t.startsWith("Hello.")));
+    // Preview Emma's neighbour without choosing it, then choose George without hearing him.
+    const pick = page.locator("dialog.dd-pop[open]");
+    await pick.getByLabel("Hear a sample of Isabella").click();
+    await pick.getByText("Getting Isabella ready… This can take a while.").waitFor();
+    await shot(page, "preview-waiting");
+    await pick.getByLabel("Stop the sample").click();
+    assert.ok(await pick.getByText("Getting Isabella ready").isHidden());
+    assert.equal(await voice(), "builtin:bf_emma", "a preview does not choose");
+    // One preview at a time: a slow one that arrives late is never heard.
+    await pick.getByLabel("Hear a sample of Isabella").click();
+    await pick.getByLabel("Hear a sample of Fable").click();
+    assert.equal(await pick.getByLabel("Stop the sample").count(), 1);
+    await page.waitForFunction(() => window.heard.length > 0);
+    await pick.getByLabel("Hear a sample of Fable").waitFor();
+    assert.deepEqual(await page.evaluate(() => window.heard), ["builtin:bm_fable"]);
+    const before = await page.evaluate(() => window.said.length);
+    await pick.getByLabel("George", { exact: true }).check();
+    assert.equal(await page.evaluate(() => window.said.length), before, "choosing does not play");
     await page.locator("dialog.dd-pop[open]").getByText("Close", { exact: true }).click();
     assert.equal(await voice(), "builtin:bm_george");
     assert.equal(await voice("dd-read-voice"), "builtin:bm_george");
@@ -216,13 +235,14 @@ try {
     const box = page.locator("dialog.dd-pop[open]");
     const shown = await box.locator("[data-kind]:visible h3").allInnerTexts();
     assert.deepEqual(shown, ["Downloaded voice", "Computer voice", "Natural online voices"]);
-    assert.deepEqual(await box.locator('[data-kind="local"] [data-voice]').allInnerTexts(), ["Hazel", "Zira (US)"], "English only");
+    assert.deepEqual(await box.locator('[data-kind="local"] [data-voice]').allInnerTexts().then((all) => all.map((t) => t.trim())), ["Hazel", "Zira (US)"], "English only");
     assert.match(await box.locator('[data-kind="local"]').innerText(), /Private: stays on this computer/);
     assert.match(await box.locator('[data-kind="natural"]').innerText(), /Not private: your text goes to Microsoft/);
     await box.getByText("More voices (1)").click();
     assert.equal(await box.locator('[data-kind="natural"] [data-voice]').count(), 7);
-    await box.getByText("Ryan", { exact: true }).click();
-    assert.equal(await box.locator('[aria-pressed="true"]').innerText(), "Ryan");
+    await box.getByLabel("Hear a sample of Ryan").click();
+    assert.equal(await box.locator('[data-voice]:has(input:checked)').innerText().then((t) => t.trim()), "Hazel");
+    await box.getByLabel("Ryan", { exact: true }).check();
     await shot(page, "choose-a-voice");
     await box.getByText("Close", { exact: true }).click();
     assert.match(await page.innerText("#dd-read-voice"), /^Ryan/);

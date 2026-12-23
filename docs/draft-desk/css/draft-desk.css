@@ -864,6 +864,15 @@ body[data-home="yes"] :is(.dd-tabs-bar, .dd-ribbon, .dd-narrow-note) { display: 
 .dd-voices-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .84rem; color: var(--muted); }
 .dd-voices-facts [role="img"] { color: var(--accent); letter-spacing: 1px; }
 .dd-voices-names { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .4rem 0; }
+.dd-voices-names { gap: 6px 10px; }
+.dd-voice { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); }
+.dd-voice:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+.dd-voice label { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 5px 4px 5px 10px; font-size: .88rem; font-weight: 600; cursor: pointer; }
+.dd-voice input { margin: 0; accent-color: var(--accent); }
+.dd-voice .dd-btn { border: 0; background: none; width: 34px; padding: 3px; }
+.dd-voice .dd-btn:hover { background: var(--hover-panel); }
+.dd-voices-wait { display: flex; align-items: center; gap: 7px; font-size: .84rem; }
+.dd-voices-wait[hidden] { display: none; }
 .dd-set-voice { font-size: .9rem; font-weight: 600; }
 .dd-set-voice > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 36px; font-weight: normal; }
 .dd-voices-tag { font-weight: normal; font-size: .82rem; color: var(--muted); margin-left: .35rem; }

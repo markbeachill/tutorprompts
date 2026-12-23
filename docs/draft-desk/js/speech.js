@@ -150,6 +150,12 @@
     return set.map((b) => ({ name: BUILTIN_PREFIX + b.id, label: b.name, lang, kind: "builtin", online: false, id: b.id, voice: null }));
   }
 
+  // Apple's joke voices (bells, a cello, a robot), which nobody wants their essay read in. The
+  // list is readium/speech's; a voice is known by its English name or its id.
+  const NOVELTY = ["Albert", "Bad News", "Bahh", "Bells", "Boing", "Bubbles", "Cellos", "Good News", "Jester", "Organ", "Superstar", "Trinoids", "Whisper", "Wobble", "Zarvox"];
+  const NOVELTY_ID = /^com\.apple\.speech\.synthesis\.voice\.(?:Albert|BadNews|Bahh|Bells|Boing|Bubbles|Cellos|GoodNews|Hysterical|Organ|Princess|Trinoids|Whisper|Deranged|Zarvox)$/i;
+  const novelty = (v) => v.localService !== false && (NOVELTY.includes(v.name) || NOVELTY_ID.test(v.voiceURI || ""));
+
   /* The voices worth offering for an English. With opts.builtin (the built-in voice is on this
      computer) its speakers come first; then, for the student's English before other Englishes:
      Windows' Narrator voices (there only with a free add-on), other voices on this computer,
@@ -161,7 +167,7 @@
     const want = (LANGS[english] || "en-GB").toLowerCase();
     const rank = { builtin: 0, narrator: 1, local: 2, natural: 3, online: 4 };
     const list = (voices || [])
-      .filter((v) => v && /^en([-_]|$)/i.test(v.lang || ""))
+      .filter((v) => v && /^en([-_]|$)/i.test(v.lang || "") && !novelty(v))
       .map((v) => {
         const online = v.localService === false;
         const natural = /\bnatural\b/i.test(v.name || "");

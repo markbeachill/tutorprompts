@@ -1148,7 +1148,8 @@
 
   /* Choose a voice: one block for each type of voice this browser or app has, with how natural
      it sounds, how fast it starts and whether the text is sent, and its voices as buttons.
-     Pressing a name chooses it and plays a sample. Reading pauses meanwhile. */
+     A radio button chooses a voice; the button beside it plays a sample without choosing it,
+     because some voices take a while to start. Reading pauses meanwhile. */
   const SAMPLE = "Hello. This is how I sound when I read to you.";
   const FEW = 6; // names shown before More voices
   let picker = null;
@@ -1162,12 +1163,13 @@
       return `<section class="dd-voices" data-kind="${kind}">
         <h3>${k.title}</h3>
         <p class="dd-voices-facts"><span role="img" aria-label="Quality: ${k.stars} out of 5">${"★".repeat(k.stars)}${"☆".repeat(5 - k.stars)}</span><span>${k.start}</span><span data-sent></span></p>
-        <div class="dd-voices-names" role="group" aria-label="${k.title}"></div>${more || ""}
+        <div class="dd-voices-names" role="group" aria-label="${k.title}"></div>
+        <p class="dd-voices-wait" role="status" hidden><span class="dd-spin" aria-hidden="true"></span><span></span></p>${more || ""}
       </section>`;
     };
     const d = popup(
       "Choose a voice",
-      '<p class="dd-small">Press a name to use that voice and hear a sample.</p>' +
+      '<p class="dd-small">Select the voice to use. Press ▶ to hear a sample first.</p>' +
         block("builtin", '<div data-download></div>') +
         block(
           "narrator",
@@ -1177,31 +1179,43 @@
         ["local", "natural", "online"].map((kind) => block(kind)).join("") +
         '<p class="dd-voices-state" data-note role="status"></p><p class="dd-small" data-foot></p>'
     );
-    const sample = { name: "", stage: "" };
+    const sample = { name: "", stage: "" }; // the voice being previewed
     const expanded = new Set();
     const note = d.querySelector("[data-note]");
-    const hear = (c) => {
+    const stopSample = () => {
+      sample.name = "";
+      reader.token++;
+      hush();
+    };
+    const choose = (c) => {
       readSettings().voice = c.name;
       saveSoon();
-      note.textContent = "";
-      Object.assign(sample, { name: c.name, stage: "" });
-      const end = () => {
-        sample.name = "";
-        picker && picker.draw();
-      };
-      const spoken = utter(SAMPLE, "", {
-        onStage: (stage) => {
-          sample.stage = stage;
-          picker && picker.draw();
-        },
-        done: end,
-        failed: (why) => {
-          end();
-          note.textContent = (why || "Your browser did not let the voice start.") + " Try again, or choose another voice.";
-        },
-      });
-      if (!spoken) end();
       renderVoiceChoices();
+    };
+    const preview = (c) => {
+      note.textContent = "";
+      if (sample.name === c.name) stopSample();
+      else {
+        Object.assign(sample, { name: c.name, stage: "" });
+        const spoken = utter(SAMPLE, "", {
+          voice: c,
+          onStage: (stage) => {
+            sample.stage = stage;
+            draw();
+          },
+          done: () => {
+            sample.name = "";
+            draw();
+          },
+          failed: (why) => {
+            sample.name = "";
+            note.textContent = (why || "Your browser did not let the voice start.") + " Try again, or choose another voice.";
+            draw();
+          },
+        });
+        if (!spoken) sample.name = "";
+      }
+      draw();
     };
     const draw = () => {
       const all = readChoices();
@@ -1224,27 +1238,36 @@
           names.dataset.key = key;
           names.textContent = "";
           for (const c of few) {
-            const b = button(names, "", () => hear(c));
-            b.className = "dd-btn dd-btn-small";
-            b.dataset.voice = c.name;
-            b.title = `Use ${c.label} and hear a sample`;
+            const item = el("span", "dd-voice", '<label><input type="radio" name="dd-voice"/> <span></span></label>');
+            item.dataset.voice = c.name;
+            item.querySelector("label span").textContent = c.label;
+            item.querySelector("input").addEventListener("change", () => choose(c));
+            button(item, "", () => preview(c)).className = "dd-btn dd-btn-small";
+            names.append(item);
           }
           if (few.length < list.length) {
             button(names, `More voices (${list.length - few.length})`, () => {
               expanded.add(kind);
               draw();
-              names.children[few.length].focus();
+              names.children[FEW].querySelector("input").focus();
             }).className = "dd-linkbtn";
           }
         }
-        for (const b of names.querySelectorAll("[data-voice]")) {
-          const on = !!chosen && chosen.name === b.dataset.voice;
-          const waiting = sample.name === b.dataset.voice && sample.stage !== "playing";
-          const label = list.find((c) => c.name === b.dataset.voice).label;
-          b.setAttribute("aria-pressed", String(on));
-          if (waiting) b.innerHTML = '<span class="dd-spin" aria-hidden="true"></span>' + C.escapeHtml(label);
-          else iconLabel(b, sample.name === b.dataset.voice ? "speaker" : on ? "finish" : "play", label);
+        const waiting = list.find((c) => c.name === sample.name && sample.stage !== "playing");
+        for (const item of names.querySelectorAll("[data-voice]")) {
+          const label = list.find((c) => c.name === item.dataset.voice).label;
+          const mine = sample.name === item.dataset.voice;
+          item.querySelector("input").checked = !!chosen && chosen.name === item.dataset.voice;
+          const b = item.querySelector("button");
+          b.title = mine ? "Stop the sample" : `Hear a sample of ${label}`;
+          b.setAttribute("aria-label", b.title);
+          if (mine && waiting) b.innerHTML = '<span class="dd-spin" aria-hidden="true"></span>';
+          else iconLabel(b, mine ? "stop" : "play", "");
         }
+        const wait = sec.querySelector(".dd-voices-wait");
+        wait.hidden = !waiting;
+        const text = waiting ? `Getting ${waiting.label} ready…` + (kind === "builtin" ? " This can take a while." : "") : "";
+        if (wait.lastChild.textContent !== text) wait.lastChild.textContent = text;
       }
       const naturals = all.some((c) => c.kind === "natural");
       d.querySelector("[data-foot]").textContent =
@@ -1259,13 +1282,12 @@
     checkBuiltin();
     d.addEventListener("close", () => {
       picker = null;
-      reader.token++;
-      hush();
+      stopSample();
       if (was.draft && reader.on) speakFrom(reader.i);
       else if (was.feedback && heard.id) resumeFeedback();
     });
     d.add("Close", () => d.close(), true);
-    const now = d.querySelector('[aria-pressed="true"]');
+    const now = d.querySelector("input:checked");
     if (now) now.focus();
   }
 
@@ -1302,11 +1324,11 @@
   /* Read one sentence with the chosen voice, for the draft or for feedback: only one of them
      is ever heard. With the built-in voice, the next sentence is made meanwhile. Returns false
      when this browser has no voice. */
-  function utter(say, next, { onStage, done, failed }) {
+  function utter(say, next, { voice, onStage, done, failed }) {
     const token = ++reader.token;
     const live = () => token === reader.token;
     hush();
-    const v = readVoice();
+    const v = voice || readVoice();
     if (v && v.kind === "builtin") {
       const opts = { voice: v.id, rate: readSettings().rate };
       const h = BV.speak(say, { ...opts, onStage: (stage) => live() && onStage(stage) });
