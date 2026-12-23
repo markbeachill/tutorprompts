@@ -31,7 +31,17 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 }
 
-const serveWebFiles = handler => platform.serveWebFiles(handler, WEB_ROOT, net);
+// These two headers let Read aloud's downloaded voice use more than one processor core
+// (browsers allow that only on a cross-origin isolated page), so it makes speech faster.
+const ISOLATED = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp" };
+const serveWebFiles = handler => platform.serveWebFiles({
+  handle: (scheme, serve) => handler.handle(scheme, async request => {
+    const file = await serve(request);
+    const headers = new Headers(file.headers);
+    for (const [name, value] of Object.entries(ISOLATED)) headers.set(name, value);
+    return new Response(file.body, { status: file.status, headers });
+  }),
+}, WEB_ROOT, net);
 
 // A link inside the app that leaves app.html (the About link, the download page)
 // opens the matching page of the website in the student's own browser.
@@ -113,7 +123,7 @@ async function smokeCheck(win) {
   while (Date.now() < deadline) {
     try {
       result = await win.webContents.executeJavaScript(
-        `(() => { const m = document.getElementById("dd-main"); return m && m.dataset.view && document.querySelector(".cm-editor") && document.getElementById("dd-tool-WT9") && document.documentElement.dataset.storage ? "ok " + m.dataset.view + " " + document.documentElement.dataset.theme + " " + document.documentElement.dataset.storage : ""; })()`
+        `(() => { const m = document.getElementById("dd-main"); return m && m.dataset.view && document.querySelector(".cm-editor") && document.getElementById("dd-tool-WT9") && document.documentElement.dataset.storage && window.crossOriginIsolated ? "ok " + m.dataset.view + " " + document.documentElement.dataset.theme + " " + document.documentElement.dataset.storage : ""; })()`
       );
     } catch (e) {
       result = "";

@@ -30,8 +30,9 @@ self.onmessage = (e) => { queue = queue.then(async () => {
   }
   if (m.type !== "say") return;
   if (m.text.includes("BROKEN")) return postMessage({type:"error", id:m.id, message:"stand-in fault"});
-  await wait(300);
-  postMessage({type:"audio", id:m.id, audio:new Float32Array(24000 * 0.4), rate:24000, ms:300});
+  const ms = m.text.includes("Slow") ? 700 : 300;
+  await wait(ms);
+  postMessage({type:"audio", id:m.id, audio:new Float32Array(24000 * 0.4), rate:24000, ms});
 }); };`;
 
 const piece = {
@@ -61,8 +62,9 @@ async function open({ downloaded = true, tab = "draft", text } = {}) {
     // What is said, in order.
     window.said = [];
     window.heard = [];
+    window.saidBy = []; // how many sentences had been sent to the voice as each one was heard
     const play = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function () { window.heard.push(document.querySelector('[aria-label="Stop the sample"]')?.closest("[data-voice]").dataset.voice || ""); return play.apply(this, arguments); };
+    AudioBufferSourceNode.prototype.start = function () { window.saidBy.push(window.said.length); window.heard.push(document.querySelector('[aria-label="Stop the sample"]')?.closest("[data-voice]").dataset.voice || ""); return play.apply(this, arguments); };
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (m) { if (m.type === "say") window.said.push(m.text); return post.apply(this, arguments); };
   }, { state: { version: 1, pieces: [{ ...piece, text: text || piece.text }], currentPieceId: "p1", trash: [], ui: { tab }, settings: {} } });
@@ -119,6 +121,20 @@ try {
     await page.waitForFunction(() => window.said.length === 2);
     assert.deepEqual(await page.evaluate(() => window.said), ["One is here.", "Four is here."]);
     await page.waitForFunction(() => /Finished/.test(document.getElementById("dd-read-where").textContent));
+    await page.context().close();
+  });
+
+  await test("a computer slower than speech gets three sentences ready at each stop", async () => {
+    const page = await open({ text: "Slow one is here. Slow two is here. Slow three is here. Slow four is here. Slow five is here." });
+    await page.click("#dd-settings-btn");
+    await page.waitForFunction(() => document.getElementById("dd-set-voice").dataset.voice.startsWith("builtin:"));
+    await page.click("#dd-settings [data-close]");
+    await page.click("#dd-read-aloud");
+    await page.waitForFunction(() => /Finished/.test(document.getElementById("dd-read-where").textContent), null, { timeout: 15000 });
+    const saidBy = await page.evaluate(() => window.saidBy);
+    // The second is heard only once the third and fourth are made and the fifth is under way.
+    assert.equal(saidBy.length, 5);
+    assert.ok(saidBy[0] <= 2 && saidBy[1] === 5, JSON.stringify(saidBy));
     await page.context().close();
   });
 
