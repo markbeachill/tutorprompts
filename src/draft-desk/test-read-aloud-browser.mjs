@@ -226,6 +226,8 @@ try {
     await shot(page, "choose-a-voice");
     await box.getByText("Close", { exact: true }).click();
     assert.match(await page.innerText("#dd-read-voice"), /^Ryan/);
+    // The browser reports that the box has closed a moment later.
+    await page.waitForFunction(() => window.said.length === 3);
     const said = await page.evaluate(() => window.said);
     assert.deepEqual(said[0], ["Hazel", "The library closes at eight."]);
     assert.equal(said[1][0], "Ryan");
