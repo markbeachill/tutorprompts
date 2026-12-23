@@ -52,9 +52,21 @@
   ],
   "D10": [
     "Writing",
-    "Better voices for Read aloud",
+    "Choose a voice",
     "draft",
-    "better-voices"
+    "voices"
+  ],
+  "D11": [
+    "Writing",
+    "Read aloud while a voice starts",
+    "draft",
+    "voice-starting"
+  ],
+  "D12": [
+    "Writing",
+    "Choose a voice, before any download",
+    "draft",
+    "voices-first"
   ],
   "R1": ["Corrections", "Feedback with corrections", "feedback", "review-feedback"],
   "R2": ["Corrections", "Correct one sentence", "review", "review-sentences"],
@@ -156,6 +168,7 @@
     "dd-about-open"
   ],
   "S6": ["Settings", "Manage storage and back up a project", "draft", "dd-settings-btn#dd-manage-storage"],
+  "S7": ["Settings", "Read aloud settings", "draft", "dd-settings-btn#dd-set-read"],
   "W1": ["Working review", "Restored projects", "working", 1, "Can you tell a new assignment from a draft with feedback? The first blank draft belongs to the fresh browser profile."],
   "W2": ["Working review", "Starting an assignment", "working", 2, "Is it clear where to start typing and which project this belongs to?"],
   "W3": ["Working review", "First reply on a short essay", "working", 3, "Does the first reply make the next edit clear?"],

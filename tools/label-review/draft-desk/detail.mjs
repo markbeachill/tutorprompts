@@ -59,7 +59,7 @@ export async function check() {
   const app = readFileSync(join(root, "docs/draft-desk/app.html"), "utf8");
   assert.ok(app.includes('<script src="js/app.js">') && app.includes("</body>"), "app.html has changed shape");
   // Actions scene.js handles by name, rather than by pressing the button with that id.
-  const named = /^(dd-tool-|review-|trash$|better-voices$|word-editor$)/;
+  const named = /^(dd-tool-|review-|trash$|voices$|voices-first$|voice-starting$|word-editor$)/;
   for (const [id, [group, name, tab, action, question]] of Object.entries(catalog)) {
     assert.ok(group && name && tab, id);
     new Script(setup(id, "laptop", {}));
