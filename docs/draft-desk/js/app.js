@@ -1169,15 +1169,14 @@
     };
     const d = popup(
       "Choose a voice",
-      '<p class="dd-small">Select the voice to use. Press ▶ to hear a sample first.</p>' +
-        block("builtin", '<div data-download></div>') +
+      block("builtin", '<div data-download></div>') +
         block(
           "narrator",
           `<details class="dd-small"><summary>How to add them (free, Windows)</summary>
           <p>Windows 11 has natural voices for Narrator, but does not offer them to other apps. A free add-on, <a href="https://github.com/gexgd0419/NaturalVoiceSAPIAdapter" target="_blank" rel="noopener">NaturalVoiceSAPIAdapter</a>, makes them available to every app. You install it yourself (ask first on a school or work computer); it is not part of Draft Desk. After installing it and adding voices in Narrator's settings, restart Draft Desk.</p></details>`
         ) +
         ["local", "natural", "online"].map((kind) => block(kind)).join("") +
-        '<p class="dd-voices-state" data-note role="status"></p><p class="dd-small" data-foot></p>'
+        '<p class="dd-voices-state" data-note role="status"></p>'
     );
     const sample = { name: "", stage: "" }; // the voice being previewed
     const expanded = new Set();
@@ -1269,12 +1268,6 @@
         const text = waiting ? `Getting ${waiting.label} ready…` + (kind === "builtin" ? " This can take a while." : "") : "";
         if (wait.lastChild.textContent !== text) wait.lastChild.textContent = text;
       }
-      const naturals = all.some((c) => c.kind === "natural");
-      d.querySelector("[data-foot]").textContent =
-        "The stars are our estimate of how natural each type sounds. " +
-        (IS_DESKTOP
-          ? "This app has no online voices. Draft Desk's website has them in some browsers, such as Microsoft Edge."
-          : "Other browsers may offer different voices" + (naturals ? "." : ": Microsoft Edge has natural online ones."));
     };
     builtinVoiceBox(d.querySelector("[data-download]"), true);
     picker = { draw };
